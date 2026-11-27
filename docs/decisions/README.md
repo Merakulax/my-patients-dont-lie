@@ -1,0 +1,15 @@
+# Decision log
+
+Newest on top. Format: date, decision, short reason. Mark open questions as **open**.
+
+| Date | Decision | Why / notes |
+|---|---|---|
+| 2026-11-27 | Use OpenAI for LLM, speech-to-text and text-to-speech. | The team has an OpenAI API key. |
+| 2026-11-27 | Patient follows a deterministic case profile (condition, symptoms, history, personality). It may withhold or play down facts, but stays consistent. | Reliability is what makes it usable for training. |
+| 2026-11-27 | Case profiles are AI-generated, covering 1 to 2 medical areas for the demo. | Keeps scope realistic for the hackathon. |
+| 2026-11-27 | Student talks by voice, with no pre-briefing at first, and ends the talk with a button. The transcript is evaluated. | Closest to a real history-taking exam. |
+| 2026-11-27 | Main score is information coverage against the profile, plus time. Tone, empathy and efficiency are secondary. No ranking between students. | Coverage is objective and checkable against the ledger. |
+| 2026-11-27 | Avatar with facial expressions stays in scope. | Emotion is part of the patient realism. |
+| 2026-11-27 | **open** Written findings step after the talk. | Optional, see design doc section 3.6. |
+| 2026-11-27 | **open** Avatar tech: browser 3D avatar (e.g. TalkingHead.js) vs hosted photoreal service. | OpenAI has no avatar. |
+| 2026-11-27 | **open** How much of the feedback/debrief part to build. | May be too much for the time available. |

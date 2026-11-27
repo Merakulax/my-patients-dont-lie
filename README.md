@@ -14,5 +14,8 @@ Students talk to a simulated patient by voice, take a history, and get feedback 
 
 ## Docs
 
-- [Patient data, scoring and debrief](docs/patient-data-and-scoring.md)
-- [Disclosure difficulty: evidence from studies](docs/disclosure-difficulty-evidence.md)
+Everything the team knows lives in [docs/](docs/README.md). Start with the [docs index](docs/README.md).
+
+- [Patient data, scoring and debrief](docs/design/patient-data-and-scoring.md)
+- [Disclosure difficulty: evidence from studies](docs/design/disclosure-difficulty-evidence.md)
+- [Decision log](docs/decisions/README.md)
