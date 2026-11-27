@@ -114,6 +114,7 @@ Thresholds as agreed. Start values **[guess]**; the timid start reflects the fin
 | Ignores an emotional clue (moves straight to the next closed question) | −0.05 | Missed opportunities ([Levinson 2000](https://doi.org/10.1001/jama.284.8.1021)) **[extrapolated: penalty]** |
 | Unexplained medical jargon | −0.05 | **[guess]** |
 | Interrupts the patient's opening story | −0.05 | patient.info: let the patient give their narrative first **[extrapolated: penalty]** |
+| Asks for the same fact a fourth time or more, with no rapport gain since the last ask | −0.05 each | **[guess]** Repeating a question helps twice, then it feels like an interrogation |
 
 Rapport is clamped to 0..1. No drift over time. All Δ values are **[guess]** and will be tuned with simulated students.
 
@@ -129,6 +130,7 @@ Per student turn, for each fact not yet revealed, the gate sets an **ask level**
 1. **Never volunteered.** Level 3 facts get 0 at `none`; level 4 facts get 0 at `none` and `open`. No persona or patient relevance changes this.
 2. **The right question always works.** `specific` ask **and** rapport ≥ threshold → revealed, no dice. For level 1–2 facts a `direct` ask is enough at any rapport.
 3. **Red-flag screening can't be lost to a roll.** Facts with `red_flag: true` are always answered on a `direct` ask **[extrapolated: so a student who asks the red-flag question is never punished by a roll]**. v2 also covered every fact with weight 3. That is dropped: a critical fact such as heavy smoking or drinking must be able to be minimised or hidden. Rule 2 keeps it findable, and the score charges the full clinical weight when it is missed.
+3b. **Some patients open up on a question in the general direction [tentative].** For facts with `clinical_weight` 3, a `direct` ask is enough for the open persona, and for the anxious persona once rapport ≥ threshold. Neutral, proud and timid patients need a `specific` ask with rapport **[extrapolated: no study we read measured this by personality]**.
 4. **Otherwise roll,** seeded per session: `p = P_base[level][ask] × persona_mod[level] × relevance_mod` on `none` / `open`, and `× reprobe_mod` instead of `relevance_mod` on `direct` / `specific`, capped at 1. Volunteering (`none`) is rolled once per fact per session, so small chances don't add up over many turns.
 
 **P_base [guess]**

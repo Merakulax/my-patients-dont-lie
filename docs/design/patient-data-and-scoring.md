@@ -1,8 +1,10 @@
 # Patient data, scoring and debrief: design write-up
 
-HackaTUM · Avelios VIP challenge · draft v4, 27 Nov 2026
+HackaTUM · Avelios VIP challenge · draft v4.1, 27 Nov 2026
 
 **Changes in v4 (quality review):** the three per-fact axes are now clearly separate and renamed (`clinical_weight`, `difficulty`, `patient_relevance`). The difficulty discount no longer applies to clinically critical facts. Rule 2b is narrowed to red flags. Volunteering is rolled once per fact instead of every turn. The example case, the tables and the pseudocode agree again. Open points for the team are in section 6.
+
+**v4.1:** Sören's answers to the open points are applied: repeated asking now costs rapport, and a tentative Rule 2c lets open and anxious patients answer critical facts on a direct question.
 
 **TL;DR**
 - A case is a **fact ledger**. Every fact has three independent ratings: **`clinical_weight` 1–3** (how much the student needs it), **`difficulty` 1–4** (how hard the patient makes it) and **`patient_relevance`** (whether the patient thinks it matters).
@@ -92,6 +94,16 @@ Each student turn, one gate call (small fast model, temperature 0, structured ou
 
 **Rule 2b, red-flag screening can't be lost to a roll.** Facts with `red_flag: true` are always answered on a `direct` ask, whatever their difficulty [extrapolated]. This used to cover all facts with weight 3 as well. That contradicted the model: Berger's smoking (critical, level 3) would have come out on "do you smoke?" and the "now and then" deflection could never happen. Critical facts can be hidden; Rule 2 keeps them findable and the score makes missing them expensive.
 
+**Rule 2c, some patients open up on a question in the general direction [tentative, to be confirmed in play-testing].** For facts with clinical weight 3, the persona decides whether a `direct` question is already enough, with no roll:
+
+| Persona | Critical fact on a `direct` ask |
+|---|---|
+| Open | Always answered |
+| Anxious | Answered once rapport ≥ threshold. An anxious patient who feels safe says things quickly |
+| Neutral, proud, timid | Normal roll; needs a `specific` ask and rapport (Rule 2) |
+
+Berger's main persona is proud, so his smoking deflection stays. The same case played with an open persona would give the amount on "do you smoke?".
+
 **Rule 3, otherwise roll.**
 
 ```
@@ -130,9 +142,9 @@ Level 1–2 facts are always answered on `direct` and `specific` (modifier 1.0 f
 - **What replays exactly:** the rolls, given the same gate classifications. The gate is an LLM call, so the log stores its output per turn and a session can be replayed from the log.
 
 Other details:
-- **Rapport** 0..1, kept by code, classified per student turn by the gate. Start: open 0.4, neutral / anxious / proud 0.3, timid 0.2 [guess]. Raises: greeting + introduce self + confirm name +0.05 (once); open question +0.02 (max +0.10); empathic reply to an emotional clue +0.10 (once per clue); asking ideas / concerns / expectations +0.05 each (once each); normalising or permission statement before a sensitive question +0.05 (max +0.10); confidentiality statement +0.05 (once); summarising +0.03 (max +0.06). Lowers: judgemental or lecturing phrasing −0.15; ignoring an emotional clue −0.05; unexplained jargon −0.05; interrupting the opening story −0.05. Clamped 0..1, no drift. A good neutral-persona student reaches the 0.5 threshold in about 5–6 turns. The rapport event log is given to the communication judge (3.8), so a rapport approach is rewarded even when a roll fails. Evidence and worked example: [disclosure-difficulty-evidence.md §4](disclosure-difficulty-evidence.md).
+- **Rapport** 0..1, kept by code, classified per student turn by the gate. Start: open 0.4, neutral / anxious / proud 0.3, timid 0.2 [guess]. Raises: greeting + introduce self + confirm name +0.05 (once); open question +0.02 (max +0.10); empathic reply to an emotional clue +0.10 (once per clue); asking ideas / concerns / expectations +0.05 each (once each); normalising or permission statement before a sensitive question +0.05 (max +0.10); confidentiality statement +0.05 (once); summarising +0.03 (max +0.06). Lowers: judgemental or lecturing phrasing −0.15; ignoring an emotional clue −0.05; unexplained jargon −0.05; interrupting the opening story −0.05; asking for the same fact a fourth time or more with no rapport gain since the last ask −0.05 each time. Clamped 0..1, no drift. A good neutral-persona student reaches the 0.5 threshold in about 5–6 turns. The rapport event log is given to the communication judge (3.8), so a rapport approach is rewarded even when a roll fails. Evidence and worked example: [disclosure-difficulty-evidence.md §4](disclosure-difficulty-evidence.md).
 - **Emotional clues before hidden facts.** A fact can have an `emotional_cue`: a short line plus the fact whose reveal makes the patient say it (`fires_on`). Pointing `fires_on` at an earlier, easier fact turns the clue into a hint. Berger says "I need to be fit for work, you know" when his job comes up, long before the hidden fear. Each clue fires once. Doctors respond well to only 21–38% of such clues [study: Levinson 2000], so this is a strong teaching point and an easy rapport lever.
-- `reprobe_mod = 1 + 0.3 × (times_asked − 1)`, where `times_asked` counts `direct` and `specific` asks of this fact, so asking again helps [guess].
+- `reprobe_mod = 1 + 0.3 × (min(times_asked, 3) − 1)`, where `times_asked` counts `direct` and `specific` asks of this fact. Asking again helps twice (× 1.3, × 1.6). From the fourth ask on there is no further boost and each ask costs 0.05 rapport, unless the student gained rapport since the last ask: it starts to feel like an interrogation [guess].
 - If a `direct` or `specific` ask fails the roll and the fact has a `deflection`, the patient gives the deflection ("now and then"). Otherwise it stays vague ("hm, not that I know of"). A failed `open` roll says nothing about the fact. Deflections only make sense on level 3–4 facts, because level 1–2 facts are always answered when asked.
 - If several traits apply, take the persona with the **lowest** level 3–4 modifier as the main one [guess].
 
@@ -142,11 +154,14 @@ def unlocks(fact, ask, rapport, persona, log, seed):
     if ask == "none" and log.volunteer_rolled:            return False   # once per session
     if ask == "specific" and rapport >= persona.threshold: return True    # rule 2
     if fact.red_flag and ask in ("direct", "specific"):   return True    # rule 2b
+    if fact.clinical_weight == 3 and ask == "direct":      # rule 2c (tentative)
+        if persona.name == "open":                                       return True
+        if persona.name == "anxious" and rapport >= persona.threshold:  return True
     p = P_BASE[d][ask]                                     # rule 1 lives in the zeros
     if ask in ("none", "open"):
         p *= persona.mod(d, ask) * RELEVANCE_MOD[fact.patient_relevance]
     else:
-        p *= persona.mod(d, ask) * (1 + 0.3 * (log.times_asked - 1))
+        p *= persona.mod(d, ask) * (1 + 0.3 * (min(log.times_asked, 3) - 1))
     u = uniform01(hash(seed, fact.id, ask, log.attempts[ask]))
     return u < min(p, 1.0)
 ```
@@ -604,13 +619,11 @@ Pitch: one table of these metrics and one chart of coverage per persona.
 
 ---
 
-## 6. Open judgement calls
+## 6. Judgement calls and where they stand
 
-Defaults are in the doc so the build can start; each is easy to flip.
-
-1. **Clinical weight of the hidden job fear.** Now 2 (important), so missing it still costs little, as agreed earlier. At 3 it would count in full under the new critical-fact rule.
-2. **Rule 2b only for red flags.** Critical facts no longer come out on any direct question. The alternative keeps the old rule but then critical facts can never be minimised or hidden, which removes the smoking deflection.
-3. **How strong the exemption is.** Critical facts get no difficulty discount at all. A milder version would be a small discount (e.g. 0.9 at level 4).
-4. **Re-asking without rapport.** With `reprobe_mod`, asking the same specific question three or four times unlocks a level 3 fact even at low rapport. Options: keep, cap at two re-asks, or let repeated asking cost rapport.
-5. **Symptom course as a minimised fact.** "Getting more frequent" is level 2 and answered straight. Making it level 3 with the deflection "about the same" would be a good teaching point (worsening angina), at the price of a harder case.
+1. **Clinical weight of the hidden job fear: 2.** Confirmed by Sören. Missing it costs little.
+2. **Who answers a critical fact on a direct question.** Red flags always (Rule 2b). For other critical facts Sören is unsure, so Rule 2c is **tentative**: open patients always, anxious patients once they feel safe, the others only on a specific question with rapport. Check in play-testing whether this feels right.
+3. **Critical facts get no difficulty discount.** Kept as the demo default; Sören has no strong view. A milder version (e.g. 0.9 at level 4) is a one-line change.
+4. **Re-asking without rapport costs rapport after a while.** Decided by Sören. Two re-asks help, from the fourth ask on each one costs 0.05 rapport (1.3).
+5. **Symptom course stays level 2**, answered straight. Decided by Sören.
 6. **All numbers marked [guess]**: `P_base`, α, credits, rapport steps, overall weights. To be tuned with the simulation runs.
