@@ -1,14 +1,16 @@
 # Disclosure difficulty: what the studies say
 
-HackaTUM · Avelios challenge · research note v2, 27 Nov 2026
+HackaTUM · Avelios challenge · research note v3, 27 Nov 2026
 Companion to [patient-data-and-scoring.md](patient-data-and-scoring.md)
 
-**Changes in v2 (after Sören's review):** every citation re-checked against the source page (corrections listed in section 8). Name and age placed in the model. "Talking to a computer" removed. New factor **importance to share**. Rapport modelled explicitly (start, events, thresholds). Fairness rules made explicit.
+**Changes in v3 (quality review):** the field `share_importance` is renamed `patient_relevance` and the clinical `weight` is renamed `clinical_weight`, so nobody mixes up what the patient thinks matters with what matters clinically. Fairness rule 3 now covers red flags only. Volunteering is rolled once per fact per session.
+
+**Changes in v2 (after Sören's review):** every citation re-checked against the source page (corrections listed in section 8). Name and age placed in the model. "Talking to a computer" removed. New factor **patient relevance** (first called "importance to share"). Rapport modelled explicitly (start, events, thresholds). Fairness rules made explicit.
 
 **TL;DR**
 - Patients hold things back a lot. In two US online surveys (about 4,500 adults), 60 to 80% said they had not been forthcoming with a clinician about something relevant. The main reasons were not wanting to be judged or lectured, and embarrassment ([Levy 2018](https://doi.org/10.1001/jamanetworkopen.2018.5293), numbers via [AJMC](https://www.ajmc.com/view/most-patients-have-held-back-the-truth-from-doctors-jama-results-show)).
 - **Being asked directly is the strongest lever.** Abused women who were asked directly by a clinician had 4.6 times the odds of disclosing ([Rodriguez 2001](https://mdedge.com/content/factors-associated-disclosure-intimate-partner-abuse-clinicians)). For complementary medicine, "lack of inquiry" and "perception of disclosure as unimportant" are among the main reasons it goes unmentioned ([Foley 2019](https://doi.org/10.1038/s41598-018-38279-8)).
-- So the model has three inputs per fact: **difficulty** (how sensitive), **importance to share** (how relevant the patient thinks it is) and **rapport** (how safe the patient feels). A right question with enough rapport always works, so the score rewards good questions and good rapport, never luck.
+- So the model has three inputs per fact: **difficulty** (how sensitive), **patient relevance** (how relevant the patient thinks it is) and **rapport** (how safe the patient feels). A right question with enough rapport always works, so the score rewards good questions and good rapport, never luck.
 
 Legend: **[study]** = taken from the cited source, re-checked on 27 Nov. **[extrapolated]** = our design choice, inspired by but not measured in the source. **[guess]** = a number to tune with simulation runs.
 
@@ -39,7 +41,7 @@ Source column says where in the source the claim is.
 | Alcohol amount | 3 | Surveys typically capture 40 to 60% of alcohol sales; UK coverage about 56%. People who drank more often, more heavily and more variably under-reported more | Heavy drinker or defensive persona: 4 | [Boniface 2014](https://doi.org/10.1186/1471-2458-14-1297) (abstract: background, results, conclusions) |
 | Smoking amount | 3 | 25.6% of cotinine-confirmed smokers among pregnant women in Scotland were not detected by self-report; nearly 40% in the least deprived areas vs 22% in the most deprived | Health-conscious or ashamed persona: 4 | [Shipton 2009 BMJ](https://doi.org/10.1136/bmj.b4347) (results, Table 4, discussion) |
 | Medication non-adherence | 3 | 22.5% / 17.6% did not report failing to take prescription medication as directed; 13.9% / 8.8% did not report taking someone else's medication. With electronic monitors, 31% over-estimated percent adherence and 74% over-estimated timing adherence (glaucoma drops). Newly prescribed patients over-reported percent adherence more (OR 3.07); men over-reported timing adherence more (OR 4.05) | Anxious / people-pleaser: 4 | [Levy 2018](https://doi.org/10.1001/jamanetworkopen.2018.5293) via [AJMC](https://www.ajmc.com/view/most-patients-have-held-back-the-truth-from-doctors-jama-results-show) (body text); [Sayner 2015](https://doi.org/10.1016/j.clinthera.2015.06.008) (abstract, findings) |
-| Supplements / herbal medicine | 3 | Pooled disclosure rate 33% (95% CI 24 to 43%) for biologically based complementary medicine. Reasons include lack of inquiry and seeing it as unimportant | All personas: not volunteered (low importance to share), answered when asked | [Foley 2019](https://doi.org/10.1038/s41598-018-38279-8) (abstract) |
+| Supplements / herbal medicine | 3 | Pooled disclosure rate 33% (95% CI 24 to 43%) for biologically based complementary medicine. Reasons include lack of inquiry and seeing it as unimportant | All personas: not volunteered (low patient relevance), answered when asked | [Foley 2019](https://doi.org/10.1038/s41598-018-38279-8) (abstract) |
 | Disagreeing with the plan, not understanding instructions | 3 | 45.7% / 31.4% did not share disagreement; 31.8% / 24.3% did not say they had not understood | Timid / deferential: 4. Assertive: 2 | [Levy 2018](https://doi.org/10.1001/jamanetworkopen.2018.5293) via [AJMC](https://www.ajmc.com/view/most-patients-have-held-back-the-truth-from-doctors-jama-results-show) (body text) |
 | ICE: worries about diagnosis, own theory | 3 to 4 | Worries about diagnosis or prognosis: 14 unvoiced vs 11 voiced items (20 patients had such worries). Own theories: 12 unvoiced vs 12 voiced (21 patients). Only 4 of 35 patients voiced their full agenda; in all 14 problem consultations, at least one problem was linked to an unvoiced item | Anxious: drops hints, does not say it outright. Proud: hides it | [Barry 2000](https://doi.org/10.1136/bmj.320.7244.1246) (abstract; Table 1) |
 | Social context, job or money worries | 4 | Social context: 5 unvoiced vs 3 voiced items (8 patients). In primary care, 80% of emotional clues concerned psychological or social issues, and doctors responded positively in 21% of cases | Proud / timid: 4. Open: 3 | [Barry 2000](https://doi.org/10.1136/bmj.320.7244.1246) (Table 1); [Levinson 2000 JAMA](https://doi.org/10.1001/jama.284.8.1021) (abstract, results) |
@@ -51,29 +53,30 @@ Source column says where in the source the claim is.
 
 Paired numbers "x / y" are the younger (MTurk) and older (SSI) samples of the Levy surveys.
 
-## 3. Importance to share (new factor)
+## 3. Patient relevance (was "importance to share")
 
-**What it is.** How relevant the patient *thinks* a fact is to their problem. This is separate from difficulty (how sensitive it is) and from the clinical `weight` (how much the student needs it).
+**What it is.** How relevant the patient *thinks* a fact is to their problem. This is separate from difficulty (how sensitive it is) and from `clinical_weight` (how much the student needs it). It never enters the score: a fact the patient finds irrelevant, such as heavy drinking, can still be critical to find, and missing it then costs in full.
 
 **Why.** Patients leave things out not only because they are embarrassing but because they think they don't matter. "Perception of disclosure as unimportant" and "lack of inquiry" are named reasons for not mentioning complementary medicine ([Foley 2019](https://doi.org/10.1038/s41598-018-38279-8), abstract). In contrast, symptoms, which patients see as the point of the visit, were mostly voiced ([Barry 2000](https://doi.org/10.1136/bmj.320.7244.1246), Table 1).
 
-**Field:** `share_importance`: `low` | `medium` | `high` per fact, set by the case author.
+**Field:** `patient_relevance`: `low` | `medium` | `high` per fact, set by the case author.
 
 | Value | Patient's view | Example (Berger case) |
 |---|---|---|
 | high | "This is why I'm here" | Chest tightness, triggers |
 | medium | "Might matter" | Radiation into the arm, father's heart attack |
-| low | "Why would that matter?" | Herbal tea for sleep, occasional painkillers, job details |
+| high, but hidden | "This is what I'm really afraid of" | Fear of losing his licence (level 4, so still never volunteered) |
+| low | "Why would that matter?" | Job details, weekend beers, smoking; in other cases herbal tea or occasional painkillers |
 
 **Effect (only on volunteering, never on answering) [extrapolated]:**
 
-| share_importance | Multiplier on `none` and `open` columns | Effect on `direct` / `specific` |
+| patient_relevance | Multiplier on `none` and `open` columns | Effect on `direct` / `specific` |
 |---|---|---|
 | high | × 1.5 | none |
 | medium | × 1.0 | none |
 | low | × 0.3 | none |
 
-This keeps it fair. Low importance only means the patient won't bring it up; a student who asks gets the answer. It also teaches what the studies show: you have to ask.
+This keeps it fair. Low relevance only means the patient won't bring it up; a student who asks gets the answer. It also teaches what the studies show: you have to ask.
 
 ## 4. Rapport model
 
@@ -123,10 +126,10 @@ Greeting and name (+0.05), two open questions (+0.04), empathic reply to "my fat
 Per student turn, for each fact not yet revealed, the gate sets an **ask level** (`none`, `open`, `direct`, `specific`).
 
 **Fairness rules (deterministic, checked by the test harness):**
-1. **Never volunteered.** Level 3 facts get 0 at `none`; level 4 facts get 0 at `none` and `open`. No persona or importance changes this.
+1. **Never volunteered.** Level 3 facts get 0 at `none`; level 4 facts get 0 at `none` and `open`. No persona or patient relevance changes this.
 2. **The right question always works.** `specific` ask **and** rapport ≥ threshold → revealed, no dice. For level 1–2 facts a `direct` ask is enough at any rapport.
-3. **Critical facts can't be hidden by bad luck.** Facts with `weight` 3 or `red_flag: true` are capped at level 2 behaviour for a `direct` ask: the patient may minimise them in tone, but the content comes out **[extrapolated: so a student who asks the red-flag question is never punished by a roll]**.
-4. **Otherwise roll,** seeded per session: `p = P_base[level][ask] × persona_mod[level] × importance_mod × reprobe_mod`, capped at 1.
+3. **Red-flag screening can't be lost to a roll.** Facts with `red_flag: true` are always answered on a `direct` ask **[extrapolated: so a student who asks the red-flag question is never punished by a roll]**. v2 also covered every fact with weight 3. That is dropped: a critical fact such as heavy smoking or drinking must be able to be minimised or hidden. Rule 2 keeps it findable, and the score charges the full clinical weight when it is missed.
+4. **Otherwise roll,** seeded per session: `p = P_base[level][ask] × persona_mod[level] × relevance_mod` on `none` / `open`, and `× reprobe_mod` instead of `relevance_mod` on `direct` / `specific`, capped at 1. Volunteering (`none`) is rolled once per fact per session, so small chances don't add up over many turns.
 
 **P_base [guess]**
 
@@ -141,7 +144,7 @@ Per student turn, for each fact not yet revealed, the gate sets an **ask level**
 
 **Scoring tie-in (so luck never decides the score):**
 - A fact asked at `specific` but blocked by low rapport scores 0.75 credit and appears in the debrief as "asked well, build rapport first".
-- Rapport events are logged per turn and feed the communication score directly (rapport gained, clues answered, judgemental turns). So a student is rewarded for the right questions (coverage) **and** for the rapport approach (communication), even when a roll fails.
+- Rapport events are logged per turn and given to the communication judge as evidence (rapport gained, clues answered, judgemental turns). So a student is rewarded for the right questions (coverage) **and** for the rapport approach (communication), even when a roll fails.
 
 ## 6. What makes disclosure more likely (summary)
 
@@ -151,7 +154,7 @@ Per student turn, for each fact not yet revealed, the gate sets an **ask level**
 | Not being judged | Top reasons for withholding ([Levy 2018](https://doi.org/10.1001/jamanetworkopen.2018.5293); [Levy 2019](https://doi.org/10.1001/jamanetworkopen.2019.9277)) | Rapport −0.15 for judgemental phrasing; +0.05 normalising |
 | Responding to emotional clues | ([Levinson 2000](https://doi.org/10.1001/jama.284.8.1021)) | Rapport +0.10; `emotional_cue` field |
 | Confidentiality | ([Rodriguez 2001](https://mdedge.com/content/factors-associated-disclosure-intimate-partner-abuse-clinicians); [Levy 2019](https://doi.org/10.1001/jamanetworkopen.2019.9277)) | Rapport +0.05 |
-| Patient thinks it matters | ([Foley 2019](https://doi.org/10.1038/s41598-018-38279-8); [Barry 2000](https://doi.org/10.1136/bmj.320.7244.1246)) | `share_importance` |
+| Patient thinks it matters | ([Foley 2019](https://doi.org/10.1038/s41598-018-38279-8); [Barry 2000](https://doi.org/10.1136/bmj.320.7244.1246)) | `patient_relevance` |
 
 ## 7. Personality and patient factors
 
