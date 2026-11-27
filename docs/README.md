@@ -4,15 +4,26 @@ Shared information base for the team. If you know something the others need, it 
 
 | Folder | What lives there |
 |---|---|
-| [design/](design/) | How the system works: patient data model, disclosure rules, scoring, evidence. |
+| [plan.md](plan.md) | The plan: phases, order of work and the list of GitHub issues. |
+| [design/](design/) | How the system works: architecture, patient data model, disclosure rules, scoring, evidence. |
+| [sponsor/](sponsor/) | Material from Avelios: challenge slides and the briefing transcript. |
 | [decisions/](decisions/) | The decision log. One line per decision, newest on top. |
 | [notes/](notes/) | Personal scratch notes, one file per person. Move anything others need into `design/` or `decisions/`. |
 
+## Start here
+
+1. [plan.md](plan.md): what we build and in which order.
+2. [CONTRIBUTING.md](../CONTRIBUTING.md): how to take a task so nobody works on the same thing twice.
+3. [architecture.md](design/architecture.md): stack, folders, the contract between the tracks.
+
 ## Current documents
 
+- [Plan and order of work](plan.md)
+- [Architecture](design/architecture.md): stack, folder ownership, turn contract, latency plan, view on text to video.
 - [Patient data, scoring and debrief](design/patient-data-and-scoring.md): fact ledger, difficulty levels, reveal model, case schema, scoring, debrief, validation.
 - [Disclosure difficulty evidence](design/disclosure-difficulty-evidence.md): the studies behind the difficulty levels and reveal probabilities.
 - [Decision log](decisions/README.md)
+- [Avelios challenge slides (PDF)](sponsor/avelios-presentation.pdf) and [briefing transcript](sponsor/briefing-transcript.md)
 
 ## How we work on docs
 

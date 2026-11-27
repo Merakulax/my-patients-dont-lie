@@ -16,6 +16,8 @@ Students talk to a simulated patient by voice, take a history, and get feedback 
 
 Everything the team knows lives in [docs/](docs/README.md). Start with the [docs index](docs/README.md).
 
+- [Plan and order of work](docs/plan.md) and [how to take a task](CONTRIBUTING.md)
+- [Architecture](docs/design/architecture.md)
 - [Patient data, scoring and debrief](docs/design/patient-data-and-scoring.md)
 - [Disclosure difficulty: evidence from studies](docs/design/disclosure-difficulty-evidence.md)
 - [Decision log](docs/decisions/README.md)
