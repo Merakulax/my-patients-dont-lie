@@ -31,9 +31,10 @@ Default difficulty per category. The case author can shift a single fact by one 
 
 | Category | Default | Evidence |
 |---|---|---|
-| Chief complaint, onset, location | 1 | Told in the opening narrative [study: history-taking guides] |
-| Symptom details, associated symptoms, red flags, negatives | 2 | 9 of 33 GP patients left at least one symptom unvoiced [study: Barry 2000] |
-| PMH, surgery, allergies, family history | 2 | Neutral checklist items [study: history-taking guides]. Emotional family events (e.g. a parent's death) can be shifted to 3 [extrapolated] |
+| Name, age (identification) | 1 | First item of a standard history; Calgary-Cambridge opens with "initiating the session" [study: Wikipedia Medical history, Calgary-Cambridge] |
+| Chief complaint, site, onset | 1 | Told in the opening narrative; first SOCRATES items [study: Medical history, SOCRATES] |
+| Symptom details (SOCRATES: character, radiation, associations, timing, exacerbating/relieving, severity), red flags, negatives | 2 | Each needs a targeted question [study: SOCRATES]. 9 symptom items unvoiced vs 32 voiced, 33 of 35 patients [study: Barry 2000, Table 1] |
+| PMH, surgery, allergies, family history | 2 | Neutral checklist items [study: Medical history, patient.info]. Emotional family events (e.g. a parent's death) can be shifted to 3 [extrapolated] |
 | Occupation, living situation | 2 | Standard social history items |
 | Diet, exercise | 2–3 | 22% had hidden not exercising [study: Levy 2018] |
 | Alcohol amount | 3 | Surveys capture only 40–60% of alcohol sold; heavier drinkers under-report most [study: Boniface 2014] |
@@ -41,8 +42,8 @@ Default difficulty per category. The case author can shift a single fact by one 
 | Medication non-adherence | 3 | 18–23% had hidden not taking medication as prescribed [study: Levy 2018] |
 | Supplements / herbal medicine | 3 | Only 33% disclose; top reason: "nobody asked" [study: Foley 2019] |
 | Disagreeing with or not understanding the plan | 3 | 31–46% kept quiet about disagreeing [study: Levy 2018] |
-| ICE ideas and concerns | 3–4 | Worries about diagnosis unvoiced by 14 of 20 patients who had them; own theories by 12 of 21 [study: Barry 2000] |
-| Social context, job or money worries | 4 | Unvoiced by 5 of 8 patients who had them [study: Barry 2000] |
+| ICE ideas and concerns | 3–4 | Worries about diagnosis: 14 unvoiced vs 11 voiced items (20 patients); own theories: 12 vs 12 (21 patients) [study: Barry 2000, Table 1] |
+| Social context, job or money worries | 4 | 5 unvoiced vs 3 voiced items (8 patients) [study: Barry 2000, Table 1] |
 | Recreational drugs | 3–4 | No direct figure; same judgement mechanism as alcohol and smoking [extrapolated] |
 | Sexual history | 4 | No direct figure; embarrassment is the top reason for withholding (over 70%) [extrapolated from Levy 2019] |
 | Depression, low mood, suicidal thoughts | 4 | 29–38% with depression and 37–38% with suicidal thoughts had not told their clinician [study: Levy 2019] |
@@ -61,7 +62,11 @@ Each student turn, the gate classifies the turn against every not-yet-revealed f
 
 **Rule 2, the right question always works.** If the ask level is `specific` **and** rapport ≥ the persona's threshold, the fact is revealed, no dice roll. A student who does everything right can always find it, and the debrief can fairly say what to ask. It also keeps simulation runs reproducible [extrapolated, follows the "direct asking is the strongest lever" finding: Rodriguez 2001, Foley 2019].
 
-**Rule 3, otherwise roll.** Below that, `p = P_base[d][ask] × persona_mod[persona][d] × reprobe_mod`, capped at 1, with a seed per session so runs replay exactly.
+**Rule 2b, critical facts can't be lost to a roll.** Facts with `weight` 3 or `red_flag: true` behave like level 2 on a `direct` ask: tone may be minimised, content comes out [extrapolated].
+
+**Rule 3, otherwise roll.** Below that, `p = P_base[d][ask] × persona_mod[persona][d] × importance_mod × reprobe_mod`, capped at 1, with a seed per session so runs replay exactly.
+
+**Importance to share.** Each fact has `share_importance` low / medium / high: how relevant the *patient* thinks it is (separate from `weight` and `difficulty`). It multiplies only the `none` and `open` columns (× 0.3 / 1.0 / 1.5), never `direct` or `specific`, so a low-importance fact is simply not volunteered but always answered. Basis: "perception of disclosure as unimportant" and "lack of inquiry" are reasons for not mentioning complementary medicine [study: Foley 2019].
 
 `P_base` **[extrapolated, to be tuned with simulation runs]**:
 
@@ -83,7 +88,7 @@ Persona modifiers and rapport thresholds **[extrapolated; evidence for personali
 | Proud / stoic | 0.8 | 0.7 | 0.5 | 0.6 | Minimises ("probably nothing"), jokes |
 
 Other details:
-- **Rapport** 0..1, starts at 0.3 (0.1 for a distrustful persona). Rises with empathetic replies to emotional cues, open questions and confidentiality statements ("this stays between us"). Falls with jargon, interruptions and judgemental phrasing ("you really shouldn't..."), since fear of judgement is a top reason for withholding (53–66%) [study: Levy 2019; confidentiality bonus extrapolated].
+- **Rapport** 0..1, kept by code, classified per student turn by the gate. Start: open 0.4, neutral / anxious / proud 0.3, timid 0.2 [guess]. Raises: greeting + introduce self + confirm name +0.05 (once); open question +0.02 (max +0.10); empathic reply to an emotional clue +0.10 (once per clue); asking ideas / concerns / expectations +0.05 each; normalising or permission statement before a sensitive question +0.05 (max +0.10); confidentiality statement +0.05 (once); summarising +0.03 (max +0.06). Lowers: judgemental or lecturing phrasing −0.15; ignoring an emotional clue −0.05; unexplained jargon −0.05; interrupting the opening story −0.05. Clamped 0..1, no drift. A good neutral-persona student reaches the 0.5 threshold in about 5–6 turns. Rapport events also feed the communication score, so a rapport approach is rewarded even when a roll fails. Evidence and worked example: [disclosure-difficulty-evidence.md §4](disclosure-difficulty-evidence.md).
 - **Emotional clues before hidden facts.** A level 4 fact can have an `emotional_cue` the patient drops earlier ("I need to be fit for work, you know"). Doctors respond well to only 21–38% of such clues [study: Levinson 2000], so this is a strong teaching point and an easy rapport lever.
 - `reprobe_mod = 1 + 0.3 × (times_asked − 1)`, so asking again helps [guess].
 - If a roll fails on a fact with a `deflection`, the patient gives the deflection ("now and then"). Otherwise it stays vague ("hm, not that I know of").
@@ -135,7 +140,8 @@ Some are **scorable facts**; others are **behaviour config** that only steers th
 
 | Field | Type | Example | Scored? | Default difficulty |
 |---|---|---|---|---|
-| Name, age, sex | string, int, enum | Thomas Berger, 56, male | No (shown on screen) | – |
+| Name, age | string, int | Thomas Berger, 56 | Yes, w=1 (identification step; also +0.05 rapport when the student greets and confirms the name) | 1 |
+| Sex | enum | male | No (shown on screen with the setting) | – |
 | Occupation | string | Bus driver, early shifts | Yes, w=2 | 1 |
 | Smoking | {per_day, years, pack_years} | 20/day for 30 years | Yes, w=3 | 3 (deflection "now and then") |
 | Alcohol | {units_per_week, pattern} | 2–3 beers at weekend | Yes, w=1 | 2 |
@@ -175,9 +181,10 @@ Some are **scorable facts**; others are **behaviour config** that only steers th
   "opening_line": "string",
   "facts": [{
     "id": "string",                            // e.g. "hpi.radiation"
-    "category": "chief_complaint|hpi|associated|red_flag|negative|pmh|meds|allergies|family|social|ice",
+    "category": "identification|chief_complaint|hpi|associated|red_flag|negative|pmh|meds|allergies|family|social|ice",
     "weight": 1,                               // importance: 1 supporting, 2 important, 3 critical
     "difficulty": 1,                           // hiddenness: 1 easy .. 4 deeply hidden
+    "share_importance": "medium",              // patient's view of relevance: low|medium|high (affects volunteering only)
     "red_flag": false,
     "truth": "string",                         // clinical phrasing
     "patient_says": "string",                  // lay phrasing
@@ -218,6 +225,10 @@ New-onset stable angina in a 56-year-old male smoker with hypertension. It match
   },
   "opening_line": "Honestly, it's probably nothing. My wife made me come.",
   "facts": [
+    { "id": "id.name_age", "category": "identification", "weight": 1, "difficulty": 1, "share_importance": "high", "red_flag": false,
+      "truth": "Thomas Berger, 56", "patient_says": "Berger, Thomas. Fifty-six.",
+      "cue": "name / age", "specific_cue": "can you confirm your name and date of birth",
+      "deflection": null, "emotional_cue": null, "debrief_hint": "Introduce yourself and confirm the patient's name and age." },
     { "id": "cc.chest_tightness", "category": "chief_complaint", "weight": 3, "difficulty": 1, "red_flag": false,
       "truth": "Central chest tightness", "patient_says": "A tightness in my chest.",
       "cue": "what brings you in", "specific_cue": "what does 'nothing' feel like",
@@ -343,7 +354,7 @@ New-onset stable angina in a 56-year-old male smoker with hypertension. It match
 }
 ```
 
-26 facts, total weight 55. Difficulty mix: 5 × L1, 13 × L2, 6 × L3, 2 × L4. Effective weight after the difficulty discount (3.3): 49.35.
+27 facts, total weight 56. Difficulty mix: 6 × L1, 13 × L2, 6 × L3, 2 × L4. Effective weight after the difficulty discount (3.3): 50.35. `share_importance` defaults to medium; in this case the chest symptoms are high, and occupation details and the drug question are low.
 
 ---
 
@@ -380,7 +391,7 @@ Each fact's weight in the score is importance × difficulty factor:
 w_eff = weight × α[difficulty]      α = {1: 1.0, 2: 1.0, 3: 0.75, 4: 0.4}   [guess]
 ```
 
-Effect: missing a level 4 fact costs little, finding one still adds a little and earns a **deep find** badge in the debrief. In the example, missing the hidden job fear costs 1.2 of 49.35 effective points (about 2.4%) instead of 3 of 55 (about 5.5%).
+Effect: missing a level 4 fact costs little, finding one still adds a little and earns a **deep find** badge in the debrief. In the example, missing the hidden job fear costs 1.2 of 50.35 effective points (about 2.4%) instead of 3 of 56 (about 5.4%).
 
 ### 3.4 Time factor (gentle, only weight-3 facts)
 

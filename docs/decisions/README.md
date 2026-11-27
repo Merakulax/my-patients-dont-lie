@@ -4,6 +4,10 @@ Newest on top. Format: date, decision, short reason. Mark open questions as **op
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-11-27 | Demo reveal rule: a specific question with rapport at or above the persona threshold always reveals a fact. Thresholds: open 0.4, neutral 0.5, anxious and proud 0.6, timid 0.7. | Agreed by Sören. Fair to students and makes runs reproducible. |
+| 2026-11-27 | Rapport is modelled explicitly: start value per persona, fixed events that raise or lower it, logged per turn and fed into the communication score. | Rewards rapport approaches even when a roll fails. See disclosure-difficulty-evidence.md section 4. |
+| 2026-11-27 | New per-fact field `share_importance` (low/medium/high). Affects volunteering only, never answers to direct questions. Critical and red-flag facts always come out on a direct question. | Patients leave out what they think is unimportant (Foley 2019); keeps scoring fair. |
+| 2026-11-27 | Name and age are a scored level 1 identification fact (weight 1). Sex is shown on screen. | Identification is the first item of a standard history. |
 | 2026-11-27 | Use OpenAI for LLM, speech-to-text and text-to-speech. | The team has an OpenAI API key. |
 | 2026-11-27 | Patient follows a deterministic case profile (condition, symptoms, history, personality). It may withhold or play down facts, but stays consistent. | Reliability is what makes it usable for training. |
 | 2026-11-27 | Case profiles are AI-generated, covering 1 to 2 medical areas for the demo. | Keeps scope realistic for the hackathon. |
