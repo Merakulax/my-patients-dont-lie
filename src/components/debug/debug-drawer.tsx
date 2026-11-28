@@ -8,6 +8,7 @@ import {
   type DebugTurn,
 } from '@/client/use-debug'
 import { useStudent } from '@/client/use-student'
+import { FORCE_HINT_EVENT } from '@/components/interview/coach-hint'
 import type { Snapshot } from '@/shared/session'
 import { SKILLS } from '@/student/model'
 import { PROFILES } from '@/student/profiles'
@@ -162,6 +163,12 @@ export default function DebugDrawer({
               {p.name}
             </button>
           ))}
+          <button
+            disabled={phase !== 'active'}
+            onClick={() => window.dispatchEvent(new Event(FORCE_HINT_EVENT))}
+          >
+            Show coach hint
+          </button>
         </div>
       </section>
       <section aria-label="Events">

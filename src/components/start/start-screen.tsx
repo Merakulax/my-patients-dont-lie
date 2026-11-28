@@ -3,6 +3,7 @@
 import { ChevronDown, Keyboard, Mic, Play } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import type { MicCheck } from '@/client/crowded-room'
+import { useExamMode } from '@/client/use-exam-mode'
 import { useStudent } from '@/client/use-student'
 import type { MicMode } from '@/client/voice'
 import type { Length, Mode } from '@/shared/session'
@@ -93,6 +94,7 @@ export function StartScreen({
   scriptedText = false,
 }: Props) {
   const { model } = useStudent()
+  const { exam, setExam } = useExamMode()
   const lessons = lessonChoices(cases)
   const pick = recommend(model, lessons)
   const recommended = pick.lesson
@@ -366,6 +368,22 @@ export function StartScreen({
             </label>
           </div>
         </section>
+        <label className="exam-toggle">
+          <span>
+            Exam mode <span aria-hidden="true">·</span>{' '}
+            <span className="exam-state">
+              {exam ? 'No coach hints' : 'Coach hints on'}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            checked={exam}
+            disabled={!waiting}
+            onChange={(e) => setExam(e.target.checked)}
+          />
+        </label>
         <p className="start-fine">
           The patient is simulated by AI. No audio is stored, only the
           transcript.

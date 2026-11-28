@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useInterview } from '@/client/use-interview'
+import { useExamMode } from '@/client/use-exam-mode'
 import { useStudent } from '@/client/use-student'
 import { transcriptRows } from '@/client/captions'
 import { AppHeader } from '@/components/app-header'
 import { Debrief } from '@/components/debrief'
 import { Reveal } from '@/components/debrief/reveal'
 import { DebugMount } from '@/components/debug/debug-mount'
+import { CoachHint } from '@/components/interview/coach-hint'
 import { ControlDock } from '@/components/interview/control-dock'
 import { PatientStage } from '@/components/interview/patient-stage'
 import { StatusBar } from '@/components/interview/status-bar'
@@ -21,8 +23,10 @@ import {
   type CaseChoice,
 } from '@/components/start/cases'
 import { recommend } from '@/student/recommend'
-import { SKILLS } from '@/student/model'
+import { SKILLS, type SkillId } from '@/student/model'
 import { StartScreen } from '@/components/start/start-screen'
+
+const NO_FOCUS: SkillId[] = []
 
 export function Room({ cases }: { cases: CaseChoice[] }) {
   const {
@@ -47,6 +51,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     debug,
   } = useInterview()
   const { model, record } = useStudent()
+  const { exam } = useExamMode()
   // The reveal plays only for a session that ends while this page is open,
   // so a reload or a return to a finished session lands on the debrief.
   const [revealId, setRevealId] = useState<string | null>(null)
@@ -80,9 +85,10 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   // Once per finished session; a reload of the same session is a no-op in the model.
   const sessionId = session?.id
   const length = session?.length ?? 'full'
-  const lessonId =
-    LESSONS.find((l) => l.caseId === session?.caseId && l.length === length)
-      ?.lessonId ?? `${session?.caseId}-${length}`
+  const lesson = LESSONS.find(
+    (l) => l.caseId === session?.caseId && l.length === length,
+  )
+  const lessonId = lesson?.lessonId ?? `${session?.caseId}-${length}`
   useEffect(() => {
     if (report && sessionId) record(report, sessionId, lessonId)
   }, [report, sessionId, lessonId, record])
@@ -223,6 +229,14 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
                   onHold={holdMic}
                   onSwitchToHold={switchToHoldToSpeak}
                   onSwitchToHandsFree={() => void switchToHandsFree()}
+                  hint={
+                    <CoachHint
+                      session={session}
+                      focus={lesson?.focus ?? NO_FOCUS}
+                      model={model}
+                      exam={exam}
+                    />
+                  }
                 />
               </section>
               <aside className="side">

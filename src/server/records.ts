@@ -22,6 +22,7 @@ import {
 import { pendingAudit } from './speech-audit'
 import type { SpeechAudit } from '../scoring/claims'
 import { evaluate, quickScope } from '../scoring'
+import { coachProgress } from '../student/hint'
 import {
   hasWords,
   type InputTranscript,
@@ -393,6 +394,9 @@ export function snapshot(s: Session): Snapshot {
     endedAt: s.endedAt,
     report: s.report,
     voiceError: s.voiceError,
+    ...(s.endedAt === null && {
+      coach: coachProgress(s.turns, (id) => patientCase.byId.get(id)?.category),
+    }),
     turns: capturedTurns(s).map((t) => ({
       ...(t.inputTranscript && { inputTranscript: t.inputTranscript }),
       ...(t.decisionQuestionSource && {

@@ -1923,3 +1923,141 @@ details[open] > summary .chevron {
     padding: 20px;
   }
 }
+
+/* Coach hint (#89): one faint line above the composer, like ghost text. The
+   slot keeps its height so the composer never moves. */
+.coach-slot {
+  min-height: 20px;
+  margin-top: 14px;
+}
+.coach-slot + .composer {
+  margin-top: 6px;
+}
+.coach-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--stage-muted);
+  transition:
+    opacity 700ms ease,
+    transform 700ms ease;
+}
+.coach-hint.coach-in {
+  animation: coach-in 500ms ease both;
+}
+.coach-hint.coach-out {
+  opacity: 0;
+  transform: translateY(2px);
+}
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 0.92;
+    transform: none;
+  }
+}
+.coach-hint.coach-in {
+  opacity: 0.92;
+}
+.coach-icon {
+  flex: none;
+  margin-top: 4px;
+  color: var(--stage-accent);
+  opacity: 0.75;
+}
+.coach-text {
+  flex: 1;
+  min-width: 0;
+}
+.coach-lead {
+  color: var(--stage-accent);
+  font-weight: 500;
+}
+.coach-dismiss {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--stage-muted);
+  opacity: 0.55;
+  cursor: pointer;
+}
+.coach-hint:hover .coach-dismiss,
+.coach-dismiss:focus-visible {
+  opacity: 1;
+}
+.coach-dismiss:hover {
+  color: var(--stage-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-hint,
+  .coach-hint.coach-in {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Exam mode switch on the start screen, a row like the sound check. */
+.exam-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 4px;
+  margin-top: -12px;
+  color: var(--ink-2);
+  font-size: 14px;
+  cursor: pointer;
+}
+.exam-toggle > span {
+  flex: 1;
+  min-width: 0;
+}
+.exam-toggle .exam-state {
+  color: var(--muted);
+}
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: transform 150ms ease;
+}
+.switch:checked {
+  background: var(--accent);
+}
+.switch:checked::after {
+  transform: translateX(16px);
+}
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

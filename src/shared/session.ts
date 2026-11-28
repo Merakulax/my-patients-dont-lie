@@ -1,4 +1,5 @@
 import type { evaluate } from '../scoring'
+import type { SkillId } from '../student/model'
 
 export type InputTranscript = {
   status: 'pending' | 'completed' | 'failed'
@@ -60,6 +61,9 @@ export type Snapshot = {
   turns: VisibleTurn[]
   voiceError: string | null
   report: Grade | null
+  // While the interview runs: questions asked and skills already worked on,
+  // for the coach hint. Never names a fact.
+  coach?: { questions: number; practised: SkillId[] }
 }
 
 export function playbackNote(
