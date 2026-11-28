@@ -1925,15 +1925,23 @@ details[open] > summary .chevron {
 }
 
 /* Coach hint (#89): one faint line above the composer, like ghost text. The
-   slot keeps its height so the composer never moves. */
+   slot has a fixed height so the composer never moves. A hint that wraps on a
+   narrow screen grows upwards over the dock's intro line, never the patient. */
 .coach-slot {
-  min-height: 20px;
+  position: relative;
+  height: 20px;
   margin-top: 14px;
 }
 .coach-slot + .composer {
   margin-top: 6px;
 }
 .coach-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding-top: 6px;
+  background: var(--stage);
   display: flex;
   align-items: flex-start;
   gap: 7px;
@@ -1999,6 +2007,19 @@ details[open] > summary .chevron {
 }
 .coach-dismiss:hover {
   color: var(--stage-ink);
+}
+/* On a phone the slot holds two lines; a longer hint hides the intro line it
+   grows over, instead of cutting through it. */
+.dock-intro p {
+  transition: opacity 300ms ease;
+}
+@media (max-width: 700px) {
+  .coach-slot {
+    height: 40px;
+  }
+  .dock:has(.coach-hint) .dock-intro p {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .coach-hint,
