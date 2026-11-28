@@ -1,0 +1,109 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
+import { AudioLines, Clock3, MessageSquareText } from 'lucide-react'
+import type { transcriptRows } from '@/client/captions'
+import { playbackNote } from '@/shared/session'
+
+function duration(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000))
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':')
+}
+
+type Props = {
+  rows: ReturnType<typeof transcriptRows>
+  name: string
+  voice: boolean
+  phase: string
+  elapsedMs: number
+}
+
+export function TranscriptPanel({
+  rows,
+  name,
+  voice,
+  phase,
+  elapsedMs,
+}: Props) {
+  const feed = useRef<HTMLDivElement>(null)
+  const last = rows.at(-1)
+  const lastText = last?.turn?.text
+  const lastQuestion = last?.question
+  useEffect(() => {
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight
+  }, [rows.length, lastText, lastQuestion])
+  return (
+    <section className="transcript">
+      <div className="panel-heading">
+        <span className="icon-tile">
+          <MessageSquareText size={19} />
+        </span>
+        <h2>Transcript</h2>
+        <span className="transcript-state">
+          <i />
+          {phase === 'active'
+            ? 'Live'
+            : phase === 'ending'
+              ? 'Finishing'
+              : 'Standby'}
+        </span>
+      </div>
+      <div
+        className="feed"
+        role="log"
+        aria-label="Interview transcript"
+        aria-live="polite"
+        ref={feed}
+      >
+        {rows.length ? (
+          rows.map(({ id, turn: t, label, question, interpretation }) => (
+            <div key={id} className="turn">
+              {label && (
+                <>
+                  <b>{label}</b>
+                  <p>{question}</p>
+                  {interpretation && (
+                    <details className="heard-reading">
+                      <summary>What Thomas heard</summary>
+                      <p>{interpretation}</p>
+                    </details>
+                  )}
+                </>
+              )}
+              {t?.text &&
+                (t.status === 'delivered' ||
+                  (!voice && t.status === 'pending')) && (
+                  <>
+                    <b>{name}</b>
+                    <p>{t.text}</p>
+                  </>
+                )}
+              {t && playbackNote(t.status) && (
+                <small>{playbackNote(t.status)}</small>
+              )}
+            </div>
+          ))
+        ) : (
+          <div className="empty">
+            <span className="empty-icon">
+              <AudioLines size={28} strokeWidth={1.6} />
+            </span>
+            <h3>No conversation yet</h3>
+            <p>
+              Your conversation will appear here
+              <br />
+              when the interview begins.
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="panel-foot">
+        <Clock3 size={14} />
+        <span>Session time</span>
+        <b>{duration(elapsedMs)}</b>
+      </div>
+    </section>
+  )
+}
