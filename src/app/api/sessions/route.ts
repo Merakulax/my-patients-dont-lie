@@ -3,10 +3,12 @@ import { createSession, RequestError, snapshot } from '@/server/records'
 export const runtime = 'nodejs'
 export async function POST(req: Request) {
   try {
-    const { mode } = await body(req)
+    const { mode, length = 'full' } = await body(req)
     if (mode !== 'voice' && mode !== 'text')
       throw new RequestError(400, 'Choose voice or text.')
-    const { s, token } = createSession(mode)
+    if (length !== 'quick' && length !== 'full')
+      throw new RequestError(400, 'Choose a quick or full interview.')
+    const { s, token } = createSession(mode, length)
     const res = result(snapshot(s))
     res.cookies.set('patient_session', token, {
       httpOnly: true,
