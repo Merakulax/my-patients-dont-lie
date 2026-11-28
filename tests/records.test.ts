@@ -84,8 +84,9 @@ test('in voice mode each verified part of the identity claim reveals its own det
   assert.deepEqual(snapshot(s).patient, { name: null, age: null })
   confirm(s, turn)
   assert.deepEqual(snapshot(s).patient, { name: 'Thomas Berger', age: null })
-  turn.audit.supported.push({ id: 'id.name_age', part: 1, quote: 'Thomas' })
+  // A supported quote only counts when the patient actually said it.
+  turn.audit.supported.push({ id: 'id.name_age', part: 1, quote: '56' })
+  assert.deepEqual(snapshot(s).patient, { name: 'Thomas Berger', age: null })
   turn.say = "I'm Thomas Berger, 56."
-  turn.audit.supported[1] = { id: 'id.name_age', part: 1, quote: '56' }
   assert.deepEqual(snapshot(s).patient, { name: 'Thomas Berger', age: 56 })
 })

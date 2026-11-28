@@ -763,7 +763,10 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
     if (r.status !== 'completed') {
       abandon(s, link)
       if (r.status !== 'cancelled')
-        markError(id, 'Thomas could not finish that answer. Please ask again.')
+        markError(
+          id,
+          'The patient could not finish that answer. Please ask again.',
+        )
       return
     }
     if (job.stage === 'gate') {
@@ -834,7 +837,7 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
           abandon(s, link)
           markError(
             id,
-            'Thomas could not make out that question. Please ask again.',
+            'The patient could not make out that question. Please ask again.',
           )
           return
         }
