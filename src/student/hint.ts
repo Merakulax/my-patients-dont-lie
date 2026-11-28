@@ -1,9 +1,10 @@
 import {
-  FACT_CATEGORIES,
   SKILLS,
+  skillForCategory,
   type SkillId,
   type StudentModel,
 } from './model'
+import { COACH_QUESTIONS } from './coach-questions'
 
 // The hint waits until the student has asked this many questions.
 export const HINT_AFTER_QUESTIONS = 3
@@ -11,6 +12,8 @@ export const HINT_AFTER_QUESTIONS = 3
 type CoachTurn = {
   input: string
   ignoredInput?: string
+  deliveredAt: number | null
+  audit?: { supported: { id: string }[] }
   decision: {
     isQuestion: boolean
     matches: { id: string; ask: string }[]
@@ -21,14 +24,13 @@ type CoachTurn = {
 type CoachFact = {
   id: string
   category: string
+  topic: string
   clinical_weight: number
   difficulty: number
-  debrief_hint: string
 }
 
-// What is still missing, per skill: a question the student could ask next.
-// `ask` is a question from the case's own debrief hints; `tip` is a technique
-// move the student has not made yet.
+// What is still missing, per skill: a question the student could ask next
+// ('ask'), or a technique move they have not made yet ('tip').
 export type CoachGap = { kind: 'ask' | 'tip'; text: string }
 export type CoachState = {
   questions: number
@@ -36,82 +38,80 @@ export type CoachState = {
   gaps: Partial<Record<SkillId, CoachGap>>
 }
 
-// Difficulty 4 is the hidden layer a patient only shares with trust; its
-// question would give the secret away. A follow-up question only makes sense
-// after the patient's own words, so neither is suggested.
-const usable = (f: CoachFact) =>
-  f.difficulty < 4 &&
-  !!f.debrief_hint.trim() &&
-  !/^follow up\b/i.test(f.debrief_hint.trim())
+const TARGETED = new Set(['direct', 'specific'])
 
-const skillOf = (category: string) =>
-  (Object.entries(FACT_CATEGORIES) as [SkillId, string[]][]).find(([, c]) =>
-    c.includes(category),
-  )?.[0]
-
-// Reads this interview so far. A fact counts as covered once any question
-// asked about it (even if the patient deflected) or the patient said it, so
-// a hint never suggests something already asked or already told.
+// Reads the interview so far. A fact counts as covered once a targeted
+// question asked about it (even if the patient deflected) or the patient said
+// it. An open question alone covers nothing: it touches a whole category but
+// the patient answers with one or two things. Only delivered turns count as
+// questions, so in voice mode the hint waits until the patient has answered.
 export function coachState(
   turns: CoachTurn[],
   facts: CoachFact[],
   inScope: (id: string) => boolean = () => true,
 ): CoachState {
-  const asked = turns.filter((t) => t.input !== 'opening' && !t.ignoredInput)
+  const valid = turns.filter((t) => !t.ignoredInput)
+  const delivered = valid.filter((t) => t.deliveredAt !== null)
+  const asked = valid.filter((t) => t.input !== 'opening')
+  const byId = new Map(facts.map((f) => [f.id, f]))
   const covered = new Set<string>()
   const practised = new Set<SkillId>()
-  const byId = new Map(facts.map((f) => [f.id, f]))
-  for (const t of turns) {
-    if (t.ignoredInput) continue
+  const touch = (id: string) => {
+    covered.add(id)
+    const skill = skillForCategory(byId.get(id)?.category ?? '')
+    if (skill) practised.add(skill)
+  }
+  for (const t of delivered) {
     for (const l of t.decision.lines)
       if (l.kind === 'revealed' || l.kind === 'restated') covered.add(l.id)
+    // Voice turns get their lines after review; the audit knows earlier.
+    for (const s of t.audit?.supported ?? []) covered.add(s.id)
   }
-  for (const t of asked) {
-    for (const m of t.decision.matches) {
-      if (m.ask === 'none') continue
-      covered.add(m.id)
-      const skill = skillOf(byId.get(m.id)?.category ?? '')
-      if (skill) practised.add(skill)
-    }
-  }
+  for (const t of asked)
+    for (const m of t.decision.matches) if (TARGETED.has(m.ask)) touch(m.id)
+
   const kinds = asked.flatMap((t) => t.decision.events.map((e) => e.kind))
   const introduced = kinds.includes('introduction')
-  const empathy = kinds.includes('empathy')
-  const ignoredClue = kinds.includes('ignored_clue')
   const opened = kinds.includes('open_question')
-  if (introduced || empathy) practised.add('rapport')
+  if (introduced || kinds.includes('empathy')) practised.add('rapport')
   if (opened || kinds.includes('summary')) practised.add('structure')
 
   const gaps: CoachState['gaps'] = {}
-  // The most important fact not covered yet; easier ones first on a tie.
   const open = facts
-    .filter((f) => inScope(f.id) && !covered.has(f.id) && usable(f))
+    .filter(
+      (f) => inScope(f.id) && !covered.has(f.id) && COACH_QUESTIONS[f.topic],
+    )
     .sort(
       (a, b) =>
         b.clinical_weight - a.clinical_weight || a.difficulty - b.difficulty,
     )
   for (const f of open) {
-    const skill = skillOf(f.category)
+    const skill = skillForCategory(f.category)
     if (skill && !gaps[skill])
-      gaps[skill] = { kind: 'ask', text: f.debrief_hint.trim() }
+      gaps[skill] = { kind: 'ask', text: COACH_QUESTIONS[f.topic]! }
   }
-  if (!introduced)
+  // The engine only credits empathy in the turn right after the feeling, so
+  // this tip is offered only while the last answer still carries one.
+  const last = delivered.at(-1)
+  if (last?.decision.lines.some((l) => l.kind === 'clue'))
     gaps.rapport = {
       kind: 'tip',
-      text: 'Introduce yourself with your name and role before you go on.',
+      text: 'The patient just showed a feeling. Acknowledge it before you go on.',
     }
-  else if (ignoredClue && !empathy)
+  else if (!introduced)
     gaps.rapport = {
       kind: 'tip',
-      text: 'The patient showed a feeling. Name it before your next question.',
+      text: 'Greet the patient, say who you are, and check their name.',
     }
   if (!opened)
     gaps.structure = {
       kind: 'tip',
-      text: 'Give one open question a chance: ask the patient to tell it in their own words.',
+      text: 'Try one open question: ask them to tell it in their own words.',
     }
   return {
-    questions: asked.filter((t) => t.decision.isQuestion).length,
+    questions: delivered.filter(
+      (t) => t.input !== 'opening' && t.decision.isQuestion,
+    ).length,
     practised: SKILLS.map((s) => s.id).filter((id) => practised.has(id)),
     gaps,
   }
@@ -145,14 +145,12 @@ export function chooseHint(
     rank(focus) ?? (force ? rank(SKILLS.map((s) => s.id)) : undefined)
   if (!skill) return null
   const gap = coach.gaps[skill]!
-  const name = SKILLS.find((s) => s.id === skill)!.name
-  const lead =
-    model.sessions === 0
-      ? gap.kind === 'ask'
-        ? 'Not asked yet'
-        : 'New to this? Try this'
-      : dropped(skill)
-        ? `Last time ${name.toLowerCase()} slipped`
-        : name
+  const lead = dropped(skill)
+    ? 'Slipped last time'
+    : gap.kind === 'ask'
+      ? 'Not asked yet'
+      : model.sessions === 0
+        ? 'New to this?'
+        : 'Try this'
   return { skill, lead, ...gap }
 }

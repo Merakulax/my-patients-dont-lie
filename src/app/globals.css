@@ -1925,8 +1925,9 @@ details[open] > summary .chevron {
 }
 
 /* Coach hint (#89): one faint line above the composer, like ghost text. The
-   slot has a fixed height so the composer never moves. A hint that wraps on a
-   narrow screen grows upwards over the dock's intro line, never the patient. */
+   slot has a fixed height so the composer never moves. A hint that wraps
+   grows upwards over the dock's intro line (hidden meanwhile), never over the
+   patient. */
 .coach-slot {
   position: relative;
   height: 20px;
@@ -1940,15 +1941,16 @@ details[open] > summary .chevron {
   left: 0;
   right: 0;
   bottom: 0;
-  padding-top: 6px;
-  background: var(--stage);
   display: flex;
   align-items: flex-start;
   gap: 7px;
   margin: 0;
+  padding-top: 6px;
+  background: var(--stage);
   font-size: 13px;
   line-height: 20px;
   color: var(--stage-muted);
+  opacity: 0.92;
   transition:
     opacity 700ms ease,
     transform 700ms ease;
@@ -1970,9 +1972,6 @@ details[open] > summary .chevron {
     transform: none;
   }
 }
-.coach-hint.coach-in {
-  opacity: 0.92;
-}
 .coach-icon {
   flex: none;
   margin-top: 4px;
@@ -1987,7 +1986,9 @@ details[open] > summary .chevron {
   color: var(--stage-accent);
   font-weight: 500;
 }
+/* Small to look at, 44px to hit: the target reaches past the icon. */
 .coach-dismiss {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -1998,8 +1999,13 @@ details[open] > summary .chevron {
   border-radius: 4px;
   background: none;
   color: var(--stage-muted);
-  opacity: 0.55;
+  opacity: 0.7;
   cursor: pointer;
+}
+.coach-dismiss::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
 }
 .coach-hint:hover .coach-dismiss,
 .coach-dismiss:focus-visible {
@@ -2008,22 +2014,25 @@ details[open] > summary .chevron {
 .coach-dismiss:hover {
   color: var(--stage-ink);
 }
-/* On a phone the slot holds two lines; a longer hint hides the intro line it
-   grows over, instead of cutting through it. */
 .dock-intro p {
   transition: opacity 300ms ease;
 }
-@media (max-width: 700px) {
+/* Below 1100px the dock is narrow enough for a hint to take two lines: the
+   slot holds two, and the intro line steps aside while a hint is shown. */
+@media (max-width: 1100px) {
   .coach-slot {
     height: 40px;
   }
-  .dock:has(.coach-hint) .dock-intro p {
+  .dock:has(.coach-hint.coach-in) .dock-intro p {
     opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .coach-hint,
-  .coach-hint.coach-in {
+  .coach-hint.coach-in,
+  .dock-intro p,
+  .switch,
+  .switch::after {
     animation: none;
     transition: none;
   }
@@ -2044,6 +2053,9 @@ details[open] > summary .chevron {
 .exam-toggle > span {
   flex: 1;
   min-width: 0;
+}
+.exam-toggle:has(.switch:disabled) {
+  cursor: default;
 }
 .exam-toggle .exam-state {
   color: var(--muted);

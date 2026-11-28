@@ -13,13 +13,12 @@ const QUESTIONS = [
   'Does it get worse when you walk?',
 ]
 
-async function fresh(page: Page, query: string, exam = false) {
+async function fresh(page: Page, query: string) {
   await page.goto('/' + query)
-  await page.evaluate((exam) => {
+  await page.evaluate(() => {
     localStorage.clear()
     sessionStorage.clear()
-    if (exam) localStorage.setItem('rounds.exam.v1', '1')
-  }, exam)
+  })
   await page.reload()
 }
 
@@ -39,9 +38,11 @@ test('a hint for an untouched focus skill appears after the third question', asy
   // gp-001-full trains background and rapport; neither was touched. The
   // hint names the most important background question not asked yet.
   await expect(hint).toContainText('Not asked yet')
-  await expect(hint).toContainText('How many cigarettes do you smoke a day')
+  await expect(hint).toContainText(
+    'Do you smoke, or have you smoked in the past?',
+  )
   // Asking it is acting on the hint, so the hint leaves by itself.
-  await ask(page, ['How many cigarettes do you smoke a day?'])
+  await ask(page, ['Do you smoke, or have you smoked in the past?'])
   await expect(hint).toHaveCount(0)
   // At most one hint per interview.
   await ask(page, ['Is there anything else?'])
@@ -50,8 +51,13 @@ test('a hint for an untouched focus skill appears after the third question', asy
 })
 
 test('exam mode shows no hint', async ({ page }) => {
-  await fresh(page, '?text&lesson=gp-001-full', true)
-  await expect(page.getByRole('switch', { name: /Exam mode/ })).toBeChecked()
+  await fresh(page, '?text&lesson=gp-001-full')
+  const exam = page.getByRole('switch', { name: /Exam mode/ })
+  await exam.click()
+  await expect(exam).toBeChecked()
+  // The choice stays on this device.
+  await page.reload()
+  await expect(exam).toBeChecked()
   await expect(page.getByText('No coach hints')).toBeVisible()
   await page.getByRole('button', { name: 'Use text' }).click()
   await ask(page, QUESTIONS)
@@ -64,9 +70,12 @@ test('debug mode forces the hint after the first question and from the drawer', 
 }) => {
   await fresh(page, '?debug=1&text&lesson=gp-001-full')
   await page.getByRole('button', { name: 'Use text' }).click()
-  await ask(page, ['Hello, I am Dr. Weber. Do you take any medicines?'])
+  await ask(page, [
+    'Hello, I am Dr. Weber. Can you confirm your name? Do you take any medicines?',
+  ])
   const hint = page.locator('.coach-hint')
-  await expect(hint).toBeVisible()
+  // Introduced and asked about medicines: the hint moves on to what is left.
+  await expect(hint).toContainText('Do you smoke, or have you smoked')
   await page.getByRole('button', { name: 'Dismiss hint' }).click()
   await expect(hint).toHaveCount(0)
   await page.getByRole('button', { name: 'Debug', exact: true }).click()

@@ -19,7 +19,6 @@ import { SessionGuide } from '@/components/session-guide'
 import {
   casePortrait,
   difficultyName,
-  LESSONS,
   lessonChoices,
   type CaseChoice,
 } from '@/components/start/cases'
@@ -89,7 +88,9 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   // Once per finished session; a reload of the same session is a no-op in the model.
   const sessionId = session?.id
   const length = session?.length ?? 'full'
-  const lesson = LESSONS.find(
+  const lessons = lessonChoices(cases)
+  // Cases outside the lesson list get a default focus from lessonChoices.
+  const lesson = lessons.find(
     (l) => l.caseId === session?.caseId && l.length === length,
   )
   const lessonId = lesson?.lessonId ?? `${session?.caseId}-${length}`
@@ -101,7 +102,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     !!quiz && (quiz.status === 'open' || quizShownFor === sessionId)
   const change = model.history.find((h) => h.sessionId === sessionId)
   // Same choices as the start screen, so the debrief names the lesson it opens.
-  const pick = recommend(model, lessonChoices(cases))
+  const pick = recommend(model, lessons)
   const nextCase = cases.find((c) => c.caseId === pick.lesson.caseId)
   const minutes =
     pick.lesson.length === 'full' && nextCase
