@@ -1,6 +1,5 @@
 import { hasWords, playbackNote, type Grade } from '../../shared/session'
 import { Interpretations, type ReviewTurn } from './evidence'
-import { isUncovered, type summarize } from './summary'
 
 type Fact = Grade['facts'][number]
 
@@ -50,8 +49,9 @@ function asked(turn: ReviewTurn | undefined, patient: string) {
     : 'Speech transcript unavailable'
 }
 
-function firstTurn(f: Fact, turns: Map<string, ReviewTurn>) {
-  return groupsFor(f, turns)[0]?.turn?.number ?? Infinity
+// The turn where a finding first came up, for the compact found lines.
+export function firstTurn(f: Fact, turns: Map<string, ReviewTurn>) {
+  return groupsFor(f, turns)[0]?.turn?.number ?? null
 }
 
 export function Evidence({
@@ -102,7 +102,7 @@ export function Evidence({
 }
 
 // What the patient did say about a missed finding, when anything was said.
-function Heard({
+export function Heard({
   fact: f,
   turns,
   patient,
@@ -135,84 +135,9 @@ function Heard({
         <span className="eyebrow">What the patient said</span>
         <Evidence fact={f} turns={turns} patient={patient} />
         <p className="db-missing">
-          <b>{f.label}.</b> You did not follow this up.
+          The patient hinted at this. Follow up next time.
         </p>
       </div>
     )
   return null
-}
-
-export function Missed({
-  summary,
-  turns,
-  patient,
-}: {
-  summary: ReturnType<typeof summarize>
-  turns: Map<string, ReviewTurn>
-  patient: string
-}) {
-  return (
-    <section className="db-section" aria-labelledby="db-missed">
-      <h2 id="db-missed">What you missed, and why it matters</h2>
-      {summary.missed ? (
-        <ul className="db-missed">
-          {summary.missedFacts.map((f) => (
-            <li key={f.id} className="db-card">
-              <div className="db-card-head">
-                <h3>{f.truth}</h3>
-                <span className="db-chips">
-                  {f.critical && (
-                    <span className="chip critical">Critical</span>
-                  )}
-                  <span className="chip warn">{f.label}</span>
-                </span>
-              </div>
-              <Heard fact={f} turns={turns} patient={patient} />
-              {/* Room for a "why it matters" paragraph; nothing to show yet. */}
-              {f.hint && (
-                <div className="db-opens">
-                  <span className="eyebrow">A question that opens it</span>
-                  <p>{f.hint}</p>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>You found every finding.</p>
-      )}
-    </section>
-  )
-}
-
-export function Sources({
-  report,
-  turns,
-  patient,
-}: {
-  report: Grade
-  turns: Map<string, ReviewTurn>
-  patient: string
-}) {
-  const rows = report.facts
-    .filter(isUncovered)
-    .map((f) => ({ f, number: firstTurn(f, turns) }))
-    .sort((a, b) => a.number - b.number)
-  if (!rows.length) return null
-  return (
-    <section className="db-section" aria-labelledby="db-sources">
-      <h2 id="db-sources">Where each finding came from</h2>
-      <ol className="db-sources">
-        {rows.map(({ f }) => (
-          <li key={f.id}>
-            <Evidence fact={f} turns={turns} patient={patient} />
-            <p className="db-uncovered-line">
-              Uncovered: {f.truth}
-              {f.label !== 'Found' && <small>{f.label}</small>}
-            </p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
 }
