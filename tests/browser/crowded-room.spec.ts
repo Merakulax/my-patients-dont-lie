@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { hydrated } from './hydrated'
 import { readFileSync } from 'node:fs'
 import { mockVoicePeer } from './mock-voice-peer'

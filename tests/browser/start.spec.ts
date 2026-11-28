@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 // The fake device and the auto-accepted prompt only apply to this file. The
 // config's own launch options (such as a local executablePath) are kept.

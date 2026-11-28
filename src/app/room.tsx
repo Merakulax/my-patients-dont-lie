@@ -6,13 +6,21 @@ import { useStudent } from '@/client/use-student'
 import { transcriptRows } from '@/client/captions'
 import { AppHeader } from '@/components/app-header'
 import { Debrief } from '@/components/debrief'
+import { Reveal } from '@/components/debrief/reveal'
 import { DebugMount } from '@/components/debug/debug-mount'
 import { ControlDock } from '@/components/interview/control-dock'
 import { PatientStage } from '@/components/interview/patient-stage'
 import { StatusBar } from '@/components/interview/status-bar'
 import { TranscriptPanel } from '@/components/interview/transcript-panel'
 import { SessionGuide } from '@/components/session-guide'
-import { LESSONS, type CaseChoice } from '@/components/start/cases'
+import {
+  casePortrait,
+  difficultyName,
+  LESSONS,
+  type CaseChoice,
+} from '@/components/start/cases'
+import { recommend } from '@/student/recommend'
+import { SKILLS } from '@/student/model'
 import { StartScreen } from '@/components/start/start-screen'
 
 export function Room({ cases }: { cases: CaseChoice[] }) {
@@ -37,7 +45,22 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     busy,
     debug,
   } = useInterview()
-  const { record } = useStudent()
+  const { model, record } = useStudent()
+  // The reveal plays only for a session that ends while this page is open,
+  // so a reload or a return to a finished session lands on the debrief.
+  const [revealId, setRevealId] = useState<string | null>(null)
+  const [nextLessonId, setNextLessonId] = useState<string | undefined>()
+  const lastPhase = useRef(phase)
+  useEffect(() => {
+    const before = lastPhase.current
+    lastPhase.current = phase
+    if (
+      phase === 'ended' &&
+      (before === 'active' || before === 'ending') &&
+      session?.id
+    )
+      setRevealId(session.id)
+  }, [phase, session?.id])
   const [now, setNow] = useState(0)
   const [scriptedText, setScriptedText] = useState(false)
   useEffect(() => {
@@ -58,6 +81,25 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   useEffect(() => {
     if (report && sessionId) record(report, sessionId, lessonId)
   }, [report, sessionId, lessonId, record])
+  const change = model.history.find((h) => h.sessionId === sessionId)
+  const pick = recommend(model, LESSONS)
+  const nextCase = cases.find((c) => c.caseId === pick.lesson.caseId)
+  const minutes =
+    pick.lesson.length === 'full' && nextCase
+      ? ` · ${nextCase.length.minutes} minutes`
+      : ''
+  const weakest = Math.min(...Object.values(model.levels))
+  const next = {
+    portrait: casePortrait(pick.lesson.caseId, 'neutral'),
+    title: `${pick.lesson.room} · ${difficultyName(pick.lesson.challenge)}${minutes}`,
+    skill: SKILLS.find((s) => s.id === pick.focus[0])!.name,
+    weakest: model.levels[pick.focus[0]] === weakest,
+  }
+  const meetNext = () => {
+    setNextLessonId(pick.lesson.lessonId)
+    setRevealId(null)
+    reset()
+  }
   const transcript = transcriptRows(turns, captions, patientCaption)
   const name = session?.patient.name ?? null
   const age = session?.patient.age ?? null
@@ -121,6 +163,17 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             cancelFailed={cancelFailed}
             onCancel={cancel}
             scriptedText={scriptedText}
+            initialLessonId={nextLessonId}
+          />
+        ) : report && session && revealId === session.id ? (
+          <Reveal
+            report={report}
+            patient={{
+              name: session.patient.name ?? 'Your patient',
+              age: session.patient.age ?? null,
+            }}
+            change={change}
+            onDone={() => setRevealId(null)}
           />
         ) : report && session ? (
           // The dock (and its draft) unmounts while the debrief shows, so a
@@ -132,6 +185,10 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             caseId={session.caseId}
             sessionTurns={turns}
             reset={reset}
+            change={change}
+            levels={model.levels}
+            next={next}
+            onNext={meetNext}
           />
         ) : (
           <>

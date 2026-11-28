@@ -5,7 +5,7 @@ import { useState } from 'react'
 import type { MicCheck } from '@/client/crowded-room'
 import type { MicMode } from '@/client/voice'
 import type { Mode } from '@/shared/session'
-import { lengthLine, type CaseChoice } from './cases'
+import { lengthLine, LESSONS, type CaseChoice } from './cases'
 import { playTestTone, useMicLevel } from './use-mic-level'
 
 type Props = {
@@ -19,6 +19,8 @@ type Props = {
   onCancel: () => void
   // Scripted practice without the LLM. Only reachable with ?text, for tests.
   scriptedText?: boolean
+  // A LESSONS lessonId to preselect, e.g. from "Meet your next patient".
+  initialLessonId?: string
 }
 
 export function StartScreen({
@@ -31,8 +33,12 @@ export function StartScreen({
   cancelFailed = false,
   onCancel,
   scriptedText = false,
+  initialLessonId,
 }: Props) {
-  const [chosen, setChosen] = useState(cases[0].caseId)
+  const preferred = LESSONS.find((l) => l.lessonId === initialLessonId)?.caseId
+  const [chosen, setChosen] = useState(
+    cases.find((c) => c.caseId === preferred)?.caseId ?? cases[0].caseId,
+  )
   const selected = cases.find((c) => c.caseId === chosen) ?? cases[0]
   const mic = useMicLevel()
   const [micMode, setMicMode] = useState<MicMode>('hold')
