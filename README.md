@@ -47,6 +47,7 @@ To replay the grading offline, run `npm run --silent evaluate -- /path/to/sessio
 It recomputes the report from the frozen turns and their saved evidence without making another model call.
 Each session is also saved as a private JSON file in `.data/sessions/`.
 Set `SESSION_DATA_DIR` to choose a persistent storage directory.
+Set `ROUNDS_DEBUG=1` to serve each turn's decision and timings at `/api/sessions/:id/debug`; this view contains locked facts and must never be on in a real session.
 The local app runs in one long-lived Node.js process to keep the Realtime sideband attached.
 The app stores text evidence without saving raw audio.
 

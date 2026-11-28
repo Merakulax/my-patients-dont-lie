@@ -1,4 +1,4 @@
-import { playbackNote, type Grade } from '../../shared/session'
+import { hasWords, playbackNote, type Grade } from '../../shared/session'
 import type { ReviewTurn } from './evidence'
 import { isUncovered, type summarize } from './summary'
 
@@ -49,7 +49,7 @@ function quotesFor(f: Fact) {
 function asked(turn: ReviewTurn | undefined) {
   if (!turn) return null
   if (turn.input === 'opening') return 'Thomas’s opening line'
-  if (turn.question.trim()) return 'You: “' + turn.question + '”'
+  if (hasWords(turn.question)) return 'You: “' + turn.question + '”'
   return turn.inputTranscriptStatus === 'completed'
     ? 'No speech recognized'
     : 'Speech transcript unavailable'

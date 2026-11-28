@@ -1,4 +1,5 @@
 import {
+  hasWords,
   playbackNote,
   type Grade,
   type VisibleTurn,
@@ -11,7 +12,7 @@ export type ReviewTurn = Grade['timeline'][number] & {
 
 export function QuestionEvidence({ turn }: { turn: ReviewTurn }) {
   const empty =
-    turn.inputTranscriptStatus === 'completed' && !turn.question.trim()
+    turn.inputTranscriptStatus === 'completed' && !hasWords(turn.question)
   const label = empty
     ? 'No speech recognized'
     : turn.input === 'voice' && !turn.inputTranscriptStatus
