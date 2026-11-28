@@ -1,0 +1,162 @@
+'use client'
+
+import { Keyboard, Mic, Play } from 'lucide-react'
+import { useState } from 'react'
+import type { Mode } from '@/shared/session'
+import { CASES, lengthLine, type CaseChoice, type CaseLength } from './cases'
+import { playTestTone, useMicLevel } from './use-mic-level'
+
+type Props = {
+  length: CaseLength
+  cases?: CaseChoice[]
+  phase: string
+  hasSession: boolean
+  onStart: (mode: Mode) => void | Promise<void>
+  onCancel: () => void
+}
+
+export function StartScreen({
+  length,
+  cases = CASES,
+  phase,
+  hasSession,
+  onStart,
+  onCancel,
+}: Props) {
+  const [chosen, setChosen] = useState(cases[0]?.caseId)
+  const mic = useMicLevel()
+  const waiting = phase === 'idle'
+  const connecting = phase !== 'idle' && hasSession
+  const begin = (mode: Mode) => {
+    mic.stop()
+    void onStart(mode)
+  }
+  const stateText =
+    mic.state === 'testing'
+      ? 'Hearing you'
+      : mic.state === 'denied'
+        ? 'No microphone'
+        : 'Not checked yet'
+  return (
+    <div className="start">
+      <div className="start-main">
+        <div className="start-lead">
+          <span className="start-label">
+            General practice · Unscheduled appointment
+          </span>
+          <h1>Your next patient is in the room.</h1>
+          <p>
+            You know nothing about him yet. Take the history by voice.
+            Afterwards the debrief shows what you found and what you missed.
+          </p>
+        </div>
+        <fieldset className="start-group">
+          <legend>Length</legend>
+          <div className="start-choices start-lengths">
+            <label className="choice">
+              <input type="radio" name="length" defaultChecked />
+              <span className="choice-text">
+                <strong>Full case</strong>
+                <span>{lengthLine(length)}</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset className="start-group">
+          <legend>Who is waiting</legend>
+          <div className="start-choices start-patients">
+            {cases.map((c) => (
+              <label className="choice choice-patient" key={c.caseId}>
+                <img src={c.portrait} alt="" />
+                <span className="choice-row">
+                  <input
+                    type="radio"
+                    name="patient"
+                    checked={chosen === c.caseId}
+                    onChange={() => setChosen(c.caseId)}
+                  />
+                  <span className="choice-text">
+                    <strong>{c.manner}</strong>
+                    <span>{c.note}</span>
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+      <div className="start-panel">
+        <section className="start-sound" aria-labelledby="sound-check">
+          <h2 id="sound-check">Sound check</h2>
+          <div className="start-mic">
+            <div className="start-mic-row">
+              <span>Microphone</span>
+              <span className={'mic-state mic-' + mic.state}>{stateText}</span>
+            </div>
+            <div
+              className="meter"
+              role="meter"
+              aria-label="Microphone level"
+              aria-valuemin={0}
+              aria-valuemax={1}
+              aria-valuenow={Number(mic.level.toFixed(3))}
+            >
+              <div style={{ width: `${Math.round(mic.level * 100)}%` }} />
+            </div>
+            <p className="mic-note" role="status">
+              {mic.state === 'denied' && 'No microphone. You can type instead.'}
+            </p>
+          </div>
+          <div className="start-tests">
+            <button
+              className="outline"
+              aria-pressed={mic.state === 'testing'}
+              onClick={mic.toggle}
+            >
+              <Mic size={16} /> Test microphone
+            </button>
+            <button className="outline" onClick={playTestTone}>
+              <Play size={16} /> Play test sound
+            </button>
+          </div>
+        </section>
+        <hr className="start-rule" />
+        {connecting ? (
+          <div className="start-connecting">
+            <span role="status">Connecting to your patient…</span>
+            <button className="outline" onClick={onCancel}>
+              Cancel connection
+            </button>
+          </div>
+        ) : (
+          <div className="start-go">
+            <button
+              className="start-primary"
+              disabled={!waiting}
+              onClick={() => begin('voice')}
+            >
+              {phase === 'connecting' ? (
+                'Connecting…'
+              ) : (
+                <>
+                  <Mic size={18} /> Start voice interview
+                </>
+              )}
+            </button>
+            <button
+              className="outline"
+              disabled={!waiting}
+              onClick={() => begin('text')}
+            >
+              <Keyboard size={16} /> Use text
+            </button>
+          </div>
+        )}
+        <p className="start-fine">
+          The patient is simulated by AI. No audio is stored, only the
+          transcript.
+        </p>
+      </div>
+    </div>
+  )
+}
