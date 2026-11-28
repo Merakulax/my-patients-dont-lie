@@ -72,6 +72,7 @@ Voice activity detection precedes that measurement.
 Run `npm test`, `npm run typecheck` and `npm run build`.
 Run `npx playwright install chromium` once, then `npm run test:e2e` for the browser checks.
 For an installed Google Chrome browser, set `ROUNDS_CHROME=chrome`.
+The same commands run in CI on every pull request.
 
 To include the paid live test, set `ROUNDS_TEST_WAV` to a local WAV recording of an English question about medicine allergies.
 The test feeds the clip into a synthetic microphone, opens a real WebRTC call, and checks the patient tool, returned audio and exported evaluation.
