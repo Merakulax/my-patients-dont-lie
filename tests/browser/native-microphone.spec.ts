@@ -101,9 +101,7 @@ test('Chrome capture rejects the bystander and transcribes the complete foregrou
     if (await end.isVisible()) {
       await end.click()
       await page
-        .getByRole('button', {
-          name: /^(Skip to the debrief|See the full debrief)$/,
-        })
+        .getByRole('button', { name: 'Skip', exact: true })
         .click({ timeout: 35000 })
       await page
         .getByRole('link', { name: 'Export session' })

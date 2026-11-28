@@ -5,9 +5,7 @@ export { expect, type Page } from '@playwright/test'
 // test the debrief, so they pass straight through it. The reveal spec turns
 // this off with test.use({ passReveal: false }).
 export const leaveReveal = (page: Page) =>
-  page.getByRole('button', {
-    name: /^(Skip to the debrief|See the full debrief)$/,
-  })
+  page.getByRole('dialog').getByRole('button', { name: 'Skip', exact: true })
 
 export const test = base.extend<{ passReveal: boolean }>({
   passReveal: [true, { option: true }],

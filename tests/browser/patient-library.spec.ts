@@ -76,7 +76,7 @@ for (const visit of encounters) {
       page.getByRole('heading', { name: `${visit.name}, ${visit.age}` }),
     ).toBeVisible()
     await expect(
-      page.getByText(`The case: ${visit.diagnosis}`, { exact: true }),
+      page.getByText(visit.diagnosis, { exact: true }),
     ).toBeVisible()
     const download = page.getByRole('link', { name: 'Export session' })
     const url = await download.getAttribute('href')

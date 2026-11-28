@@ -173,6 +173,9 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
               age: session.patient.age ?? null,
             }}
             change={change}
+            levels={model.levels}
+            next={next}
+            onNext={meetNext}
             onDone={() => setRevealId(null)}
           />
         ) : report && session ? (

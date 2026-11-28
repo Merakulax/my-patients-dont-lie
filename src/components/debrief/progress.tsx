@@ -8,6 +8,7 @@ import {
   type SkillChange,
   type SkillId,
 } from '../../student/model'
+import { ChevronDown } from 'lucide-react'
 import { Explain } from '../explain'
 
 // Shared by the reveal (animated) and the debrief (at rest).
@@ -17,7 +18,7 @@ export const RINGS = [
     key: 'coverage',
     name: 'History',
     color: 'var(--stage-accent)',
-    radius: 88,
+    radius: 86,
     explanation:
       "Share of this patient's findings you uncovered, weighted by how much they matter.",
   },
@@ -25,7 +26,7 @@ export const RINGS = [
     key: 'communication',
     name: 'Communication',
     color: 'var(--stage-listen)',
-    radius: 70,
+    radius: 67,
     explanation:
       'How you opened, asked and closed, from five observed behaviours.',
   },
@@ -33,7 +34,7 @@ export const RINGS = [
     key: 'efficiency',
     name: 'Efficiency',
     color: 'var(--stage-ink-2)',
-    radius: 52,
+    radius: 48,
     explanation: 'Share of your questions that brought out something new.',
   },
 ] as const
@@ -61,15 +62,18 @@ export const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, t), 3)
 const clamp = (n: number) => Math.max(0, Math.min(100, n))
 
 // fills: 0..1 per ring (how far each ring has drawn its own value).
+// A ring that is drawn to 100% glows; `glow` lights every ring at once.
 export function RingsSvg({
   report,
   fills = [1, 1, 1],
   showOverall = true,
+  glow = false,
   className,
 }: {
   report: Pick<Grade, 'coverage' | 'communication' | 'efficiency' | 'overall'>
   fills?: number[]
   showOverall?: boolean
+  glow?: boolean
   className?: string
 }) {
   const label = `Overall ${report.overall} percent. History ${report.coverage}, communication ${report.communication}, efficiency ${report.efficiency}.`
@@ -78,19 +82,27 @@ export function RingsSvg({
       viewBox="0 0 200 200"
       role="img"
       aria-label={label}
-      className={'sm-ring-svg ' + (className ?? '')}
+      shapeRendering="geometricPrecision"
+      className={
+        'sm-ring-svg' +
+        (glow ? ' glow' : '') +
+        (className ? ' ' + className : '')
+      }
     >
       {RINGS.map((ring, i) => {
         const c = 2 * Math.PI * ring.radius
-        const length = (c * clamp(report[ring.key]) * fills[i]) / 100
+        const value = clamp(report[ring.key])
+        const length = (c * value * fills[i]) / 100
+        const full = value >= 100 && fills[i] >= 1
         return (
-          <g key={ring.key}>
+          <g key={ring.key} style={{ color: ring.color }}>
             <circle className="track" cx="100" cy="100" r={ring.radius} />
             <circle
+              className={'arc' + (full ? ' full' : '')}
               cx="100"
               cy="100"
               r={ring.radius}
-              stroke={ring.color}
+              stroke="currentColor"
               strokeDasharray={`${length} ${c}`}
               opacity={length > 0.5 ? 1 : 0}
             />
@@ -101,7 +113,7 @@ export function RingsSvg({
         <text x="100" y="108">
           {report.overall}
         </text>
-        <text className="unit" x="100" y="128">
+        <text className="unit" x="100" y="124">
           OVERALL
         </text>
       </g>
@@ -123,7 +135,7 @@ export function RingsLegend({
   const sub = [
     `${findings.found} of ${findings.total} findings`,
     'How you talked',
-    'Questions that moved it on',
+    'Questions that uncovered new info',
   ]
   return (
     <ul className="sm-legend">
@@ -144,7 +156,8 @@ export function RingsLegend({
 
 export function Delta({ change }: { change: SkillChange }) {
   const d = change.after - change.before
-  if (change.evidence === null) return null
+  if (change.evidence === null)
+    return <span className="sm-delta none" aria-hidden="true" />
   const cls = d > 0 ? 'up' : d < 0 ? 'down' : 'same'
   const text = d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '±0'
   return (
@@ -175,24 +188,26 @@ function SkillHead({
   change,
   level,
   delta,
+  tone = 'paper',
 }: {
   change: SkillChange
   level: React.ReactNode
   delta: React.ReactNode
+  tone?: 'paper' | 'stage'
 }) {
   const info = skillInfo(change.skill)
   return (
     <>
       <span className="sm-skill-name">
         {info.name}
-        <Explain label={info.name} text={info.explanation} />
+        <Explain label={info.name} text={info.explanation} tone={tone} />
       </span>
       <span className="sm-skill-level">
-        {level}
-        {delta}
         {change.evidence === null && (
-          <small className="sm-unpractised">Not practised this session</small>
+          <small className="sm-unpractised">Not tested in this case</small>
         )}
+        <span className="sm-level-num">{level}</span>
+        {delta}
       </span>
     </>
   )
@@ -213,8 +228,14 @@ function defaultOpen(changes: SkillChange[]) {
 }
 
 // At rest, on the debrief. Each row opens to its reasons.
-export function SkillRows({ change }: { change: SessionChange }) {
-  const open = defaultOpen(change.changes)
+export function SkillRows({
+  change,
+  openFirst = true,
+}: {
+  change: SessionChange
+  openFirst?: boolean
+}) {
+  const open = openFirst ? defaultOpen(change.changes) : null
   return (
     <ul className="sm-skills sm-levels-list">
       {change.changes.map((c) => (
@@ -226,6 +247,7 @@ export function SkillRows({ change }: { change: SessionChange }) {
                 level={c.after}
                 delta={<Delta change={c} />}
               />
+              <ChevronDown className="chevron" size={16} aria-hidden="true" />
               <SkillBar before={c.before} shown={c.after} />
             </summary>
             {c.reasons.length > 0 ? (
@@ -254,7 +276,13 @@ export function SkillRows({ change }: { change: SessionChange }) {
 }
 
 // Levels only, for a session too short to update them.
-export function SkillLevels({ levels }: { levels: Record<SkillId, number> }) {
+export function SkillLevels({
+  levels,
+  tone = 'paper',
+}: {
+  levels: Record<SkillId, number>
+  tone?: 'paper' | 'stage'
+}) {
   return (
     <ul className="sm-skills sm-levels-list">
       {SKILLS.map((s) => {
@@ -264,9 +292,16 @@ export function SkillLevels({ levels }: { levels: Record<SkillId, number> }) {
             <div className="sm-skill">
               <span className="sm-skill-name">
                 {info.name}
-                <Explain label={info.name} text={info.explanation} />
+                <Explain
+                  label={info.name}
+                  text={info.explanation}
+                  tone={tone}
+                />
               </span>
-              <span className="sm-skill-level">{levels[s.id]}</span>
+              <span className="sm-skill-level">
+                <span className="sm-level-num">{levels[s.id]}</span>
+                <span className="sm-delta none" aria-hidden="true" />
+              </span>
               <SkillBar before={levels[s.id]} shown={levels[s.id]} />
             </div>
           </li>
@@ -318,7 +353,14 @@ export function RisingSkill({
         <SkillHead
           change={change}
           level={level}
-          delta={active ? <Delta change={change} /> : null}
+          tone="stage"
+          delta={
+            active ? (
+              <Delta change={change} />
+            ) : (
+              <span className="sm-delta none" aria-hidden="true" />
+            )
+          }
         />
         <SkillBar
           before={change.before}
@@ -347,17 +389,17 @@ export function NextLesson({
     <section className="sm-next" aria-labelledby="sm-next-title">
       <img src={next.portrait} alt="" />
       <div>
-        <span className="eyebrow">Next lesson</span>
+        <span className="eyebrow">Next case</span>
         <strong id="sm-next-title">{next.title}</strong>
         <p>
-          Practises <b>{next.skill}</b>
+          Builds <b>{next.skill}</b>
           {next.weakest
-            ? ', your weakest skill now.'
-            : ', where you have the most room to grow.'}
+            ? ', your biggest room to grow.'
+            : ', where you have room to grow.'}
         </p>
       </div>
       <button className="primary" onClick={onNext}>
-        Meet your next patient
+        Start next case
       </button>
     </section>
   )

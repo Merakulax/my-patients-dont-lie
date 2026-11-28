@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import test from 'node:test'
 import { Debrief } from '../src/components/debrief'
 import { skillsHeading } from '../src/components/debrief/reveal'
-import { Reveal } from '../src/components/debrief/reveal'
+import { Reveal, takeaways } from '../src/components/debrief/reveal'
+import { summarize } from '../src/components/debrief/summary'
 import { createPatient, decide } from '../src/engine'
 import { evaluate } from '../src/scoring'
 import {
@@ -69,11 +70,11 @@ test('the heading counts the skills that rose', () => {
       reasons: [],
     })),
   })
-  assert.equal(skillsHeading(mk([5, 2, 1, 3, 0, -1])), 'Four skills went up.')
-  assert.equal(skillsHeading(mk([5, 0, 0, 0, 0, 0])), 'One skill went up.')
+  assert.equal(skillsHeading(mk([5, 2, 1, 3, 0, -1])), '4 skills grew')
+  assert.equal(skillsHeading(mk([5, 0, 0, 0, 0, 0])), '1 skill grew')
   assert.equal(
     skillsHeading(mk([0, 0, -2, 0, 0, 0])),
-    'Your skills held steady.',
+    'Your skills held steady',
   )
 })
 
@@ -91,12 +92,13 @@ test('the debrief top shows rings, skills with names and the next lesson', () =>
   assert.match(html, /Your skills after this session/)
   for (const s of SKILLS)
     assert.ok(html.includes(s.name.replace("'", '&#x27;')))
-  assert.match(html, /Meet your next patient/)
+  assert.match(html, /Start next case/)
   assert.match(html, /Room 3 · Medium · 5 minutes/)
-  assert.match(html, /your weakest skill now/)
+  assert.match(html, /your biggest room to grow/)
   assert.doesNotMatch(html, /New interview/)
   assert.doesNotMatch(html, /Findings uncovered|db-totals/)
-  assert.match(html, /The case: /)
+  assert.match(html, /New-onset stable angina pectoris/)
+  assert.match(html, /Tick marks your previous level/)
   // Internal skill ids never reach the page text.
   const text = html.replace(/<[^>]+>/g, ' ')
   for (const id of ['red_flags', 'rapport', 'structure'])
@@ -136,9 +138,9 @@ test('the reveal opens on the rings with next and skip', () => {
       onDone() {},
     }),
   )
-  assert.match(html, /Here is how it went./)
-  assert.match(html, /Next: your skills/)
-  assert.match(html, /Skip to the debrief/)
+  assert.match(html, /Interview complete/)
+  assert.match(html, /Continue/)
+  assert.match(html, />Skip</)
   const noSkills = renderToStaticMarkup(
     createElement(Reveal, {
       report,
@@ -147,6 +149,15 @@ test('the reveal opens on the rings with next and skip', () => {
       onDone() {},
     }),
   )
-  assert.doesNotMatch(noSkills, /Next: your skills/)
-  assert.match(noSkills, /See the full debrief/)
+  assert.match(noSkills, /Continue/)
+  assert.match(noSkills, /aria-label="Step 1 of 4"/)
+})
+
+test('takeaways give one strength and at most two gaps with a question', () => {
+  const cards = takeaways(report, change, summarize(report))
+  assert.ok(cards.length <= 3)
+  const gaps = cards.filter((c) => c.kind === 'gap')
+  assert.ok(gaps.length >= 1 && gaps.length <= 2)
+  assert.equal(gaps[0].title, summarize(report).missedFacts[0].truth)
+  assert.ok(gaps.every((g) => g.body.length > 0))
 })

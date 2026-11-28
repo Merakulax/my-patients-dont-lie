@@ -2,33 +2,40 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { Grade } from '../../shared/session'
-import type { SessionChange } from '../../student/model'
-import { Steps } from './header'
-import { easeOut, RingsLegend, RingsSvg, RisingSkill, RINGS } from './progress'
+import type { SessionChange, SkillId } from '../../student/model'
+import {
+  easeOut,
+  RingsLegend,
+  RingsSvg,
+  RisingSkill,
+  RINGS,
+  SkillLevels,
+  skillInfo,
+  type NextLessonView,
+} from './progress'
 import { summarize } from './summary'
 
-// Ring timing: each ring fills in RING_MS, with a short pause between.
-const LEAD_MS = 300
-const RING_MS = 700
-const GAP_MS = 180
+// Step 1 timing: "Interview complete" first, then the rings fill one by one.
+const INTRO_MS = 900
+const RING_MS = 750
+const GAP_MS = 160
 const RINGS_DONE =
-  LEAD_MS + RINGS.length * RING_MS + (RINGS.length - 1) * GAP_MS
-// Skill timing: one row after another.
-const SKILL_LEAD_MS = 350
+  INTRO_MS + RINGS.length * RING_MS + (RINGS.length - 1) * GAP_MS
+// Step 2 timing: one bar after another, then the verdict.
+const SKILL_LEAD_MS = 300
 const SKILL_MS = 450
-
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six']
+const FADE_MS = 320
 
 export function skillsHeading(change: SessionChange) {
   const up = change.changes.filter((c) => c.after > c.before).length
-  if (!up) return 'Your skills held steady.'
-  return `${WORDS[up]} ${up === 1 ? 'skill' : 'skills'} went up.`
+  if (!up) return 'Your skills held steady'
+  return `${up} ${up === 1 ? 'skill' : 'skills'} grew`
 }
 
 function prefersReducedMotion() {
   return (
     typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   )
 }
 
@@ -53,153 +60,334 @@ function useElapsed(until: number, still: boolean) {
   return elapsed
 }
 
+type Step = 'rings' | 'skills' | 'takeaways'
+const ORDER = ['rings', 'skills', 'takeaways', 'debrief']
+
+// Full-screen reveal between the interview and the debrief:
+// rings, then skills, then the top takeaways. Skip always goes to the debrief.
 export function Reveal({
   report,
   patient,
   change,
+  levels,
+  next,
+  onNext,
   onDone,
 }: {
   report: Grade
   patient: { name: string; age: number | null }
   change: SessionChange | undefined
+  levels?: Record<SkillId, number>
+  next?: NextLessonView
+  onNext?: () => void
   onDone: () => void
 }) {
-  const [step, setStep] = useState<1 | 2>(1)
+  const tooShort = !change && report.metrics.questions < 3
+  const steps: Step[] = [
+    'rings',
+    ...(change || tooShort ? (['skills'] as Step[]) : []),
+    'takeaways',
+  ]
+  const [index, setIndex] = useState(0)
+  const [leaving, setLeaving] = useState(false)
   const [still] = useState(prefersReducedMotion)
   const heading = useRef<HTMLHeadingElement>(null)
+  const step = steps[Math.min(index, steps.length - 1)]
   useEffect(() => {
     heading.current?.focus()
   }, [step])
+  useEffect(() => {
+    // The page behind stays still while the reveal is up.
+    const body = document.body.style
+    const before = body.overflow
+    body.overflow = 'hidden'
+    return () => {
+      body.overflow = before
+    }
+  }, [])
+  const leave = (then: () => void) => {
+    if (still) return then()
+    setLeaving(true)
+    window.setTimeout(then, FADE_MS)
+  }
+  const advance = () => setIndex((i) => i + 1)
+  const summary = summarize(report)
   return (
-    <>
-      <Steps />
-      {step === 1 ? (
-        <RingsStep
-          report={report}
-          patient={patient}
-          still={still}
-          heading={heading}
-          onNext={change ? () => setStep(2) : onDone}
-          hasSkills={!!change}
-          onSkip={onDone}
-        />
-      ) : (
-        <SkillsStep
-          change={change!}
-          still={still}
-          heading={heading}
-          onDone={onDone}
-        />
-      )}
-    </>
+    <div
+      className={
+        'rv' +
+        (step === 'takeaways' ? ' rv-paper' : '') +
+        (leaving ? ' leaving' : '')
+      }
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rv-title"
+    >
+      <div className="rv-top">
+        <ol
+          className="rv-progress"
+          aria-label={`Step ${ORDER.indexOf(step) + 1} of 4`}
+        >
+          {ORDER.map((name, i) => (
+            <li
+              key={name}
+              className={i <= ORDER.indexOf(step) ? 'done' : undefined}
+            />
+          ))}
+        </ol>
+        <button className="rv-skip" onClick={() => leave(onDone)}>
+          Skip
+        </button>
+      </div>
+      <div className="rv-body" key={step}>
+        {step === 'rings' && (
+          <RingsStep
+            report={report}
+            patient={patient}
+            found={summary}
+            still={still}
+            heading={heading}
+            onContinue={advance}
+          />
+        )}
+        {step === 'skills' && (
+          <SkillsStep
+            change={change}
+            levels={levels}
+            still={still}
+            heading={heading}
+            onContinue={advance}
+          />
+        )}
+        {step === 'takeaways' && (
+          <TakeawaysStep
+            report={report}
+            change={change}
+            summary={summary}
+            heading={heading}
+            next={next}
+            onNext={onNext && (() => leave(onNext))}
+            onDebrief={() => leave(onDone)}
+          />
+        )}
+      </div>
+    </div>
   )
 }
 
 function RingsStep({
   report,
   patient,
+  found,
   still,
   heading,
-  hasSkills,
-  onNext,
-  onSkip,
+  onContinue,
 }: {
   report: Grade
   patient: { name: string; age: number | null }
+  found: { found: number; total: number }
   still: boolean
   heading: React.RefObject<HTMLHeadingElement | null>
-  hasSkills: boolean
-  onNext: () => void
-  onSkip: () => void
+  onContinue: () => void
 }) {
-  const elapsed = useElapsed(RINGS_DONE, still)
+  const elapsed = useElapsed(RINGS_DONE + 200, still)
   const fills = RINGS.map((_, i) =>
-    easeOut(Math.max(0, elapsed - LEAD_MS - i * (RING_MS + GAP_MS)) / RING_MS),
+    easeOut(Math.max(0, elapsed - INTRO_MS - i * (RING_MS + GAP_MS)) / RING_MS),
   )
   const values = [report.coverage, report.communication, report.efficiency]
   const counts = values.map((v, i) => Math.round(v * fills[i]))
-  const landed = fills.map((f) => f >= 1)
   const done = elapsed >= RINGS_DONE
-  const summary = summarize(report)
+  const q = report.metrics.questions
   return (
-    <section
-      className="sm-reveal sm-reveal-rings"
-      aria-labelledby="sm-reveal-title"
-    >
-      <span className="eyebrow">
-        Interview complete · {patient.name}
-        {patient.age !== null && ', ' + patient.age}
-      </span>
-      <h1 id="sm-reveal-title" ref={heading} tabIndex={-1}>
-        Here is how it went.
+    <section className="rv-step rv-rings">
+      <h1 id="rv-title" ref={heading} tabIndex={-1} className="rv-hero">
+        Interview complete
       </h1>
-      <div className="sm-rings-row">
-        <RingsSvg report={report} fills={fills} showOverall={done} />
+      <p className="rv-sub">
+        {patient.name}
+        {patient.age !== null && ', ' + patient.age} · {q}{' '}
+        {q === 1 ? 'question' : 'questions'}
+      </p>
+      <div
+        className={'rv-rings-row' + (elapsed >= INTRO_MS - 250 ? ' in' : '')}
+      >
+        <RingsSvg
+          report={report}
+          fills={fills}
+          showOverall={done}
+          glow={done}
+        />
         <RingsLegend
           report={report}
-          findings={summary}
+          findings={found}
           counts={counts}
-          landed={landed}
+          landed={fills.map((f) => f >= 1)}
         />
       </div>
-      <div className="sm-reveal-go">
-        {hasSkills ? (
-          <>
-            <button className="primary" onClick={onNext}>
-              Next: your skills
-            </button>
-            <button className="sm-skip" onClick={onSkip}>
-              Skip to the debrief
-            </button>
-          </>
-        ) : (
-          <button className="primary" onClick={onNext}>
-            See the full debrief
-          </button>
-        )}
-      </div>
+      <button className="primary rv-go" onClick={onContinue}>
+        Continue
+      </button>
     </section>
   )
 }
 
 function SkillsStep({
   change,
+  levels,
   still,
   heading,
-  onDone,
+  onContinue,
 }: {
-  change: SessionChange
+  change: SessionChange | undefined
+  levels?: Record<SkillId, number>
   still: boolean
   heading: React.RefObject<HTMLHeadingElement | null>
-  onDone: () => void
+  onContinue: () => void
 }) {
-  const until = SKILL_LEAD_MS + change.changes.length * SKILL_MS
+  const rows = change?.changes.length ?? 0
+  const until = SKILL_LEAD_MS + rows * SKILL_MS + 150
   const elapsed = useElapsed(until, still)
+  const landed = elapsed >= until
   return (
-    <section
-      className="sm-reveal sm-reveal-skills"
-      aria-labelledby="sm-reveal-title"
-    >
-      <span className="eyebrow">Your skills after this session</span>
-      <h1 id="sm-reveal-title" ref={heading} tabIndex={-1}>
-        {skillsHeading(change)}
+    <section className="rv-step rv-skills">
+      <h1 id="rv-title" ref={heading} tabIndex={-1} className="rv-eyebrow">
+        Your skills
       </h1>
-      <div className="db-card sm-levels">
-        <ul className="sm-skills">
-          {change.changes.map((c, i) => (
-            <RisingSkill
-              key={c.skill}
-              change={c}
-              ms={still ? 0 : SKILL_MS}
-              active={elapsed >= SKILL_LEAD_MS + i * SKILL_MS}
-            />
-          ))}
-        </ul>
-        <p className="sm-levels-note">The line marks where you started.</p>
+      <p
+        className={'rv-verdict' + (landed || !change ? ' in' : '')}
+        aria-live="polite"
+      >
+        {change
+          ? landed
+            ? skillsHeading(change)
+            : ' '
+          : 'Too short to update your skills'}
+      </p>
+      {!change && (
+        <p className="rv-sub">
+          Ask at least three questions and your skills move after the next
+          interview.
+        </p>
+      )}
+      <div className="rv-skill-card">
+        {change ? (
+          <ul className="sm-skills">
+            {change.changes.map((c, i) => (
+              <RisingSkill
+                key={c.skill}
+                change={c}
+                ms={still ? 0 : SKILL_MS}
+                active={elapsed >= SKILL_LEAD_MS + i * SKILL_MS}
+              />
+            ))}
+          </ul>
+        ) : (
+          levels && <SkillLevels levels={levels} tone="stage" />
+        )}
+        <p className="rv-note">Tick marks your previous level</p>
       </div>
-      <div className="sm-reveal-go">
-        <button className="primary" onClick={onDone}>
-          See the full debrief
+      <button className="primary rv-go" onClick={onContinue}>
+        See key takeaways
+      </button>
+    </section>
+  )
+}
+
+type Takeaway = { kind: 'strength' | 'gap'; title: string; body: string }
+
+// One strength and up to two of the most important gaps, all from the report.
+export function takeaways(
+  report: Grade,
+  change: SessionChange | undefined,
+  summary: ReturnType<typeof summarize>,
+): Takeaway[] {
+  const out: Takeaway[] = []
+  const best = change?.changes
+    .filter((c) => c.after > c.before && c.reasons.some((r) => r.sign === '+'))
+    .sort((a, b) => b.after - b.before - (a.after - a.before))[0]
+  if (best)
+    out.push({
+      kind: 'strength',
+      title: skillInfo(best.skill).name,
+      body: best.reasons.find((r) => r.sign === '+')!.text,
+    })
+  else {
+    const found = report.facts.find((f) => f.critical && f.revealedAt !== null)
+    if (found)
+      out.push({
+        kind: 'strength',
+        title: 'You found a key finding',
+        body: found.truth,
+      })
+  }
+  for (const f of summary.missedFacts.slice(0, 2))
+    out.push({
+      kind: 'gap',
+      title: f.truth,
+      body: f.hint ?? '',
+    })
+  return out
+}
+
+function TakeawaysStep({
+  report,
+  change,
+  summary,
+  heading,
+  next,
+  onNext,
+  onDebrief,
+}: {
+  report: Grade
+  change: SessionChange | undefined
+  summary: ReturnType<typeof summarize>
+  heading: React.RefObject<HTMLHeadingElement | null>
+  next?: NextLessonView
+  onNext?: () => void
+  onDebrief: () => void
+}) {
+  const cards = takeaways(report, change, summary)
+  return (
+    <section className="rv-step rv-takeaways">
+      <span className="eyebrow">The case</span>
+      <h1 id="rv-title" ref={heading} tabIndex={-1} className="rv-case">
+        {report.diagnosis}
+      </h1>
+      <ul className="rv-cards">
+        {cards.map((c, i) => (
+          <li
+            key={i}
+            className={'rv-card ' + c.kind}
+            style={{ animationDelay: `${120 + i * 120}ms` }}
+          >
+            <span className="rv-card-kind">
+              {c.kind === 'strength' ? 'Went well' : 'Next time'}
+            </span>
+            <strong>{c.title}</strong>
+            {c.body &&
+              (c.kind === 'gap' ? (
+                <p>
+                  <span className="rv-try">Try asking</span> “{c.body}”
+                </p>
+              ) : (
+                <p>{c.body}</p>
+              ))}
+          </li>
+        ))}
+      </ul>
+      {next && (
+        <p className="rv-next-line">
+          Next: {next.title}. Builds <b>{next.skill}</b>.
+        </p>
+      )}
+      <div className="rv-actions">
+        {onNext && (
+          <button className="primary" onClick={onNext}>
+            Start next case
+          </button>
+        )}
+        <button className="secondary" onClick={onDebrief}>
+          Full debrief
         </button>
       </div>
     </section>

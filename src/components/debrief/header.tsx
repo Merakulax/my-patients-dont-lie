@@ -29,30 +29,31 @@ export function PatientLine({
   report,
   id,
   reset,
+  onNext,
 }: {
   patient: { name: string; age: number | null; portrait: string }
   report: Grade
   id: string
-  // Without a next lesson to offer, the header keeps a plain restart.
-  reset?: () => void
+  reset: () => void
+  // With a next lesson to offer, the main action starts it.
+  onNext?: () => void
 }) {
   const questions = report.metrics.questions
   return (
     <div className="db-patient">
       <img src={patient.portrait} alt="" />
       <div className="db-patient-text">
-        <span className="eyebrow">Your patient was</span>
         <h1>
           {patient.name}
           {patient.age !== null && ', ' + patient.age}
         </h1>
+        {report.diagnosis && (
+          <p className="db-patient-case">{report.diagnosis}</p>
+        )}
         <p>
           <span className="mono">{clock(report.metrics.durationSeconds)}</span>{' '}
           · {questions} {questions === 1 ? 'question' : 'questions'}
         </p>
-        {report.diagnosis && (
-          <p className="db-patient-case">The case: {report.diagnosis}</p>
-        )}
       </div>
       <div className="report-actions">
         <a
@@ -62,7 +63,11 @@ export function PatientLine({
         >
           <Download size={16} /> Export session
         </a>
-        {reset && (
+        {onNext ? (
+          <button className="primary" onClick={onNext}>
+            Start next case
+          </button>
+        ) : (
           <button className="primary" onClick={reset}>
             <RotateCcw size={16} /> New interview
           </button>

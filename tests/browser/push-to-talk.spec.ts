@@ -69,7 +69,7 @@ test('new voice interviews transmit only while Space or the talk button is held'
   await expect
     .poll(() => page.evaluate(() => window.roomMic.track.readyState))
     .toBe('ended')
-  await page.getByRole('button', { name: 'Meet your next patient' }).click()
+  await page.getByRole('button', { name: 'Start next case' }).first().click()
   await expect(
     page.getByRole('combobox', { name: 'Voice control' }),
   ).toHaveValue('hold')
