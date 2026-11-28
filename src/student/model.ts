@@ -96,12 +96,12 @@ export function baseModel(): StudentModel {
   return {
     version: 1,
     levels: {
-      complaint: 50,
-      red_flags: 50,
-      background: 50,
-      perspective: 50,
-      rapport: 50,
-      structure: 50,
+      complaint: 30,
+      red_flags: 30,
+      background: 30,
+      perspective: 30,
+      rapport: 30,
+      structure: 30,
     },
     sessions: 0,
     lastLessonId: null,
