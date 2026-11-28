@@ -293,9 +293,19 @@ function SkillsStep({
   )
 }
 
-type Takeaway = { kind: 'strength' | 'gap'; title: string; body: string }
+type Takeaway = {
+  kind: 'strength' | 'gap'
+  // Strength: the skill or finding. Gap: the question to ask next time.
+  title: string
+  body: string
+  // Gap only: the topic it belongs to, and the finding it would have opened.
+  topic?: string
+  missed?: string
+}
 
 // One strength and up to two of the most important gaps, all from the report.
+// A gap leads with the question to try; the hidden finding stays folded away,
+// since out of context it reads like a spoiler rather than advice.
 export function takeaways(
   report: Grade,
   change: SessionChange | undefined,
@@ -323,8 +333,10 @@ export function takeaways(
   for (const f of summary.missedFacts.slice(0, 2))
     out.push({
       kind: 'gap',
-      title: f.truth,
-      body: f.hint ?? '',
+      title: f.hint ? `“${f.hint}”` : `Ask about ${f.group.toLowerCase()}`,
+      body: f.hint ? 'Try asking' : '',
+      topic: f.group,
+      missed: f.truth,
     })
   return out
 }
@@ -362,16 +374,19 @@ function TakeawaysStep({
           >
             <span className="rv-card-kind">
               {c.kind === 'strength' ? 'Went well' : 'Next time'}
+              {c.topic && <span className="rv-card-topic"> · {c.topic}</span>}
             </span>
+            {c.kind === 'gap' && c.body && (
+              <span className="rv-try">{c.body}</span>
+            )}
             <strong>{c.title}</strong>
-            {c.body &&
-              (c.kind === 'gap' ? (
-                <p>
-                  <span className="rv-try">Try asking</span> “{c.body}”
-                </p>
-              ) : (
-                <p>{c.body}</p>
-              ))}
+            {c.kind === 'strength' && c.body && <p>{c.body}</p>}
+            {c.missed && (
+              <details className="rv-missed">
+                <summary>What this would have opened</summary>
+                <p>{c.missed}</p>
+              </details>
+            )}
           </li>
         ))}
       </ul>

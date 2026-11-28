@@ -197,6 +197,9 @@
 }
 .sm-fold {
   padding: 0;
+  /* .db-card is a flex column; a details element needs block layout or its
+     summary and body shift off the card's centre line. */
+  display: block;
 }
 .sm-fold > summary {
   list-style: none;
@@ -630,10 +633,29 @@
   color: var(--ink-2);
   font-size: 15px;
 }
+.rv-card-topic {
+  color: var(--muted);
+}
 .rv-try {
-  font-weight: 600;
-  color: var(--ink);
-  margin-right: 4px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.rv-missed {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.rv-missed > summary {
+  cursor: pointer;
+  color: var(--muted);
+  width: fit-content;
+}
+.rv-missed > summary:hover {
+  color: var(--ink-2);
+}
+.rv-missed p {
+  margin-top: 6px;
+  font-size: 14px;
 }
 .rv-next-line {
   color: var(--ink-2);

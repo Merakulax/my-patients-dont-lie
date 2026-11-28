@@ -158,6 +158,10 @@ test('takeaways give one strength and at most two gaps with a question', () => {
   assert.ok(cards.length <= 3)
   const gaps = cards.filter((c) => c.kind === 'gap')
   assert.ok(gaps.length >= 1 && gaps.length <= 2)
-  assert.equal(gaps[0].title, summarize(report).missedFacts[0].truth)
-  assert.ok(gaps.every((g) => g.body.length > 0))
+  const first = summarize(report).missedFacts[0]
+  // A gap leads with the question; the hidden finding is only the fold.
+  assert.notEqual(gaps[0].title, first.truth)
+  assert.equal(gaps[0].missed, first.truth)
+  assert.equal(gaps[0].topic, first.group)
+  assert.ok(gaps.every((g) => g.title.length > 0))
 })

@@ -97,6 +97,6 @@ test('one missed and one critical use the singular', () => {
     'You missed 1 critical finding. The one you missed is below, with a question that opens it.',
   )
   assert.deepEqual(s.topics, [
-    { name: 'X', found: 1, total: 2, segments: [false, true] },
+    { name: 'X', found: 1, total: 2, segments: [true, false] },
   ])
 })

@@ -43,6 +43,9 @@ export function summarize(report: Pick<Grade, 'facts' | 'unresolvedCritical'>) {
     topic.found += Number(hit)
     topic.segments.push(hit)
   }
+  // Found segments fill from the left, like a progress bar: "1 of 2" reads
+  // as the first half lit, whichever fact in the topic it was.
+  for (const t of topics) t.segments.sort((a, b) => Number(b) - Number(a))
   // Unresolved critical findings first, then the rest in case order.
   const missedFacts = [
     ...report.facts.filter((f) => !isUncovered(f) && f.critical),

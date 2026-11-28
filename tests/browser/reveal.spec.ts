@@ -3,7 +3,7 @@ import { test, expect, type Page } from './test'
 test.use({ passReveal: false })
 
 async function playShortSession(page: Page) {
-  await page.goto('/?text')
+  await page.goto('/?text&lesson=gp-001-full')
   await page.evaluate(() => {
     localStorage.removeItem('rounds.student.v1')
     localStorage.removeItem('rounds.student.seen.v1')
@@ -46,6 +46,11 @@ test('the reveal walks rings, skills and takeaways, then the debrief, once', asy
   await page.getByRole('button', { name: 'See key takeaways' }).click()
   await expect(page.locator('.rv-card').first()).toBeVisible()
   await expect(page.getByText('Try asking').first()).toBeVisible()
+  // The missed finding stays folded until asked for.
+  const fold = page.locator('.rv-missed').first()
+  await expect(fold.locator('p')).toBeHidden()
+  await fold.locator('summary').click()
+  await expect(fold.locator('p')).toBeVisible()
   await page.getByRole('button', { name: 'Full debrief' }).click()
   await expect(page.getByRole('link', { name: 'Export session' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
