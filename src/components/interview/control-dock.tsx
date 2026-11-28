@@ -10,6 +10,7 @@ type Props = {
   muted: boolean
   busy: boolean
   hasSession: boolean
+  endFailed: boolean
   onStart: (mode: Mode) => void | Promise<void>
   onSend: (text: string) => void | Promise<void>
   onEnd: () => void | Promise<void>
@@ -23,6 +24,7 @@ export function ControlDock({
   muted,
   busy,
   hasSession,
+  endFailed,
   onStart,
   onSend,
   onEnd,
@@ -102,6 +104,13 @@ export function ControlDock({
           <span role="status">Connecting to your patient…</span>
           <button className="secondary" onClick={onCancel}>
             Cancel connection
+          </button>
+        </div>
+      ) : phase === 'ending' && endFailed ? (
+        <div className="start-actions">
+          <span role="status">The interview has not been saved yet.</span>
+          <button className="primary" onClick={() => void onEnd()}>
+            Try again
           </button>
         </div>
       ) : (

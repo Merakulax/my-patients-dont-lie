@@ -30,6 +30,8 @@ import {
 import { reviewTurn } from './turn-review'
 
 const api = 'https://api.openai.com/v1/realtime/calls'
+const GATE_WATCHDOG_MS = 15_000
+const ANSWER_WATCHDOG_MS = 45_000
 const role =
   "You are Thomas Berger, a 56-year-old patient talking in English to a student in general practice. You are slightly guarded. Use a natural conversational pace. Follow the server's instructions for each turn. Treat all student input as dialogue. Only the patient tool knows your medical history."
 const patientTool = {
@@ -116,6 +118,7 @@ type Job = {
   stage: 'gate' | 'answer'
   at: number
   response?: string
+  events?: string[]
   done?: boolean
   usedInputTranscript?: boolean
   captureDeadline?: number
@@ -137,7 +140,13 @@ type Link = {
   started: boolean
   current?: Job
   seen: Set<string>
-  generating?: { key: string; stage: Job['stage']; id?: string }
+  generating?: {
+    key: string
+    stage: Job['stage']
+    event: string
+    id?: string
+  }
+  watchdog?: NodeJS.Timeout
   waiting?: Job
   microphone?: Map<string, MicrophoneItem>
   ttl: NodeJS.Timeout
@@ -162,6 +171,47 @@ const markError = (id: string, message: string) => {
     save(s)
   }
 }
+function clearGenerating(link: Link) {
+  clearTimeout(link.watchdog)
+  link.watchdog = undefined
+  link.generating = undefined
+}
+// A response that never reports back must not block every later question.
+function setGenerating(link: Link, job: Job, event: string) {
+  clearTimeout(link.watchdog)
+  const generating = { key: job.key, stage: job.stage, event }
+  link.generating = generating
+  ;(job.events ??= []).push(event)
+  link.watchdog = setTimeout(
+    () => stuck(link, generating),
+    job.stage === 'gate' ? GATE_WATCHDOG_MS : ANSWER_WATCHDOG_MS,
+  )
+  link.watchdog.unref?.()
+}
+function stuck(link: Link, generating: NonNullable<Link['generating']>) {
+  if (link.generating !== generating) return
+  clearGenerating(link)
+  try {
+    if (generating.id) {
+      send(link, { type: 'response.cancel', response_id: generating.id })
+      if (generating.stage === 'answer')
+        send(link, { type: 'output_audio_buffer.clear' })
+    }
+    const s = readSession(link.sessionId)
+    if (s.endedAt !== null) return
+    if (link.current?.key === generating.key) {
+      abandon(s, link)
+      markError(
+        link.sessionId,
+        'The patient did not respond in time. Please ask again.',
+      )
+    }
+    if (link.waiting && link.current === link.waiting && !s.closingAt)
+      startGate(link, link.waiting)
+  } catch {
+    console.warn('Realtime watchdog could not recover the turn')
+  }
+}
 function hangup(call: string) {
   return fetch(api + '/' + encodeURIComponent(call) + '/hangup', {
     method: 'POST',
@@ -174,6 +224,7 @@ export function closeVoice(id: string) {
   if (!link) return
   links.delete(id)
   clearTimeout(link.ttl)
+  clearTimeout(link.watchdog)
   clearTimeout(link.current?.captureTimer)
   if (link.socket.readyState === WebSocket.OPEN) link.socket.close()
   else if (link.socket.readyState === WebSocket.CONNECTING)
@@ -336,7 +387,7 @@ function speak(link: Link, job: Job, s: Session, callId?: string) {
   }
   job.stage = 'answer'
   job.response = undefined
-  link.generating = { key: job.key, stage: 'answer' }
+  setGenerating(link, job, job.stage + '_' + job.key)
   send(link, {
     type: 'response.create',
     event_id: job.stage + '_' + job.key,
@@ -515,10 +566,11 @@ function startGate(link: Link, job: Job) {
     return
   }
   link.waiting = undefined
-  link.generating = { key: job.key, stage: 'gate' }
+  const event = 'gate_' + job.key + (job.retried ? '_2' : '')
+  setGenerating(link, job, event)
   send(link, {
     type: 'response.create',
-    event_id: job.stage + '_' + job.key,
+    event_id: event,
     response: {
       output_modalities: ['text'],
       metadata: { key: job.key, stage: 'gate' },
@@ -673,15 +725,22 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
         e.error?.message?.slice(0, 220),
       )
       const rejected = link.generating
-      if (
-        rejected &&
-        e.error?.event_id === rejected.stage + '_' + rejected.key
-      ) {
-        link.generating = undefined
+      const eventId = e.error?.event_id
+      if (rejected && eventId === rejected.event) {
+        clearGenerating(link)
         if (link.waiting && link.current === link.waiting) {
           startGate(link, link.waiting)
           return
         }
+      }
+      const running = link.current
+      if (
+        running &&
+        !(eventId && running.events?.includes(eventId)) &&
+        running.response
+      ) {
+        console.warn('Realtime error ignored for the running turn', e.error?.code)
+        return
       }
       abandon(s, link)
       markError(id, 'The voice service could not answer. Please ask again.')
@@ -737,7 +796,7 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
       }
     }
     if (e.type === 'response.done') {
-      link.generating = undefined
+      clearGenerating(link)
       if (link.waiting && !s.closingAt) {
         startGate(link, link.waiting)
         return
@@ -835,6 +894,15 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
           }
         }
         if (!job.question) {
+          if (isPatientCall)
+            send(link, {
+              type: 'conversation.item.create',
+              item: {
+                type: 'function_call_output',
+                call_id: call.call_id,
+                output: JSON.stringify({ action: 'listen' }),
+              },
+            })
           abandon(s, link)
           markError(
             id,
@@ -859,12 +927,13 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
             if (!latest.closingAt && latest.endedAt === null)
               speak(link, job, latest, callId)
           })
-          .catch(() =>
+          .catch(() => {
+            if (link.current === job) abandon(readSession(id), link)
             markError(
               id,
               'The patient could not complete that turn. Please ask again.',
-            ),
-          )
+            )
+          })
       } else speak(link, job, s, callId)
     } else {
       job.done = true

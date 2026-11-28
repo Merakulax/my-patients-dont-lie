@@ -26,6 +26,7 @@ export default function Room() {
     reset,
     toggleMute,
     busy,
+    endFailed,
   } = useInterview()
   const [now, setNow] = useState(0)
   const guide = useRef<HTMLDialogElement>(null)
@@ -96,6 +97,7 @@ export default function Room() {
                   muted={muted}
                   busy={busy}
                   hasSession={!!session}
+                  endFailed={endFailed}
                   onStart={start}
                   onSend={send}
                   onEnd={end}

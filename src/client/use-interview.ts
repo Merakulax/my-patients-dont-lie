@@ -31,6 +31,7 @@ async function request<T>(url: string, data?: object): Promise<T> {
     throw new Error(value.error || 'Could not reach the interview server.')
   return value
 }
+const endRetryPauses = [300, 900]
 const message = (e: unknown) =>
   e instanceof Error ? e.message : 'The interview connection failed.'
 export function useInterview() {
@@ -49,6 +50,8 @@ export function useInterview() {
   const refreshVersion = useRef(0)
   const latestRendered = useRef(0)
   const endPending = useRef(false)
+  const endBody = useRef<object | null>(null)
+  const [endFailed, setEndFailed] = useState(false)
   const displayed = useRef(new Set<string>())
   const acked = useRef(new Set<string>())
   const ackTasks = useRef(new Map<string, Promise<void>>())
@@ -277,26 +280,43 @@ export function useInterview() {
     ++generation.current
     endPending.current = true
     setPhase('ending')
+    setEndFailed(false)
     setError(null)
     const call = voice.current
-    const playback = call?.lastPlayback()
-    const inputItemId = call?.pendingInputItem()
-    // Stop microphone and speaker immediately. The open data channel can still deliver final captions.
-    call?.finishInput()
-    try {
-      await Promise.allSettled([...ackTasks.current.values()])
-      const next = await request<Snapshot>(endpoint(key, 'end'), {
+    // A retry sends the same details; the microphone is already stopped.
+    if (!endBody.current) {
+      const playback = call?.lastPlayback()
+      const inputItemId = call?.pendingInputItem()
+      // Stop microphone and speaker immediately. The open data channel can still deliver final captions.
+      call?.finishInput()
+      endBody.current = {
         playback,
         inputItemId: inputItemId ?? call?.pendingInputItem(),
         displayed: Array.from(displayed.current),
-      })
+      }
+    }
+    try {
+      await Promise.allSettled([...ackTasks.current.values()])
+      let next: Snapshot | undefined
+      for (let attempt = 0; !next; attempt++) {
+        try {
+          next = await request<Snapshot>(endpoint(key, 'end'), endBody.current)
+        } catch (e) {
+          if (attempt === endRetryPauses.length) throw e
+          await new Promise((resolve) =>
+            setTimeout(resolve, endRetryPauses[attempt]),
+          )
+        }
+      }
+      endBody.current = null
       latestRendered.current = ++refreshVersion.current
       setSession(next)
       setPhase('ended')
       sessionStorage.setItem(storageKey, key)
     } catch (e) {
+      // Stay in the ending phase: the microphone is stopped, so the call is not live.
       setError(message(e))
-      setPhase('active')
+      setEndFailed(true)
     } finally {
       call?.close()
       if (voice.current === call) voice.current = null
@@ -314,6 +334,8 @@ export function useInterview() {
     displayed.current.clear()
     acked.current.clear()
     ackTasks.current.clear()
+    endBody.current = null
+    setEndFailed(false)
     sessionStorage.removeItem(storageKey)
     setPhase('idle')
     setCaptions(new Map())
@@ -334,6 +356,7 @@ export function useInterview() {
     error,
     muted,
     busy,
+    endFailed,
     start,
     send,
     end,
