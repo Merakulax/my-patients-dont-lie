@@ -58,9 +58,8 @@ for (const visit of encounters) {
         .getByText(`${visit.difficulty} · ${visit.minutes} min`),
     ).toBeVisible()
     await page.getByRole('button', { name: 'Use text' }).click()
-    await expect(
-      page.getByRole('log').locator('.patient-message b').first(),
-    ).toHaveText(visit.name)
+    const speaker = page.getByRole('log').locator('.patient-message b').first()
+    await expect(speaker).toHaveText('Patient')
     const portrait = page.getByAltText('Simulated patient')
     await expect(portrait).toHaveAttribute(
       'src',
@@ -77,6 +76,7 @@ for (const visit of encounters) {
       .fill('Can you confirm your name and age?')
     await page.getByLabel('Send question').click()
     await expect(page.getByRole('heading', { name: visit.name })).toBeVisible()
+    await expect(speaker).toHaveText(visit.name)
     await page.reload()
     await expect(portrait).toHaveAttribute(
       'src',
