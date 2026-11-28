@@ -210,3 +210,27 @@ test('the transcript identifies unanswered speech and distinguishes it from an i
   assert.match(html, /Model interpretation/)
   assert.doesNotMatch(html, /Thomas understood/)
 })
+
+test('the evidence list never shows an interrupted or unverified reply as a confirmed quote', () => {
+  const report = evaluate([turn], 0, 3)
+  const found = report.facts.find((f) => f.id === 'allergy.penicillin')!
+  assert.ok(found.revealedAt !== null && found.patientWords)
+  const words = found.patientWords!
+  assert.ok(render(report).includes('“' + words + '”'))
+  for (const status of ['interrupted', 'unverified', 'playback_unconfirmed'] as const) {
+    const sessionTurns: VisibleTurn[] = [
+      { ...turn, text: '', emotion: 'neutral', status },
+    ]
+    const html = renderToStaticMarkup(
+      createElement(Debrief, { report, id: 'example', sessionTurns, reset() {} }),
+    )
+    assert.ok(!html.includes('“' + words + '”'), status)
+  }
+})
+
+test('the full transcript is available for a text interview', () => {
+  const html = render(evaluate([{ ...turn, input: 'typed' as const }], 0, 3))
+  assert.match(html, /Full transcript/)
+  assert.match(html, /Typed question/)
+  assert.match(html, /aria-label="Progress"/)
+})

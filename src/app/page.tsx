@@ -81,6 +81,7 @@ export default function Room() {
           <Debrief
             id={session.id}
             report={report}
+            patient={session.patient}
             sessionTurns={turns}
             reset={reset}
           />
