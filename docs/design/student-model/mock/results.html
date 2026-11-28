@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mock: results with skill progress | Rounds</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" />
+<link rel="stylesheet" href="../../../../src/app/globals.css" />
+<link rel="stylesheet" href="mock.css" />
+</head>
+<body>
+<!-- Static mock of the results page: session rings, skill levels with reasons, next lesson, nested findings. -->
+<header class="mast"><div class="mast-inner">
+  <div class="brand"><img src="../../../../src/app/icon.svg" alt="" />Rounds</div>
+  <button class="guide-link">Session guide</button>
+</div></header>
+<main>
+<div class="db-steps"><ol aria-label="Progress"><li>Interview</li><li>Quiz</li><li aria-current="step"><span>Debrief</span></li></ol></div>
+<section class="report">
+  <div class="db-patient">
+    <img src="../../../../public/patient/neutral.webp" alt="" />
+    <div class="db-patient-text"><span class="eyebrow">Your patient was</span><h1>Thomas Berger, 56</h1>
+      <p><span class="mono">07:42</span> · 19 questions · Session 4</p></div>
+    <div class="report-actions"><a class="secondary">Export session</a></div>
+  </div>
+
+  <div class="sm-progress">
+    <section class="sm-rings" aria-labelledby="rings-title">
+      <h2 id="rings-title" class="eyebrow">This session</h2>
+      <div class="sm-rings-row">
+        <svg viewBox="0 0 200 200" role="img" aria-label="Overall 51 percent. History 46, communication 63, efficiency 58.">
+          <circle class="track" cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="88" stroke="var(--stage-accent)" stroke-dasharray="254.3 552.9"/>
+          <circle class="track" cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="70" stroke="var(--stage-listen)" stroke-dasharray="277.1 439.8"/>
+          <circle class="track" cx="100" cy="100" r="52"/><circle cx="100" cy="100" r="52" stroke="var(--stage-ink-2)" stroke-dasharray="189.5 326.7"/>
+          <text x="100" y="106">51</text><text class="unit" x="100" y="124">OVERALL</text>
+        </svg>
+        <ul class="sm-legend">
+          <li><i style="background:var(--stage-accent)"></i><span>History</span><b>46%</b><small>15 of 28 findings</small></li>
+          <li><i style="background:var(--stage-listen)"></i><span>Communication</span><b>63%</b><small>How you talked</small></li>
+          <li><i style="background:var(--stage-ink-2)"></i><span>Efficiency</span><b>58%</b><small>Questions that moved it on</small></li>
+        </ul>
+      </div>
+      <p>Overall is 70% history, 20% communication and 10% efficiency.</p>
+    </section>
+
+    <section class="db-card sm-levels" aria-labelledby="levels-title">
+      <div class="sm-panel-head"><h2 id="levels-title" class="eyebrow">Your skills after this session</h2><span>The line marks where you started</span></div>
+      <ul class="sm-skills"><li><details><summary class="sm-skill"><span class="sm-skill-name">Exploring the complaint</span><span class="sm-skill-level">56<span class="sm-delta up">+8</span></span><span class="sm-bar"><i style="width:48%"></i><i class="sm-gain" style="left:48%;width:8%"></i><b style="left:48%"></b></span></summary><ul class="sm-reasons"><li><span class="plus">+</span><span>Found 8 of 11 findings, including what brings the tightness on.</span></li><li><span class="minus">−</span><span>Missed: radiates to the left arm sometimes.</span></li></ul></details></li><li><details open><summary class="sm-skill"><span class="sm-skill-name">Red flags</span><span class="sm-skill-level">37<span class="sm-delta up">+5</span></span><span class="sm-bar"><i style="width:32%"></i><i class="sm-gain" style="left:32%;width:5%"></i><b style="left:32%"></b></span></summary><ul class="sm-reasons"><li><span class="plus">+</span><span>You asked about pain at rest and got a clear answer (turn 9).</span></li><li><span class="minus">−</span><span>Missed: no fainting or palpitations. Critical findings count in full.</span></li></ul></details></li><li><details><summary class="sm-skill"><span class="sm-skill-name">Background and risks</span><span class="sm-skill-level">51<span class="sm-delta down">−4</span></span><span class="sm-bar"><i style="width:51%"></i><i class="sm-loss" style="left:51%;width:4%"></i><b style="left:55%"></b></span></summary><ul class="sm-reasons"><li><span class="minus">−</span><span>“Now and then” on smoking was accepted without asking how much.</span></li><li><span class="minus">−</span><span>Missed: forgets tablets about half the days.</span></li></ul></details></li><li><details><summary class="sm-skill"><span class="sm-skill-name">Patient’s perspective</span><span class="sm-skill-level">39<span class="sm-delta down">−2</span></span><span class="sm-bar"><i style="width:39%"></i><i class="sm-loss" style="left:39%;width:2%"></i><b style="left:41%"></b></span></summary><ul class="sm-reasons"><li><span class="minus">−</span><span>He mentioned work twice. The worry behind it stayed unexplored.</span></li></ul></details></li><li><details><summary class="sm-skill"><span class="sm-skill-name">Rapport and empathy</span><span class="sm-skill-level">66<span class="sm-delta up">+4</span></span><span class="sm-bar"><i style="width:62%"></i><i class="sm-gain" style="left:62%;width:4%"></i><b style="left:62%"></b></span></summary><ul class="sm-reasons"><li><span class="plus">+</span><span>Opening 5/5 and lay language 5/5.</span></li><li><span class="plus">+</span><span>You responded to 1 of 2 emotional clues.</span></li></ul></details></li><li><details><summary class="sm-skill"><span class="sm-skill-name">Structure and focus</span><span class="sm-skill-level">56<span class="sm-delta down">−2</span></span><span class="sm-bar"><i style="width:56%"></i><i class="sm-loss" style="left:56%;width:2%"></i><b style="left:58%"></b></span></summary><ul class="sm-reasons"><li><span class="minus">−</span><span>No closing summary (1/5).</span></li><li><span class="plus">+</span><span>Went from open to focused questions (5/5).</span></li></ul></details></li></ul>
+    </section>
+  </div>
+
+  <div class="sm-next">
+    <img src="../../../../public/patient/relieved.webp" alt="" />
+    <div><span class="eyebrow">Next lesson</span><strong>Talkative · Quick round</strong>
+      <p>Practises <b>Patient’s perspective</b>, your weakest skill now.</p></div>
+    <button class="primary">Meet your next patient</button>
+  </div>
+
+  <section class="db-section" aria-labelledby="areas-title">
+    <h2 id="areas-title">Your findings by skill</h2>
+    <div class="sm-areas">
+      <details class="sm-area" open><summary><span class="sm-area-name">Red flags<span class="chip critical">1 critical missed</span></span><span class="db-segments" aria-hidden="true"><span class="hit"></span><span class="miss"></span></span><span class="mono db-topic-count">1 of 2</span><svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sm-area-body"><div><h3>Found</h3><ul class="sm-found"><li><span class="mono">Turn 9</span><span>No pain at rest, never longer than 5 minutes</span></li></ul></div>
+<div><h3>Missed</h3><ul class="db-missed"><li class="db-card"><div class="db-card-head"><h3>No fainting or palpitations</h3><span class="db-chips"><span class="chip critical">Critical</span><span class="chip warn">Missed</span></span></div><div class="db-opens"><span class="eyebrow">A question that opens it</span><p>Any dizziness, fainting or racing heart?</p></div></li></ul></div></div></details>
+      <details class="sm-area"><summary><span class="sm-area-name">Exploring the complaint</span><span class="db-segments" aria-hidden="true"><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="miss"></span><span class="miss"></span><span class="miss"></span></span><span class="mono db-topic-count">8 of 11</span><svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sm-area-body"></div></details>
+      <details class="sm-area"><summary><span class="sm-area-name">Background and risks<span class="chip warn">1 deflection accepted</span></span><span class="db-segments" aria-hidden="true"><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="miss"></span><span class="miss"></span><span class="miss"></span><span class="miss"></span><span class="miss"></span><span class="miss"></span><span class="miss"></span></span><span class="mono db-topic-count">5 of 12</span><svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sm-area-body"></div></details>
+      <details class="sm-area"><summary><span class="sm-area-name">Patient’s perspective</span><span class="db-segments" aria-hidden="true"><span class="hit"></span><span class="miss"></span><span class="miss"></span></span><span class="mono db-topic-count">1 of 3</span><svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sm-area-body"></div></details>
+      <details class="sm-area"><summary><span class="sm-area-name">Rapport and empathy</span><span class="db-segments" aria-hidden="true"><span class="hit"></span><span class="hit"></span><span class="hit"></span><span class="miss"></span></span><span class="mono db-topic-count">3.7 / 5</span><svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sm-area-body"></div></details>
+      <details class="sm-area"><summary><span class="sm-area-name">Structure and focus</span><span class="db-segments" aria-hidden="true"><span class="hit"></span><span class="hit"></span><span class="miss"></span><span class="miss"></span></span><span class="mono db-topic-count">3.0 / 5</span><svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sm-area-body"></div></details>
+    </div>
+  </section>
+
+  <article class="review-card db-transcript"><details><summary><span>Full transcript</span><small>21 turns</small><svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary></details></article>
+</section>
+</main>
+</body>
+</html>
