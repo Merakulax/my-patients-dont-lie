@@ -9,7 +9,7 @@ test('a student can interview, review evidence and download a frozen record', as
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/?text')
+  await page.goto('/?text&lesson=gp-001-full')
   await page.getByRole('button', { name: 'Use text' }).click()
   const feed = page.getByRole('log')
   await expect(feed).toContainText('My wife made me come')
@@ -65,7 +65,7 @@ test('microphone refusal keeps text practice available', async ({ page }) => {
       throw new DOMException('Denied', 'NotAllowedError')
     }
   })
-  await page.goto('/?text')
+  await page.goto('/?text&lesson=gp-001-full')
   await page.getByRole('button', { name: 'Start interview' }).click()
   await expect(page.getByRole('main').getByRole('alert')).toContainText(
     'Microphone access was denied',
@@ -112,7 +112,7 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
     }
   })
   try {
-    await page.goto('/?text')
+    await page.goto('/?text&lesson=gp-001-full')
     await hydrated(page)
     await page.getByRole('combobox', { name: 'Voice control' }).selectOption('hands-free')
     await page.getByRole('button', { name: 'Start interview' }).click()
@@ -400,7 +400,7 @@ test('Rudi responds to a work reflection and a goodbye, and leaves a filler alon
   page,
   context,
 }) => {
-  await page.goto('/?text')
+  await page.goto('/?text&lesson=gp-001-full')
   await page.getByRole('button', { name: 'Use text' }).click()
   const log = page.getByRole('log')
   await expect(log).toContainText('My wife made me come')
@@ -441,7 +441,7 @@ test('Rudi responds to a work reflection and a goodbye, and leaves a filler alon
 test('the first reply names the patient and the name plate waits for an introduction', async ({
   page,
 }) => {
-  await page.goto('/?text')
+  await page.goto('/?text&lesson=gp-001-full')
   await page.getByRole('button', { name: 'Use text' }).click()
   const log = page.getByRole('log')
   await expect(log).toContainText('My wife made me come')

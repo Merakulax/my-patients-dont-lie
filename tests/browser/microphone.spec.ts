@@ -26,7 +26,7 @@ for (const filterAvailable of [true, false]) {
             return addModule.call(this, url, options)
           }
         })
-      await page.goto('/')
+      await page.goto('/?lesson=gp-001-full')
       await hydrated(page)
     await page.getByRole('combobox', { name: 'Voice control' }).selectOption('hands-free')
       await page.getByRole('button', { name: 'Start interview' }).click()

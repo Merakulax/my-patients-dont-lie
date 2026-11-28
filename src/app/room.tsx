@@ -17,6 +17,7 @@ import {
   casePortrait,
   difficultyName,
   LESSONS,
+  lessonChoices,
   type CaseChoice,
 } from '@/components/start/cases'
 import { recommend } from '@/student/recommend'
@@ -63,8 +64,12 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   }
   const [now, setNow] = useState(0)
   const [scriptedText, setScriptedText] = useState(false)
+  // ?lesson=gp-001-full preselects a lesson, for demos and tests.
+  const [lessonParam, setLessonParam] = useState<string>()
   useEffect(() => {
-    setScriptedText(new URLSearchParams(location.search).has('text'))
+    const params = new URLSearchParams(location.search)
+    setScriptedText(params.has('text'))
+    setLessonParam(params.get('lesson') ?? undefined)
   }, [])
   const guide = useRef<HTMLDialogElement>(null)
   const [cancelling, setCancelling] = useState(false)
@@ -82,7 +87,8 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     if (report && sessionId) record(report, sessionId, lessonId)
   }, [report, sessionId, lessonId, record])
   const change = model.history.find((h) => h.sessionId === sessionId)
-  const pick = recommend(model, LESSONS)
+  // Same choices as the start screen, so the debrief names the lesson it opens.
+  const pick = recommend(model, lessonChoices(cases))
   const nextCase = cases.find((c) => c.caseId === pick.lesson.caseId)
   const minutes =
     pick.lesson.length === 'full' && nextCase
@@ -154,7 +160,9 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
         )}
         {starting ? (
           <StartScreen
+            key={nextLessonId ?? lessonParam}
             cases={cases}
+            initialLessonId={nextLessonId ?? lessonParam}
             phase={phase}
             hasSession={!!session}
             micCheck={micCheck}
@@ -163,7 +171,6 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             cancelFailed={cancelFailed}
             onCancel={cancel}
             scriptedText={scriptedText}
-            initialLessonId={nextLessonId}
           />
         ) : report && session && revealId === session.id ? (
           <Reveal

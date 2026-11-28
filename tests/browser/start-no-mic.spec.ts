@@ -10,7 +10,7 @@ test('without a microphone the fallback shows and text practice still starts', a
       throw new DOMException('Denied', 'NotAllowedError')
     }
   })
-  await page.goto('/?text')
+  await page.goto('/?text&lesson=gp-001-full')
   await page.getByRole('button', { name: 'Test microphone' }).click()
   await expect(page.getByRole('status')).toHaveText(
     'No microphone. You can type instead.',

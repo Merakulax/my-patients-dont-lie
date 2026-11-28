@@ -1,8 +1,10 @@
 import { expect, test } from './test'
+import { hydrated } from './hydrated'
 
 const encounters = [
   {
-    manner: 'Starts with a story',
+    room: 'Room 2',
+    difficulty: 'Easy',
     name: 'Iman Addo',
     age: 24,
     folder: '02',
@@ -14,7 +16,8 @@ const encounters = [
     diagnosis: 'Suspected asthma',
   },
   {
-    manner: 'Chooses words carefully',
+    room: 'Room 3',
+    difficulty: 'Moderate',
     name: 'Helga Martens',
     age: 74,
     folder: '03',
@@ -26,7 +29,8 @@ const encounters = [
     diagnosis: 'Suspected benign paroxysmal positional vertigo',
   },
   {
-    manner: 'Keeps a timeline',
+    room: 'Room 4',
+    difficulty: 'Easy',
     name: 'Leon Imai',
     age: 37,
     folder: '04',
@@ -42,14 +46,21 @@ const encounters = [
 for (const visit of encounters) {
   test(`interview and debrief with ${visit.name}`, async ({ page }) => {
     await page.goto('/?text')
-    await page.getByRole('radio', { name: new RegExp(visit.manner) }).check()
+    await hydrated(page)
+    const lesson = page.getByRole('radio', {
+      name: new RegExp(`${visit.room}\\b`),
+    })
+    await lesson.check()
+    await expect(lesson).toBeChecked()
     await expect(
-      page.getByText(
-        `${visit.minutes} minutes · ${visit.findings} findings to uncover`,
-      ),
+      page
+        .locator('label', { has: lesson })
+        .getByText(`${visit.difficulty} · ${visit.minutes} min`),
     ).toBeVisible()
     await page.getByRole('button', { name: 'Use text' }).click()
-    await expect(page.getByRole('log').locator('.patient-message b').first()).toHaveText(visit.name)
+    await expect(
+      page.getByRole('log').locator('.patient-message b').first(),
+    ).toHaveText(visit.name)
     const portrait = page.getByAltText('Simulated patient')
     await expect(portrait).toHaveAttribute(
       'src',
