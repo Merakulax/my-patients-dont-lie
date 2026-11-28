@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { hydrated } from './hydrated'
 import { readFileSync } from 'node:fs'
 import { installRoomMicrophone } from './room-microphone'
 
@@ -112,6 +113,7 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
   })
   try {
     await page.goto('/?text')
+    await hydrated(page)
     await page.getByRole('combobox', { name: 'Voice control' }).selectOption('hands-free')
     await page.getByRole('button', { name: 'Start interview' }).click()
     await expect
