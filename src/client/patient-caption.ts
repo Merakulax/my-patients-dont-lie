@@ -2,12 +2,14 @@ export type PatientCaption = {
   responseId: string
   text: string
   startedAt: number | null
+  // The turn this reply answers, when the server names it.
+  turnId?: string
 } | null
 
 type CaptionEvent = {
   type: string
   response_id?: string
-  response?: { id?: string }
+  response?: { id?: string; metadata?: Record<string, string> | null }
   delta?: string
 }
 
@@ -15,21 +17,33 @@ export const CAPTION_CHARS_PER_SECOND = 16
 
 // Only a response whose audio starts is captioned. Text that arrives earlier is kept
 // but stays hidden until then, so a tool-only response never shows anything.
+// The newest response owns the caption: text that trickles in for an older one is dropped.
 export function reduceCaption(
   state: PatientCaption,
   event: CaptionEvent,
   now: number,
 ): PatientCaption {
-  if (event.type === 'response.created')
-    return state && state.responseId !== event.response?.id ? null : state
+  if (event.type === 'response.created') {
+    const created = event.response?.id
+    if (!created) return state
+    if (state?.responseId === created) return state
+    const turnId = event.response?.metadata?.item
+    return {
+      responseId: created,
+      text: '',
+      startedAt: null,
+      ...(turnId && { turnId }),
+    }
+  }
   const id = event.response_id
   if (!id) return state
   switch (event.type) {
     case 'response.output_audio_transcript.delta':
       if (!event.delta) return state
-      if (state?.responseId === id)
-        return { ...state, text: state.text + event.delta }
-      return { responseId: id, text: event.delta, startedAt: null }
+      if (!state) return { responseId: id, text: event.delta, startedAt: null }
+      return state.responseId === id
+        ? { ...state, text: state.text + event.delta }
+        : state
     case 'output_audio_buffer.started':
       if (state?.responseId === id)
         return { ...state, startedAt: state.startedAt ?? now }
@@ -56,7 +70,7 @@ export function visibleCaption(state: PatientCaption, now: number): string {
 
 // Feeds data channel events through the reducer and reports the visible text on a timer.
 export function trackPatientCaption(
-  onChange: (text: string | null) => void,
+  onChange: (text: string | null, turnId?: string) => void,
   clock: () => number = Date.now,
 ) {
   let state: PatientCaption = null
@@ -65,7 +79,7 @@ export function trackPatientCaption(
   function emit(text: string | null) {
     if (text === shown) return
     shown = text
-    onChange(text)
+    onChange(text, text === null ? undefined : state?.turnId)
   }
   function stopTimer() {
     clearInterval(timer)

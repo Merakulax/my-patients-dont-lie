@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   reduceCaption,
+  trackPatientCaption,
   visibleCaption,
   type PatientCaption,
 } from '../src/client/patient-caption'
@@ -65,14 +66,68 @@ test('a new response replaces the old one', () => {
   let s: PatientCaption = reduceCaption(null, started('r1'), 0)
   s = reduceCaption(s, delta('r1', 'Old words'), 10)
   const created = { type: 'response.created', response: { id: 'r1b' } }
-  assert.equal(reduceCaption(s, created, 4000), null)
+  const fresh = reduceCaption(s, created, 4000)
+  assert.deepEqual(fresh, { responseId: 'r1b', text: '', startedAt: null })
+  assert.equal(visibleCaption(fresh, 9000), '')
   s = reduceCaption(s, started('r2'), 5000)
   assert.deepEqual(s, { responseId: 'r2', text: '', startedAt: 5000 })
-  s = reduceCaption(s, delta('r1', 'late'), 5100)
   s = reduceCaption(null, delta('r3', 'queued'), 6000)
   s = reduceCaption(s, started('r4'), 7000)
   assert.equal(s?.responseId, 'r4')
   assert.equal(s?.text, '')
+})
+
+test('late text of an earlier response never disturbs the reply being spoken', () => {
+  const created = (id: string, item?: string) => ({
+    type: 'response.created',
+    response: { id, ...(item && { metadata: { item } }) },
+  })
+  let s: PatientCaption = reduceCaption(null, created('r1', 'turn-1'), 0)
+  s = reduceCaption(s, delta('r1', 'Old reply'), 10)
+  s = reduceCaption(s, started('r1'), 20)
+  s = reduceCaption(s, created('r2', 'turn-2'), 4000)
+  assert.equal(s?.turnId, 'turn-2')
+  // Queued before the audio starts, with a straggler from r1 in between.
+  s = reduceCaption(s, delta('r2', 'Since '), 4100)
+  s = reduceCaption(s, delta('r1', ' straggler'), 4150)
+  s = reduceCaption(s, delta('r2', 'Tuesday, '), 4200)
+  assert.equal(visibleCaption(s, 9000), '')
+  s = reduceCaption(s, started('r2'), 5000)
+  // And once more while r2 is playing.
+  const playing = s
+  s = reduceCaption(s, delta('r1', ' again'), 5100)
+  assert.equal(s, playing)
+  s = reduceCaption(s, delta('r2', 'I think.'), 5200)
+  assert.deepEqual(s, {
+    responseId: 'r2',
+    text: 'Since Tuesday, I think.',
+    startedAt: 5000,
+    turnId: 'turn-2',
+  })
+  assert.equal(visibleCaption(s, 9000), 'Since Tuesday, I think.')
+})
+
+test('the tracker reports the turn with the text and goes quiet when stopped', () => {
+  let now = 0
+  const seen: [string | null, string | undefined][] = []
+  const tracker = trackPatientCaption(
+    (text, turnId) => seen.push([text, turnId]),
+    () => now,
+  )
+  tracker.handle({
+    type: 'response.created',
+    response: { id: 'r1', metadata: { item: 'turn-1' } },
+  })
+  tracker.handle(delta('r1', 'Hello there'))
+  tracker.handle(started('r1'))
+  now = 5000
+  tracker.finish('r1')
+  assert.deepEqual(seen.at(-1), ['Hello there', 'turn-1'])
+  tracker.stop()
+  assert.deepEqual(seen.at(-1), [null, undefined])
+  const count = seen.length
+  tracker.finish('r1')
+  assert.equal(seen.length, count)
 })
 
 test('a tool-only response produces no caption', () => {

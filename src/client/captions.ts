@@ -112,10 +112,13 @@ function transcriptRow(
   }
 }
 
+// What the patient is saying right now, before the server has confirmed the reply.
+export type PatientSpeech = { text: string; turnId?: string }
+
 export function transcriptRows(
   turns: VisibleTurn[],
   captions: ReadonlyMap<string, Caption>,
-  provisional?: string | null,
+  speech?: PatientSpeech | string | null,
 ): TranscriptRow[] {
   const savedIds = new Set(turns.map((turn) => turn.id))
   const rows = turns.map((turn) =>
@@ -128,9 +131,20 @@ export function transcriptRows(
       )
   }
   rows.sort((a, b) => a.createdAt - b.createdAt)
-  // Display only: shown for the latest turn while it waits for the confirmed reply.
-  const last = rows.at(-1)
-  if (provisional && last?.turn?.status === 'pending' && !last.turn.text)
-    last.provisional = provisional
+  // Display only: shown under the turn being answered while it waits for the confirmed reply.
+  const { text, turnId } =
+    typeof speech === 'string' ? { text: speech } : (speech ?? { text: '' })
+  if (!text) return rows
+  const waiting = (turn: VisibleTurn) => turn.status === 'pending' && !turn.text
+  // A newer row can be a breath or the next question, so the last row is not always the one.
+  const target = turnId
+    ? rows.find((row) => row.id === turnId && (!row.turn || waiting(row.turn)))
+    : rows.findLast(
+        ({ turn }) =>
+          turn &&
+          waiting(turn) &&
+          (!!turn.question || turn.input === 'opening'),
+      )
+  if (target) target.provisional = text
   return rows
 }

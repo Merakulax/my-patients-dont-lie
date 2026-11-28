@@ -130,3 +130,68 @@ test('a provisional patient line shows only while the latest turn waits for its 
   assert.equal(both[0].provisional, undefined)
   assert.equal(both[1].provisional, 'Well')
 })
+
+test('the live patient line stays under the turn being answered when newer rows arrive', () => {
+  const answered: VisibleTurn = { ...turn, id: 'q1', createdAt: 10 }
+  // A breath the server captured after the question: pending, no words, no question.
+  const breath: VisibleTurn = {
+    ...turn,
+    id: 'noise',
+    createdAt: 20,
+    question: '',
+    inputTranscript: { status: 'pending' },
+  }
+  const provisionals = (rows: ReturnType<typeof transcriptRows>) =>
+    rows.map((row) => [row.id, row.provisional])
+  const speech = { text: 'Since Tuesday', turnId: 'q1' }
+  assert.deepEqual(
+    provisionals(transcriptRows([answered, breath], new Map(), speech)),
+    [
+      ['q1', 'Since Tuesday'],
+      ['noise', undefined],
+    ],
+  )
+  // A caption the browser already shows for speech the server has not stored yet.
+  const bargeIn = new Map([
+    [
+      'next',
+      { id: 'next', createdAt: 30, status: 'pending' as const, text: 'And' },
+    ],
+  ])
+  assert.deepEqual(
+    provisionals(transcriptRows([answered], bargeIn, speech)),
+    [
+      ['q1', 'Since Tuesday'],
+      ['next', undefined],
+    ],
+  )
+  // Without a turn id the newest turn that has a question and waits for its reply is used.
+  assert.deepEqual(
+    provisionals(
+      transcriptRows([answered, breath], bargeIn, { text: 'Since Tuesday' }),
+    ),
+    [
+      ['q1', 'Since Tuesday'],
+      ['noise', undefined],
+      ['next', undefined],
+    ],
+  )
+  // The named turn already shows its confirmed reply: nothing is repeated anywhere.
+  const done: VisibleTurn = {
+    ...answered,
+    status: 'delivered',
+    text: 'Since Tuesday, I think.',
+  }
+  assert.deepEqual(
+    provisionals(transcriptRows([done, breath], new Map(), speech)),
+    [
+      ['q1', undefined],
+      ['noise', undefined],
+    ],
+  )
+  // The reply plays before the first snapshot has the turn: the browser's own row carries it.
+  const own = new Map([
+    ['q1', { id: 'q1', createdAt: 10, status: 'completed' as const, text: 'Hi' }],
+  ])
+  assert.equal(transcriptRows([], own, speech)[0].provisional, 'Since Tuesday')
+})

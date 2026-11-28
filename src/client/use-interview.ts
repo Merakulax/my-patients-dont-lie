@@ -8,7 +8,7 @@ import {
 } from 'react'
 import type { Mode, Snapshot } from '../shared/session'
 import { createVoice, type Voice } from './voice'
-import type { Caption } from './captions'
+import type { Caption, PatientSpeech } from './captions'
 
 const api = '/api/sessions'
 type Phase = 'idle' | 'connecting' | 'active' | 'ending' | 'ended'
@@ -41,7 +41,9 @@ export function useInterview() {
   const [muted, setMuted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [captions, setCaptions] = useState(() => new Map<string, Caption>())
-  const [patientCaption, setPatientCaption] = useState<string | null>(null)
+  const [patientCaption, setPatientCaption] = useState<PatientSpeech | null>(
+    null,
+  )
   const id = useRef<string | null>(null)
   const voice = useRef<Voice | null>(null)
   const generation = useRef(0)
@@ -205,9 +207,9 @@ export function useInterview() {
                 new Map(previous).set(update.id, update),
               )
           },
-          patientCaption: (text) => {
+          patientCaption: (text, turnId) => {
             if (generation.current === version && id.current === target)
-              setPatientCaption(text)
+              setPatientCaption(text === null ? null : { text, turnId })
           },
           error: setError,
           refresh,

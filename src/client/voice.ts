@@ -7,7 +7,7 @@ type Callbacks = {
   activity: (activity: Activity) => void
   error: (message: string) => void
   caption: (caption: Caption) => void
-  patientCaption: (text: string | null) => void
+  patientCaption: (text: string | null, turnId?: string) => void
   refresh: () => void
   post: (action: string, data: object) => Promise<unknown>
 }
@@ -135,8 +135,8 @@ export function createVoice(cb: Callbacks) {
       }
     }
     handleCaption(event)
-    patient.handle(event)
     if (finishing) return
+    patient.handle(event)
     if (
       latestInput &&
       !response &&
@@ -291,6 +291,7 @@ export function createVoice(cb: Callbacks) {
       })
       audio.pause()
       stopMeter()
+      patient.stop()
     },
     mute: (muted: boolean) =>
       local?.getAudioTracks().forEach((t) => {
