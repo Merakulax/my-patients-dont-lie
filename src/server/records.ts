@@ -15,12 +15,15 @@ import {
 import { pendingAudit } from './speech-audit'
 import type { SpeechAudit } from '../scoring/claims'
 import { evaluate } from '../scoring'
-import type {
-  InputTranscript,
-  Mode,
-  Snapshot,
-  VisibleTurn,
+import {
+  hasWords,
+  type InputTranscript,
+  type Mode,
+  type Snapshot,
+  type VisibleTurn,
 } from '../shared/session'
+
+export { hasWords }
 
 type CapturedInput = {
   unanswered?: true
@@ -154,11 +157,6 @@ export function captureInput(
     captured.push({ id, createdAt: at, inputTranscript: caption })
   }
   return true
-}
-
-// A caption without a letter or digit, such as "..." from a breath, carries no words.
-export function hasWords(text?: string | null) {
-  return /[\p{L}\p{N}]/u.test(text ?? '')
 }
 
 function emptyTranscript(caption?: InputTranscript) {

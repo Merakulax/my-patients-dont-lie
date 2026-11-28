@@ -39,6 +39,11 @@ export function reviewTurn(
   if (first.endedAt !== null) return Promise.resolve()
   const position = first.turns.findIndex((p) => p.id === t.id)
   if (position < 0) return Promise.resolve()
+  // The caller's copy can be older than the ledger: another review may have finished meanwhile.
+  const settled = (stored: Turn) =>
+    stored.audit?.status === 'verified' &&
+    stored.outputTranscript === transcript
+  if (settled(first.turns[position])) return Promise.resolve()
   // Only earlier turns are awaited, so a review can never wait on itself or on a later turn.
   const earlier = first.turns
     .slice(0, position)
@@ -49,6 +54,13 @@ export function reviewTurn(
     if (before.endedAt !== null) return null
     const index = before.turns.findIndex((p) => p.id === t.id)
     if (index < 0) return null
+    const now = before.turns[index]
+    // Interrupted or verified while waiting for an earlier review: nothing left to check.
+    if (
+      !(now.status === 'pending' || now.status === 'delivered') ||
+      settled(now)
+    )
+      return null
     const established = before.turns
       .slice(0, index)
       .filter(
@@ -94,7 +106,8 @@ export function reviewTurn(
         s.endedAt !== null ||
         !turn ||
         !(turn.status === 'pending' || turn.status === 'delivered') ||
-        turn.outputTranscript !== transcript
+        turn.outputTranscript !== transcript ||
+        (settled(turn) && result.audit.status !== 'verified')
       )
         return
       turn.audit = result.audit

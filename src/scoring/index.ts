@@ -2,6 +2,7 @@ import { patientCase, rapportThreshold, type HistoryTurn } from '../engine'
 
 import { claimParts, type SpeechAudit } from './claims'
 import {
+  hasWords,
   transcriptWords,
   type DecisionQuestionSource,
   type InputTranscript,
@@ -44,8 +45,8 @@ function spokenWords(turn: GradingTurn): {
     }
   }
   const text =
-    transcript.status === 'completed' && transcript.text?.trim()
-      ? transcript.text
+    transcript.status === 'completed' && hasWords(transcript.text)
+      ? transcript.text!
       : ''
   const differs =
     turn.question.trim() &&

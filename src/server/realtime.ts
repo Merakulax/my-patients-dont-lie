@@ -824,9 +824,9 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
           const caption = s.capturedInputs?.find(
             (row) => row.id === job.item,
           )?.inputTranscript
-          if (caption?.status === 'completed' && caption.text?.trim()) {
+          if (caption?.status === 'completed' && hasWords(caption.text)) {
             // No usable words from the audio gate after two attempts. Ask for a repeat.
-            job.question = caption.text.trim()
+            job.question = caption.text!.trim()
             job.usedInputTranscript = true
             job.intent = { question: job.question, mode: 'clarify', topics: [] }
           }

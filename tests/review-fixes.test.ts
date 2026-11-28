@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import WebSocket from 'ws'
+import { transcriptRows } from '../src/client/captions'
 import { createPatient, decide, type HistoryTurn } from '../src/engine'
 import type { Release } from '../src/engine/disclosure'
 import { evaluate } from '../src/scoring'
@@ -153,7 +154,7 @@ test('an acknowledged but never quantified smoking answer is a critical miss', (
 })
 
 test('a null or malformed Origin is refused with 403, not a server error', async () => {
-  for (const origin of ['null', 'not a url', 'http://']) {
+  for (const origin of ['null', 'not a url', 'http://', 'file:///page.html']) {
     const req = new Request('http://localhost/api/x', {
       method: 'POST',
       headers: { origin, 'content-type': 'application/json' },
@@ -171,4 +172,112 @@ test('a null or malformed Origin is refused with 403, not a server error', async
     body: '{}',
   })
   assert.deepEqual(await body(same), {})
+})
+
+test('a punctuation-only caption reads as no speech in the transcript and in the report', () => {
+  const rows = transcriptRows(
+    [],
+    new Map([
+      ['mic', { id: 'mic', createdAt: 1, status: 'completed', text: '...' }],
+    ]),
+  )
+  assert.equal(rows[0].question, 'No speech recognized.')
+  const state = createPatient('1')
+  const report = evaluate(
+    [
+      {
+        id: '1',
+        question: '',
+        say: '',
+        createdAt: 1,
+        deliveredAt: null,
+        decision: decide(state, '', [], false),
+        input: 'voice',
+        inputTranscript: { status: 'completed', text: '...' },
+      },
+    ],
+    0,
+    10,
+  )
+  assert.equal(report.timeline[0].question, '')
+})
+
+test('a stale copy of a turn that was verified meanwhile is not reviewed again', async () => {
+  dataDir()
+  const { s } = createSession('voice')
+  const turn = addTurn(s, 'one', 'Any allergies?', 'voice')
+  turn.release = release
+  turn.say = turn.outputTranscript = 'Penicillin is the one.'
+  turn.audit = {
+    model: 'fixture',
+    status: 'unavailable',
+    supported: [],
+    deviations: [],
+  }
+  confirm(s, turn)
+  save(s)
+  const stale = readSession(s.id).turns[0]
+  await reviewTurn(s.id, readSession(s.id).turns[0], async () => ({
+    audit: {
+      model: 'fixture',
+      status: 'verified',
+      supported: [
+        { id: 'allergy.penicillin', part: 0, quote: 'Penicillin is the one.' },
+      ],
+      deviations: [],
+    },
+    lines: [],
+  }))
+  assert.equal(stale.audit?.status, 'unavailable')
+  await reviewTurn(s.id, stale, () =>
+    assert.fail('a verified turn was sent to the reviewer again'),
+  )
+  assert.equal(readSession(s.id).turns[0].audit?.status, 'verified')
+})
+
+test('a reply interrupted while its review waited is not sent to the reviewer', async () => {
+  dataDir()
+  const { s } = createSession('voice')
+  for (const id of ['one', 'two']) {
+    const turn = addTurn(s, id, 'Any allergies?', 'voice')
+    turn.release = release
+    turn.say = turn.outputTranscript = 'Penicillin is the one.'
+    turn.audit = {
+      model: 'fixture',
+      status: 'unavailable',
+      supported: [],
+      deviations: [],
+    }
+    confirm(s, turn)
+  }
+  save(s)
+  let releaseFirst: () => void = () => assert.fail('first review did not start')
+  const unavailable = {
+    audit: {
+      model: 'fixture',
+      status: 'unavailable' as const,
+      supported: [],
+      deviations: [],
+    },
+    lines: [],
+  }
+  const first = reviewTurn(
+    s.id,
+    readSession(s.id).turns[0],
+    () =>
+      new Promise((resolve) => {
+        releaseFirst = () => resolve(unavailable)
+      }),
+  )
+  let reviewedSecond = false
+  const second = reviewTurn(s.id, readSession(s.id).turns[1], async () => {
+    reviewedSecond = true
+    return unavailable
+  })
+  const now = readSession(s.id)
+  now.turns[1].status = 'interrupted'
+  save(now)
+  releaseFirst()
+  await Promise.all([first, second])
+  assert.equal(reviewedSecond, false)
 })

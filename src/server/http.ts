@@ -31,7 +31,7 @@ export async function body(req: Request): Promise<Record<string, unknown>> {
       host = new URL(origin).host
     } catch {}
     if (
-      host === undefined ||
+      !host ||
       (new URL(req.url).host !== host && req.headers.get('host') !== host)
     )
       throw new RequestError(
