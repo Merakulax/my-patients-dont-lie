@@ -88,6 +88,19 @@ const DIMENSION_NAMES: Partial<Record<SkillId, string[]>> = {
   structure: ['Open to focused questions', 'Closing summary'],
 }
 
+// The skill a finding category or a communication dimension belongs to.
+export function skillForCategory(category: string): SkillId | null {
+  for (const [id, categories] of Object.entries(FACT_CATEGORIES))
+    if (categories.includes(category)) return id as SkillId
+  return null
+}
+export function skillForDimension(name: string): SkillId | null {
+  for (const [id, names] of Object.entries(DIMENSION_NAMES))
+    if (names.includes(name)) return id as SkillId
+  return null
+}
+export const isFactSkill = (id: SkillId) => !!FACT_CATEGORIES[id]
+
 // How far one session moves a level towards what the student just showed.
 // Early on gains count more than drops, so a new student sees progress and a
 // weak first case does not sink them. Over the first RAMP_SESSIONS sessions

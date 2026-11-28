@@ -1,8 +1,8 @@
 import { ChevronDown } from 'lucide-react'
 import type { Grade, VisibleTurn } from '../shared/session'
 import { Transcript, type ReviewTurn } from './debrief/evidence'
-import { Missed, Sources } from './debrief/findings'
-import { PatientLine, Steps, Topics } from './debrief/header'
+import { FindingsBySkill } from './debrief/areas'
+import { PatientLine, Steps } from './debrief/header'
 import {
   NextLesson,
   RingsLegend,
@@ -15,7 +15,7 @@ import type { SessionChange, SkillId } from '../student/model'
 import { QuizResult } from './debrief/quiz-result'
 import type { QuizView } from '../scoring/quiz'
 import { casePortrait } from './start/cases'
-import { summarize } from './debrief/summary'
+import { bySkill, summarize } from './debrief/summary'
 import { skillsHeading } from './debrief/reveal'
 
 export function Debrief({
@@ -113,9 +113,12 @@ export function Debrief({
           </article>
         )}
         {quiz && <QuizResult quiz={quiz} conversation={report.overall} />}
-        <Topics summary={summary} />
-        <Missed summary={summary} turns={turns} patient={first} />
-        <Sources report={report} turns={turns} patient={first} />
+        <FindingsBySkill
+          areas={bySkill(report)}
+          report={report}
+          turns={turns}
+          patient={first}
+        />
         <article className="review-card db-transcript">
           <details>
             <summary>

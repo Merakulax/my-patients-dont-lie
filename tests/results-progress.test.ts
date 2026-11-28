@@ -162,6 +162,8 @@ test('takeaways give one strength and at most two gaps with a question', () => {
   // A gap leads with the question; the hidden finding is only the fold.
   assert.notEqual(gaps[0].title, first.truth)
   assert.equal(gaps[0].missed, first.truth)
-  assert.equal(gaps[0].topic, first.group)
+  // The topic is the skill name, never the report's group ("Red flags").
+  assert.ok(SKILLS.some((k) => k.name === gaps[0].topic))
+  assert.ok(gaps.every((g) => g.topic !== 'Red flags'))
   assert.ok(gaps.every((g) => g.title.length > 0))
 })
