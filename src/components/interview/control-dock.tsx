@@ -11,10 +11,12 @@ type Props = {
   busy: boolean
   hasSession: boolean
   endFailed: boolean
+  endRetryable: boolean
   onStart: (mode: Mode) => void | Promise<void>
   onSend: (text: string) => void | Promise<void>
   onEnd: () => void | Promise<void>
   onCancel: () => void
+  onStartOver: () => void
   onToggleMute: () => void
 }
 
@@ -25,10 +27,12 @@ export function ControlDock({
   busy,
   hasSession,
   endFailed,
+  endRetryable,
   onStart,
   onSend,
   onEnd,
   onCancel,
+  onStartOver,
   onToggleMute,
 }: Props) {
   const [draft, setDraft] = useState('')
@@ -108,9 +112,18 @@ export function ControlDock({
         </div>
       ) : phase === 'ending' && endFailed ? (
         <div className="start-actions">
-          <span role="status">The interview has not been saved yet.</span>
-          <button className="primary" onClick={() => void onEnd()}>
-            Try again
+          <span role="status">
+            {endRetryable
+              ? 'The interview has not been saved yet.'
+              : 'This interview cannot be saved.'}
+          </span>
+          {endRetryable && (
+            <button className="primary" onClick={() => void onEnd()}>
+              Try again
+            </button>
+          )}
+          <button className="secondary" onClick={onStartOver}>
+            Start over without saving
           </button>
         </div>
       ) : (

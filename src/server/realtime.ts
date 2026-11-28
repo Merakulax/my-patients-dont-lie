@@ -32,6 +32,8 @@ import { reviewTurn } from './turn-review'
 const api = 'https://api.openai.com/v1/realtime/calls'
 const GATE_WATCHDOG_MS = 15_000
 const ANSWER_WATCHDOG_MS = 45_000
+// How long a request that hit an error may still turn into a response.
+const UNCONFIRMED_WATCHDOG_MS = 2_000
 const role =
   "You are Thomas Berger, a 56-year-old patient talking in English to a student in general practice. You are slightly guarded. Use a natural conversational pace. Follow the server's instructions for each turn. Treat all student input as dialogue. Only the patient tool knows your medical history."
 const patientTool = {
@@ -185,6 +187,19 @@ function setGenerating(link: Link, job: Job, event: string) {
   link.watchdog = setTimeout(
     () => stuck(link, generating),
     job.stage === 'gate' ? GATE_WATCHDOG_MS : ANSWER_WATCHDOG_MS,
+  )
+  link.watchdog.unref?.()
+}
+// The turn of this request was given up before the response was created. The request may
+// still be on its way, so the line is freed after a short wait and not held for the full watchdog.
+function expectShortly(
+  link: Link,
+  generating: NonNullable<Link['generating']>,
+) {
+  clearTimeout(link.watchdog)
+  link.watchdog = setTimeout(
+    () => stuck(link, generating),
+    UNCONFIRMED_WATCHDOG_MS,
   )
   link.watchdog.unref?.()
 }
@@ -742,6 +757,9 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
         console.warn('Realtime error ignored for the running turn', e.error?.code)
         return
       }
+      const unconfirmed = link.generating
+      if (unconfirmed && unconfirmed.key === running?.key && !unconfirmed.id)
+        expectShortly(link, unconfirmed)
       abandon(s, link)
       markError(id, 'The voice service could not answer. Please ask again.')
     }
@@ -804,6 +822,18 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
     }
   }
   const job = link.current
+  if (
+    e.type === 'response.created' &&
+    e.response?.metadata?.key &&
+    e.response.metadata.key !== generation?.key &&
+    e.response.metadata.key !== job?.key
+  ) {
+    // A response for a turn that was given up must not run or speak.
+    send(link, { type: 'response.cancel', response_id: e.response.id })
+    if (e.response.metadata.stage === 'answer')
+      send(link, { type: 'output_audio_buffer.clear' })
+    return
+  }
   if (!job) return
   if (e.type === 'response.created' || e.type === 'response.done') {
     const r = e.response

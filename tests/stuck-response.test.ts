@@ -220,3 +220,69 @@ test('a second invalid tool call gets a listen output before the turn is given u
   assert.equal(output?.item?.output, JSON.stringify({ action: 'listen' }))
   assert.equal(c.link.current, undefined)
 })
+
+test('an error without an event id before the response exists frees the line after a short wait', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const c = call()
+  c.ask('q1')
+  c.receive({ type: 'error', error: { code: 'server_error' } })
+  assert.equal(c.link.current?.item, undefined)
+  assert(readSession(c.s.id).voiceError)
+  // The request may still arrive, so the next question waits, but not for the full watchdog.
+  c.ask('q2', 'Do you drink?')
+  assert.equal(c.creates().length, 1)
+  assert.equal(c.link.waiting?.item, 'q2')
+  t.mock.timers.tick(1_999)
+  assert.equal(c.creates().length, 1)
+  t.mock.timers.tick(1)
+  assert.equal(c.creates().length, 2)
+  assert.deepEqual(c.last().response!.input!.at(-1), {
+    type: 'item_reference',
+    id: 'q2',
+  })
+  assert.equal(c.link.generating?.key, c.link.current?.key)
+  assert.equal(readSession(c.s.id).voiceError, null)
+})
+
+test('a response that still arrives for the given-up turn is cancelled and the next question starts', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const c = call()
+  c.ask('q1')
+  const first = c.last()
+  c.receive({ type: 'error', error: { code: 'server_error' } })
+  c.ask('q2', 'Do you drink?')
+  c.created(first, 'late')
+  assert.equal(
+    c.sent.filter((e) => e.type === 'response.cancel').at(-1)?.response_id,
+    'late',
+  )
+  c.receive({
+    type: 'response.done',
+    response: {
+      id: 'late',
+      status: 'cancelled',
+      metadata: first.response!.metadata,
+    },
+  })
+  assert.equal(c.creates().length, 2)
+  assert.equal(c.link.current?.item, 'q2')
+  // The short wait belongs to the old request and must not touch the new one.
+  t.mock.timers.tick(2_000)
+  assert.equal(c.creates().length, 2)
+  assert.equal(c.link.generating?.key, c.link.current?.key)
+})
+
+test('a response created after its turn was let go is cancelled', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const c = call()
+  c.ask('q1')
+  const first = c.last()
+  c.receive({ type: 'error', error: { code: 'server_error' } })
+  t.mock.timers.tick(2_000)
+  assert.equal(c.link.generating, undefined)
+  c.created(first, 'orphan')
+  assert.deepEqual(c.sent.at(-1), {
+    type: 'response.cancel',
+    response_id: 'orphan',
+  })
+})

@@ -28,10 +28,24 @@ async function request<T>(url: string, data?: object): Promise<T> {
   )
   const value = await res.json()
   if (!res.ok)
-    throw new Error(value.error || 'Could not reach the interview server.')
+    throw new RequestError(
+      value.error || 'Could not reach the interview server.',
+      res.status,
+    )
   return value
 }
+class RequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
 const endRetryPauses = [300, 900]
+// The server refused the request itself (400, 403, 404), so sending it again cannot help.
+const worthRetrying = (e: unknown) =>
+  !(e instanceof RequestError) || e.status >= 500 || e.status === 429
 const message = (e: unknown) =>
   e instanceof Error ? e.message : 'The interview connection failed.'
 export function useInterview() {
@@ -52,6 +66,7 @@ export function useInterview() {
   const endPending = useRef(false)
   const endBody = useRef<object | null>(null)
   const [endFailed, setEndFailed] = useState(false)
+  const [endRetryable, setEndRetryable] = useState(true)
   const displayed = useRef(new Set<string>())
   const acked = useRef(new Set<string>())
   const ackTasks = useRef(new Map<string, Promise<void>>())
@@ -302,7 +317,7 @@ export function useInterview() {
         try {
           next = await request<Snapshot>(endpoint(key, 'end'), endBody.current)
         } catch (e) {
-          if (attempt === endRetryPauses.length) throw e
+          if (attempt === endRetryPauses.length || !worthRetrying(e)) throw e
           await new Promise((resolve) =>
             setTimeout(resolve, endRetryPauses[attempt]),
           )
@@ -316,6 +331,7 @@ export function useInterview() {
     } catch (e) {
       // Stay in the ending phase: the microphone is stopped, so the call is not live.
       setError(message(e))
+      setEndRetryable(worthRetrying(e))
       setEndFailed(true)
     } finally {
       call?.close()
@@ -325,7 +341,8 @@ export function useInterview() {
     }
   }
   function reset() {
-    if (phase !== 'ended' && phase !== 'idle') return
+    // A failed End is the one unfinished state the student may leave, without saving.
+    if (phase !== 'ended' && phase !== 'idle' && !endFailed) return
     ++generation.current
     ++refreshVersion.current
     id.current = null
@@ -357,6 +374,7 @@ export function useInterview() {
     muted,
     busy,
     endFailed,
+    endRetryable,
     start,
     send,
     end,
