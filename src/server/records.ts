@@ -281,13 +281,15 @@ export function addTurn(
   if (existing) return existing
   if (s.turns.length >= 400)
     throw new RequestError(409, 'End this interview to review your progress.')
+  // Older records have the case on the session only.
+  const state = s.state.caseId ? s.state : { ...s.state, caseId: s.profile }
   const voicePlan =
     s.mode === 'voice'
-      ? decideVoice(s.state, question, s.turns, input === 'opening', intent)
+      ? decideVoice(state, question, s.turns, input === 'opening', intent)
       : undefined
   const decision = voicePlan
     ? { ...voicePlan.decision, say: '', lines: [] }
-    : decide(s.state, question, s.turns, input === 'opening')
+    : decide(state, question, s.turns, input === 'opening')
   const listening = voicePlan
     ? voicePlan.release.action === 'listen'
     : !decision.say
@@ -383,6 +385,7 @@ export function snapshot(s: Session): Snapshot {
   const patientCase = sessionCase(s)
   return {
     id: s.id,
+    caseId: s.profile,
     mode: s.mode,
     length: s.length ?? 'full',
     transcriptSpeakerName: patientCase.demographics.name,

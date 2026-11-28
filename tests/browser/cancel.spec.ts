@@ -5,7 +5,7 @@ async function holdConnecting(page: import('@playwright/test').Page) {
   const snapshot = {
     id: 'cancel-test',
     mode: 'voice',
-    transcriptSpeakerName: 'Thomas Berger',
+    transcriptSpeakerName: 'Rudi Kappel',
     patient: { name: null, age: null },
     startedAt: Date.now(),
     endedAt: null,

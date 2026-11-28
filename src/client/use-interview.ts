@@ -179,7 +179,7 @@ export function useInterview() {
       ackTasks.current.set(t.id, task)
     }
   }, [phase, session])
-  async function start(mode: Mode, micMode: MicMode = 'hold') {
+  async function start(mode: Mode, micMode: MicMode, caseId: string) {
     if (locked.current || id.current) return
     locked.current = true
     const version = ++generation.current
@@ -193,7 +193,7 @@ export function useInterview() {
     setManualMic(false)
     let key: string | undefined
     try {
-      const first = await request<Snapshot>(api, { mode })
+      const first = await request<Snapshot>(api, { mode, caseId })
       key = first.id
       if (generation.current !== version) {
         await request(endpoint(key, 'end'), {})

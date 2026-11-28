@@ -31,7 +31,7 @@ test('the start screen fits the viewport and names no patient', async ({
     page.getByRole('radio', { name: /Matter of fact/ }),
   ).toBeChecked()
   const text = await page.locator('body').innerText()
-  expect(text).not.toMatch(/Thomas|Berger|angina|chest/i)
+  expect(text).not.toMatch(/Rudi|Kappel|angina|chest/i)
   const fits = await page.evaluate(
     () => document.documentElement.scrollHeight <= window.innerHeight,
   )

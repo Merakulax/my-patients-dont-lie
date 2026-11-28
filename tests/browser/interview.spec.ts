@@ -394,7 +394,7 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
   }
 })
 
-test('Thomas responds to a work reflection and a goodbye, and leaves a filler alone', async ({
+test('Rudi responds to a work reflection and a goodbye, and leaves a filler alone', async ({
   page,
   context,
 }) => {
@@ -444,9 +444,9 @@ test('the first reply names the patient and the name plate waits for an introduc
   const log = page.getByRole('log')
   await expect(log).toContainText('My wife made me come')
   const speaker = log.locator('.patient-message b').first()
-  await expect(speaker).toHaveText('Thomas Berger')
+  await expect(speaker).toHaveText('Rudi Kappel')
   await page.reload()
-  await expect(speaker).toHaveText('Thomas Berger')
+  await expect(speaker).toHaveText('Rudi Kappel')
   await expect(page.getByRole('heading', { name: 'Patient', exact: true })).toBeVisible()
   await expect(page.locator('body')).not.toContainText('56')
   await page
@@ -454,7 +454,7 @@ test('the first reply names the patient and the name plate waits for an introduc
     .fill('Can you confirm your name and date of birth?')
   await page.getByLabel('Send question').click()
   await expect(
-    page.getByRole('heading', { name: 'Thomas Berger' }),
+    page.getByRole('heading', { name: 'Rudi Kappel' }),
   ).toBeVisible()
   await expect(page.locator('.identity')).toContainText('56 years old')
   await page.getByRole('button', { name: 'End interview' }).click()

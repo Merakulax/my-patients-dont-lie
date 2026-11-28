@@ -1,12 +1,15 @@
 'use client'
 
+import { casePortrait } from '../start/cases'
 import type { Emotion } from '@/shared/session'
 
 export function PatientStage({
+  caseId,
   name,
   age,
   emotion,
 }: {
+  caseId?: string
   name: string | null
   age: number | null
   emotion: Emotion
@@ -15,7 +18,7 @@ export function PatientStage({
     <div className="stage">
       <img
         className="portrait"
-        src={'/patient/' + emotion + '.webp'}
+        src={casePortrait(caseId, emotion)}
         alt={'Simulated patient'}
       />
       <div className="identity">

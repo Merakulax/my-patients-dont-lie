@@ -224,7 +224,7 @@ test('a slow caption can use the audio fallback once the preceding reply drains 
   c.receive(c.empty)
 })
 
-test('Thomas hears the microphone independently of the caption, including on a retried tool call', () => {
+test('Rudi hears the microphone independently of the caption, including on a retried tool call', () => {
   const c = call()
   const caption = 'You mentioned the practice on this test. Could you describe it?'
   const heard = 'You mentioned the tightness in your chest. Could you describe it?'

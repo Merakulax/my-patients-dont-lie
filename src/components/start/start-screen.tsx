@@ -5,15 +5,14 @@ import { useState } from 'react'
 import type { MicCheck } from '@/client/crowded-room'
 import type { MicMode } from '@/client/voice'
 import type { Mode } from '@/shared/session'
-import { CASES, lengthLine, type CaseChoice, type CaseLength } from './cases'
+import { lengthLine, type CaseChoice } from './cases'
 import { playTestTone, useMicLevel } from './use-mic-level'
 
 type Props = {
-  length: CaseLength
-  cases?: CaseChoice[]
+  cases: CaseChoice[]
   phase: string
   hasSession: boolean
-  onStart: (mode: Mode, micMode: MicMode) => void | Promise<void>
+  onStart: (mode: Mode, micMode: MicMode, caseId: string) => void | Promise<void>
   micCheck?: MicCheck
   cancelling?: boolean
   cancelFailed?: boolean
@@ -21,8 +20,7 @@ type Props = {
 }
 
 export function StartScreen({
-  length,
-  cases = CASES,
+  cases,
   phase,
   hasSession,
   onStart,
@@ -31,14 +29,15 @@ export function StartScreen({
   cancelFailed = false,
   onCancel,
 }: Props) {
-  const [chosen, setChosen] = useState(cases[0]?.caseId)
+  const [chosen, setChosen] = useState(cases[0].caseId)
+  const selected = cases.find((c) => c.caseId === chosen) ?? cases[0]
   const mic = useMicLevel()
   const [micMode, setMicMode] = useState<MicMode>('hold')
   const waiting = phase === 'idle'
   const connecting = phase !== 'idle' && hasSession
   const begin = (mode: Mode) => {
     mic.stop()
-    void onStart(mode, micMode)
+    void onStart(mode, micMode, selected.caseId)
   }
   const stateText =
     mic.state === 'testing'
@@ -55,7 +54,7 @@ export function StartScreen({
           </span>
           <h1>Your next patient is in the room.</h1>
           <p>
-            You know nothing about him yet. Take the history by voice.
+            Choose a patient and take their history by voice or text.
             Afterwards the debrief shows what you found and what you missed.
           </p>
         </div>
@@ -66,17 +65,17 @@ export function StartScreen({
               <input type="radio" name="length" defaultChecked />
               <span className="choice-text">
                 <strong>Full case</strong>
-                <span>{lengthLine(length)}</span>
+                <span>{lengthLine(selected.length)}</span>
               </span>
             </label>
           </div>
         </fieldset>
-        <fieldset className="start-group">
+        <fieldset className="start-group" disabled={!waiting}>
           <legend>Who is waiting</legend>
           <div className="start-choices start-patients">
             {cases.map((c) => (
               <label className="choice choice-patient" key={c.caseId}>
-                <img src={c.portrait} alt="" />
+                <img src={c.portraitDir + '/neutral.webp'} alt="" />
                 <span className="choice-row">
                   <input
                     type="radio"

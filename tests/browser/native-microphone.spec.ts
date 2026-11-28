@@ -93,7 +93,7 @@ test('Chrome capture rejects the bystander and transcribes the complete foregrou
     expect(words(log.captions.join(' '))).toEqual(
       words(
         process.env.ROUNDS_EXPECTED_QUESTION ??
-          'Hello Mr Berger are you allergic to any medicines',
+          'Hello Mr Kappel are you allergic to any medicines',
       ),
     )
   } finally {
