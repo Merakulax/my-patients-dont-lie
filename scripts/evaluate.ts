@@ -1,0 +1,44 @@
+import { readFileSync } from 'node:fs'
+import { patientCase, type HistoryTurn } from '../src/engine'
+import { evaluate } from '../src/scoring'
+
+function main() {
+  const file = process.argv[2]
+  if (!file)
+    throw new Error('Pass the path to an exported Rounds session JSON file.')
+  const record = JSON.parse(readFileSync(file, 'utf8'))
+  if (record.version !== 1 || record.profile !== patientCase.case_id)
+    throw new Error('This evaluator requires a version 1 Berger session.')
+  if (!Number.isFinite(record.startedAt) || !Number.isFinite(record.endedAt))
+    throw new Error('Finish the interview before evaluating.')
+  if (
+    !Array.isArray(record.turns) ||
+    !record.turns.every(
+      (t: HistoryTurn) =>
+        t &&
+        typeof t.id === 'string' &&
+        Number.isFinite(t.createdAt) &&
+        (t.deliveredAt === null || Number.isFinite(t.deliveredAt)) &&
+        Array.isArray(t.decision?.matches) &&
+        Array.isArray(t.decision.lines) &&
+        Array.isArray(t.decision.events),
+    )
+  )
+    throw new Error('The session contains an incomplete turn record.')
+  const report = evaluate(record.turns, record.startedAt, record.endedAt)
+  process.stdout.write(
+    JSON.stringify(
+      { sessionId: record.id, profile: record.profile, report },
+      null,
+      2,
+    ) + '\n',
+  )
+}
+try {
+  main()
+} catch (error) {
+  console.error(
+    error instanceof Error ? error.message : 'Unable to evaluate the session.',
+  )
+  process.exitCode = 1
+}

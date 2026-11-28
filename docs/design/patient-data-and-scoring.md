@@ -1,19 +1,8 @@
 # Patient data, scoring and debrief: design write-up
 
-HackaTUM · Avelios VIP challenge · draft v4.1, 27 Nov 2026
-
-**Changes in v4 (quality review):** the three per-fact axes are now clearly separate and renamed (`clinical_weight`, `difficulty`, `patient_relevance`). The difficulty discount no longer applies to clinically critical facts. Rule 2b is narrowed to red flags. Volunteering is rolled once per fact instead of every turn. The example case, the tables and the pseudocode agree again. Open points for the team are in section 6.
-
-**v4.1:** Sören's answers to the open points are applied: repeated asking now costs rapport, and a tentative Rule 2c lets open and anxious patients answer critical facts on a direct question.
-
-**TL;DR**
-- A case is a **fact ledger**. Every fact has three independent ratings: **`clinical_weight` 1–3** (how much the student needs it), **`difficulty` 1–4** (how hard the patient makes it) and **`patient_relevance`** (whether the patient thinks it matters).
-- These do different jobs. Clinical weight drives the **score**. Difficulty and patient relevance drive only **what the patient says**. A fact can be hidden, seem unimportant to the patient and still be critical to find, such as heavy drinking.
-- **Level 3 and 4 facts are never volunteered**, by any persona. But a specific, non-judgemental question with enough rapport **always** unlocks a fact, because studies show direct asking is the strongest driver of disclosure.
-- The patient holds a **checklist copy of its profile**. Before every reply it sees what it may say; after every reply the revealed facts are **crossed off**. This avoids repetition and gives scoring an exact log.
-- **Coverage** (weighted by clinical weight) is the main result. Missing a hard fact costs less **only if it is not critical**. Missing a critical fact always costs in full, however well hidden.
-- Communication (empathy, jargon, structure) and efficiency are secondary. Optional: a written-findings step checks the student didn't forget what they heard.
-- Proof for the jury: 30+ automated runs with simulated students, reporting leak rate, consistency, scorer accuracy and whether reveal rates match the model.
+The server keeps a ledger of case facts and tracks what reached the student.
+Each fact records its clinical importance, its disclosure difficulty and how much the patient cares about sharing it.
+The Berger case and scoring weights below are the inputs to the [realtime interview](architecture.md).
 
 Legend: **[guess]** = our assumption. **[study]** = taken from a cited source. **[extrapolated]** = design choice inspired by, but not measured in, a source. Full evidence and links: [disclosure-difficulty-evidence.md](disclosure-difficulty-evidence.md).
 
@@ -81,7 +70,8 @@ Default difficulty per category. The case author can shift a single fact by one 
 
 ### 1.3 Reveal model
 
-Each student turn, one gate call (small fast model, temperature 0, structured output) returns the facts the turn touches with an **ask level** each, plus the rapport events of the turn. Facts not listed are `none`.
+For each input item, `answer_patient` matches the question to case cues, assigns an **ask level** per fact and identifies rapport events.
+Unmatched facts have ask level `none`.
 
 - `none`: student didn't touch the topic (patient may volunteer)
 - `open`: open question in the fact's area ("tell me more about your health"). An open question counts for the facts of the category it points at; a fully generic one ("anything else?") counts for all categories.
@@ -139,7 +129,7 @@ Level 1–2 facts are always answered on `direct` and `specific` (modifier 1.0 f
 - **Volunteering is rolled once per fact per session**, at the start, not every turn. A 0.05 chance rolled on each of 20 turns would add up to about 64%, and a silent student would collect half the history. Facts that pass go into the opening story or are added later when the talk is in the same category.
 - **Each roll is derived from the seed**: `u = hash(seed, fact_id, ask_level, attempt_no)` mapped to 0..1, reveal if `u < p`. Rolls don't depend on the order of facts or on other facts.
 - **At most a few new facts per reply**: 2 / 3 / 4 for verbosity low / med / high. If more are unlocked, order by ask level (specific first), then patient relevance, then clinical weight. The rest stay `unlocked` for later replies.
-- **What replays exactly:** the rolls, given the same gate classifications. The gate is an LLM call, so the log stores its output per turn and a session can be replayed from the log.
+- Store the tool input, ask levels, rapport events and seed so the server can replay its decision.
 
 Other details:
 - **Rapport** 0..1, kept by code, classified per student turn by the gate. Start: open 0.4, neutral / anxious / proud 0.3, timid 0.2 [guess]. Raises: greeting + introduce self + confirm name +0.05 (once); open question +0.02 (max +0.10); empathic reply to an emotional clue +0.10 (once per clue); asking ideas / concerns / expectations +0.05 each (once each); normalising or permission statement before a sensitive question +0.05 (max +0.10); confidentiality statement +0.05 (once); summarising +0.03 (max +0.06). Lowers: judgemental or lecturing phrasing −0.15; ignoring an emotional clue −0.05; unexplained jargon −0.05; interrupting the opening story −0.05; asking for the same fact a fourth time or more with no rapport gain since the last ask −0.05 each time. Clamped 0..1, no drift. A good neutral-persona student reaches the 0.5 threshold in about 5–6 turns. The rapport event log is given to the communication judge (3.8), so a rapport approach is rewarded even when a roll fails. Evidence and worked example: [disclosure-difficulty-evidence.md §4](disclosure-difficulty-evidence.md).
@@ -168,7 +158,7 @@ def unlocks(fact, ask, rapport, persona, log, seed):
 
 ### 1.4 The patient's checklist
 
-The patient holds a copy of its own profile as a checklist. This is **owned by code, not by the LLM**, so it can't drift.
+The server owns the case checklist and updates it from tool decisions and delivery events.
 
 | Fact | Status | Turn |
 |---|---|---|
@@ -178,11 +168,10 @@ The patient holds a copy of its own profile as a checklist. This is **owned by c
 
 Status values: `locked` → `unlocked` (rule or roll passed, patient may say it now) → `revealed` (patient actually said it), plus `deflected` (gave the deflection, counts re-probes; can still become `unlocked` later).
 
-Per turn:
-1. Gate classifies the student's turn, code applies the rules and rolls, and sets passing facts to `unlocked`.
-2. The patient LLM gets: persona, emotion, the **unlocked facts to answer with**, any deflection or emotional clue to say this turn, the list of **already revealed facts** (so it can refer back without re-telling them; repeating is allowed if the student asks again), and nothing else from the profile.
-3. After the reply, a fast check (function call returning `revealed_fact_ids`, or a small classifier on the reply text) crosses off what was actually said. Facts that were unlocked but not said stay `unlocked` for the next turn.
-4. The checklist with turn numbers and timestamps is the **disclosure log** used for scoring and the debrief.
+The tool updates rapport and selects eligible patient lines once per input item.
+A line approved for speech is `unlocked`.
+The server marks it `revealed` or `deflected` only after verifying the delivered response.
+The log keeps the triggering question, patient words and delivery status for the debrief. [Delivery rules](architecture.md#evidence-and-debrief)
 
 ### 1.5 Medical datapoints
 
@@ -439,18 +428,19 @@ New-onset stable angina in a 56-year-old male smoker with hypertension. It match
 
 ## 3. Scoring function
 
-### 3.1 Two sources, one result
+### 3.1 Scoring evidence
 
-1. **Disclosure log** from the patient checklist (primary, kept by code): `{fact_id, status, revealed_turn, timestamp_s, triggering_student_turn, ask_level, times_asked, deflected_count, rapport_at_ask}`. `triggering_student_turn` is the turn that unlocked the fact.
-2. **LLM judge** (verifier + evidence): one structured-output call after the session returns per fact a status, the student turn that asked, the patient turn that answered, and **verbatim quotes**.
-
-- Quotes must appear verbatim in the transcript (substring check after normalising), otherwise they are dropped. This blocks hallucinated evidence.
-- On disagreement the **log wins** for the score; the disagreement is stored as a quality metric (section 5).
-- The log also tells us something the judge can't: whether the student **asked well but rapport was too low** (specific ask, below threshold). Those facts are penalised less (below) and the debrief points to rapport.
+The server scores the frozen disclosure log using the ask level, rapport, attempts, deflections, confirmed facts and their timestamps.
+Inquiry can earn partial credit even when disclosure fails.
+If enabled, a post-session judge audits the evidence and reviews communication.
+Disagreements are logged for validation.
+Quote only confirmed patient wording and typed student input.
+Label the tool's interpretation of a spoken question as a paraphrase.
 
 ### 3.2 Per-fact credit `c`
 
-Each fact ends with exactly one outcome. If several apply, the one with the highest credit counts.
+Each fact ends with one outcome.
+If several apply, the one with the highest credit counts.
 
 | Outcome (`status`) | `c` | Debrief label |
 |---|---|---|
@@ -517,82 +507,45 @@ After End, the student writes a short summary (or dictates it). The judge checks
 - `Efficiency = clamp(useful/questions − 0.5·redundant/questions, 0, 1)`
 - Also shown: time to first critical fact, time to full HPI.
 
-### 3.8 Communication (secondary, LLM judge)
+### 3.8 Optional communication review after End
 
-Five dimensions, each 1–5 with a quote:
+Rate each of five dimensions from 1 to 5 and cite available evidence.
+
 1. Opening (greeting, introduction, confirming the name)
 2. Response to emotional clues, judged at **cue-response pairs**: every turn where the patient said an `emotional_cue` or had an emotion jump, the judge rates the student's next turn. Left out of the mean if no clue fired.
 3. Lay language (plus regex over a jargon list)
 4. Open-to-closed question funnel
 5. Closing / summary
 
-The judge also gets the rapport event log (which events fired on which turn) as evidence. `Communication = mean(score − 1)/4`.
+The reviewer uses the rapport event log as evidence.
+`Communication = mean(score − 1)/4`.
 
 ### 3.9 Final score
 
-No ranking between students, so the debrief leads with the breakdown. Single number for the student's own progress:
+Show coverage and efficiency as soon as the ledger is final.
+When communication scoring is available, the student can also see an overall score.
 
 ```
 Overall = 0.70·Coverage + 0.20·Communication + 0.10·Efficiency       [weights are a guess]
 (with written findings: 0.60·Coverage + 0.15·Recall + 0.15·Communication + 0.10·Efficiency)
 ```
 
-### 3.10 Pseudocode
-
-```python
-ALPHA = {1: 1.0, 2: 1.0, 3: 0.75, 4: 0.4}
-CREDIT = {"found": 1.0, "found_after_probe": 1.0, "volunteered_followed_up": 1.0,
-          "asked_specific_low_rapport": 0.75, "volunteered_not_followed": 0.5,
-          "deflection_accepted": 0.25, "asked_direct_failed": 0.25, "missed": 0.0}
-REVEALED = {"found", "found_after_probe", "volunteered_followed_up", "volunteered_not_followed"}
-
-def score_session(case, transcript, checklist, summary=None):
-    judge = drop_unverified_quotes(llm_judge_facts(case.facts, transcript), transcript)
-    T_t, T_m = 0.5 * case.time_budget_s, case.time_budget_s
-    num = den = 0; rows = []
-
-    for f in case.facts:
-        log = checklist[f.id]
-        status = resolve(log, judge[f.id])            # log wins, conflict recorded
-        c = CREDIT[status]                            # table 3.2
-        critical = f.clinical_weight == 3 or f.red_flag
-        revealed = status in REVEALED
-        timed = f.clinical_weight == 3 and f.difficulty <= 2 and revealed
-        m = time_factor(log.timestamp_s, T_t, T_m) if timed else 1.0
-        w = f.clinical_weight * (1.0 if critical else ALPHA[f.difficulty])
-        num += w * c * m; den += w
-        rows.append(row(f, status, c, revealed, critical, log, judge[f.id],
-                        deep_find=(f.difficulty == 4 and revealed)))
-
-    coverage = num / den
-    critical_missed = [r for r in rows if r.critical and r.status in ("missed", "deflection_accepted")]
-    recall = written_recall(summary, [r for r in rows if r.revealed]) if summary else None
-    eff  = efficiency(transcript, checklist)
-    comm = llm_judge_communication(transcript, cue_turns(checklist, case), rapport_events(checklist))
-    overall = combine(coverage, comm.score, eff.score, recall)
-    return Debrief(coverage, by_group(rows), rows, critical_missed, recall, eff, comm, overall)
-```
-
 ---
 
 ## 4. Debrief screen
 
-1. **Header**: case, duration, coverage ring by group. Banner for missed red flags and other critical facts ("You didn't ask about pain at rest. That question is how you rule out unstable angina.").
-2. **The real story**: diagnosis, hidden concern, what the patient held back.
-3. **Fact checklist** grouped as in 3.5, each row with status icon, clinical weight, difficulty dots (●○○○ to ●●●●), and either the question + answer quotes with timestamp (click jumps to transcript/audio), or the `debrief_hint` for misses. Non-critical level 4 misses are shown softly ("hard to find: ..."); critical misses are shown plainly, whatever their difficulty ("well hidden, but it matters: ..."). Level 4 finds get the **deep find** badge.
-4. **Deflections**: separate block, the core skill ("He said 'now and then'. You moved on. Truth: 20 a day for 30 years.").
-5. **Asked but no luck**: facts asked at a good level where the patient didn't open up, with a tip on building rapport first.
-6. **Timeline**: bar of the interview with reveal markers by category, patient emotion and rapport curves underneath.
-7. **Written findings** (if used): facts heard but missing from the notes.
-8. **Communication** and **efficiency** details, then the full transcript with fact tags.
-
-MVP if time is short: 1, 3, 4, 6.
+Lead with coverage and missed critical facts.
+For each fact, show its outcome, the triggering question and delivered patient words, or an authored follow-up hint.
+Highlight deflections the student could have explored, such as Berger's “Now and then.”
+After End, show the real case, timeline and efficiency.
+Communication feedback and written recall appear when available.
 
 ---
 
 ## 5. Automatic validation with simulated students
 
-Text-only runs (skip STT/TTS), LLM playing the student, fixed seeds, N ≥ 30 per persona and case.
+Run scripted and simulated students through the same patient tool with fixed seeds, at least 30 runs per persona and case.
+Also run a spoken interview against Realtime to check tool ordering, response accuracy and interruption during playback.
 
 | Persona | Behaviour | Expected |
 |---|---|---|
@@ -607,7 +560,7 @@ Text-only runs (skip STT/TTS), LLM playing the student, fixed seeds, N ≥ 30 pe
 Metrics per case:
 - **Leak rate**: patient turns stating a fact that was `locked` at that moment (separate judge). Target ~0.
 - **Rule violations** (pure code checks on the log, must be 0): a level 3–4 fact unlocked with ask level `none`, a level 4 fact unlocked on `open`, a `specific` ask at or above the rapport threshold that did **not** unlock, or a `direct` ask on a red flag that did not unlock.
-- **Unlocked but not said**: facts the code unlocked that the patient LLM didn't say in that reply or the next. Target ~0.
+- **Unlocked but not said**: facts the tool approved without confirmed delivery in that reply or the next. Target ~0.
 - **Calibration**: observed unlock rate per (difficulty, ask level) vs `P_base` × modifiers. Shows the probability model actually behaves as designed; also the tuning loop for the table in 1.3.
 - **Repetition rate**: patient re-telling a revealed fact unprompted.
 - **Consistency**: contradictions to the case truth outside scripted deflections. Target ~0.

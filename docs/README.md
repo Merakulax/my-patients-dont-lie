@@ -14,12 +14,12 @@ Shared information base for the team. If you know something the others need, it 
 
 1. [plan.md](plan.md): what we build and in which order.
 2. [CONTRIBUTING.md](../CONTRIBUTING.md): how to take a task so nobody works on the same thing twice.
-3. [architecture.md](design/architecture.md): stack, folders, the contract between the tracks.
+3. Read the [architecture](design/architecture.md) for the interview flow and patient tool contract.
 
 ## Current documents
 
 - [Plan and order of work](plan.md)
-- [Architecture](design/architecture.md): stack, folder ownership, turn contract, latency plan, view on text to video.
+- [Realtime session, patient tool and disclosure evidence](design/architecture.md)
 - [Patient data, scoring and debrief](design/patient-data-and-scoring.md): fact ledger, difficulty levels, reveal model, case schema, scoring, debrief, validation.
 - [Disclosure difficulty evidence](design/disclosure-difficulty-evidence.md): the studies behind the difficulty levels and reveal probabilities.
 - [Decision log](decisions/README.md)

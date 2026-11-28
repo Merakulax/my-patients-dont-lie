@@ -1,0 +1,333 @@
+'use client'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
+import type { Mode, Snapshot } from '../shared/session'
+import { createVoice, type Voice } from './voice'
+import type { Caption } from './captions'
+
+const api = '/api/sessions'
+type Phase = 'idle' | 'connecting' | 'active' | 'ending' | 'ended'
+type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
+const storageKey = 'rounds.interview'
+async function request<T>(url: string, data?: object): Promise<T> {
+  const res = await fetch(
+    url,
+    data === undefined
+      ? { cache: 'no-store' }
+      : {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+          cache: 'no-store',
+        },
+  )
+  const value = await res.json()
+  if (!res.ok)
+    throw new Error(value.error || 'Could not reach the interview server.')
+  return value
+}
+const message = (e: unknown) =>
+  e instanceof Error ? e.message : 'The interview connection failed.'
+export function useInterview() {
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [session, setSession] = useState<Snapshot | null>(null)
+  const [activity, setActivity] = useState<Activity>('listening')
+  const [error, setError] = useState<string | null>(null)
+  const [muted, setMuted] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [captions, setCaptions] = useState(() => new Map<string, Caption>())
+  const id = useRef<string | null>(null)
+  const voice = useRef<Voice | null>(null)
+  const generation = useRef(0)
+  const locked = useRef(false)
+  const sending = useRef(false)
+  const refreshVersion = useRef(0)
+  const latestRendered = useRef(0)
+  const endPending = useRef(false)
+  const displayed = useRef(new Set<string>())
+  const acked = useRef(new Set<string>())
+  const ackTasks = useRef(new Map<string, Promise<void>>())
+  const endpoint = (key: string, action: string) =>
+    api + '/' + key + (action ? '/' + action : '')
+  const refresh = useCallback(async () => {
+    const key = id.current
+    const version = generation.current
+    const seq = ++refreshVersion.current
+    if (!key || endPending.current) return
+    try {
+      const data = await request<Snapshot>(endpoint(key, ''))
+      if (
+        key !== id.current ||
+        version !== generation.current ||
+        seq < latestRendered.current ||
+        endPending.current
+      )
+        return
+      latestRendered.current = seq
+      setSession(data)
+      if (data.endedAt) {
+        setPhase('ended')
+        voice.current?.close()
+      }
+      if (data.voiceError) setError(data.voiceError)
+    } catch (e) {
+      if (
+        id.current === key &&
+        version === generation.current &&
+        !endPending.current
+      )
+        setError(message(e))
+    }
+  }, [])
+  useEffect(() => {
+    let mounted = true
+    const key = sessionStorage.getItem(storageKey)
+    if (key && !id.current) {
+      void request<Snapshot>(endpoint(key, ''))
+        .then((data) => {
+          if (!mounted || id.current || locked.current) return
+          id.current = key
+          setSession(data)
+          setPhase(data.endedAt ? 'ended' : 'active')
+          if (!data.endedAt && data.mode === 'voice')
+            setError(
+              'The voice call closed when the page reloaded. End this session to review your interview.',
+            )
+        })
+        .catch(() => sessionStorage.removeItem(storageKey))
+    }
+    const leave = () => {
+      const call = voice.current
+      if (id.current && call) {
+        const details = JSON.stringify({
+          playback: call.lastPlayback(),
+          inputItemId: call.pendingInputItem(),
+        })
+        navigator.sendBeacon(
+          endpoint(id.current, 'end'),
+          new Blob([details], { type: 'application/json' }),
+        )
+        call.close()
+      }
+    }
+    window.addEventListener('pagehide', leave)
+    return () => {
+      mounted = false
+      window.removeEventListener('pagehide', leave)
+      voice.current?.close()
+    }
+  }, [])
+  useEffect(() => {
+    if (phase !== 'active' || session?.mode !== 'voice') return
+    const timer = setInterval(refresh, 850)
+    return () => clearInterval(timer)
+  }, [phase, session?.mode, refresh])
+  // Confirm the text in the same commit that adds the answer to the transcript.
+  useLayoutEffect(() => {
+    if (phase !== 'active' || session?.mode !== 'text') return
+    const key = session.id
+    for (const t of session.turns) {
+      if (t.text && (t.status === 'pending' || t.status === 'delivered'))
+        displayed.current.add(t.id)
+      if (
+        t.status !== 'pending' ||
+        !t.text ||
+        acked.current.has(t.id) ||
+        ackTasks.current.has(t.id)
+      )
+        continue
+      const task = request(endpoint(key, 'display'), { id: t.id })
+        .then(() => {
+          acked.current.add(t.id)
+        })
+        .catch((e) => {
+          setError(message(e))
+        })
+        .finally(() => {
+          ackTasks.current.delete(t.id)
+        })
+      ackTasks.current.set(t.id, task)
+    }
+  }, [phase, session])
+  async function start(mode: Mode) {
+    if (locked.current || id.current) return
+    locked.current = true
+    const version = ++generation.current
+    setCaptions(new Map())
+    setPhase('connecting')
+    setActivity('listening')
+    setError(null)
+    setMuted(false)
+    let key: string | undefined
+    try {
+      const first = await request<Snapshot>(api, { mode })
+      key = first.id
+      if (generation.current !== version) {
+        await request(endpoint(key, 'end'), {})
+        return
+      }
+      id.current = key
+      setSession(first)
+      if (mode === 'voice') {
+        const target = key
+        if (
+          typeof RTCPeerConnection === 'undefined' ||
+          typeof AudioContext === 'undefined'
+        )
+          throw new Error(
+            'This browser cannot start a voice call. Open a current browser or choose text practice.',
+          )
+        const connection = createVoice({
+          activity: setActivity,
+          caption: (update) => {
+            if (
+              (generation.current === version || endPending.current) &&
+              id.current === target
+            )
+              setCaptions((previous) =>
+                new Map(previous).set(update.id, update),
+              )
+          },
+          error: setError,
+          refresh,
+          post: (action, data) => request(endpoint(target, action), data),
+        })
+        voice.current = connection
+        await connection.start()
+      }
+      if (generation.current !== version) return
+      sessionStorage.setItem(storageKey, key)
+      setPhase('active')
+      void refresh()
+    } catch (e) {
+      if (generation.current !== version) return
+      voice.current?.close()
+      voice.current = null
+      if (key) await request(endpoint(key, 'end'), {}).catch(() => {})
+      id.current = null
+      setSession(null)
+      setCaptions(new Map())
+      setPhase('idle')
+      setError(
+        e instanceof DOMException && e.name === 'NotAllowedError'
+          ? 'Microphone access was denied. Allow the microphone in your browser or choose text practice.'
+          : e instanceof DOMException && e.name === 'NotFoundError'
+            ? 'No microphone was found. Connect one or choose text practice.'
+            : message(e),
+      )
+    } finally {
+      if (generation.current === version) locked.current = false
+    }
+  }
+  async function send(text: string) {
+    const key = id.current
+    if (!key || !text.trim() || phase !== 'active' || sending.current) return
+    setError(null)
+    const version = generation.current
+    sending.current = true
+    setBusy(true)
+    try {
+      if (session?.mode === 'voice') {
+        if (!voice.current)
+          throw new Error(
+            'Voice disconnected. End this interview and start another.',
+          )
+        voice.current.submit(text.trim())
+      } else {
+        await Promise.allSettled([...ackTasks.current.values()])
+        const next = await request<Snapshot>(endpoint(key, 'turn'), {
+          displayed: Array.from(displayed.current),
+          id: crypto.randomUUID(),
+          text: text.trim(),
+        })
+        if (
+          id.current === key &&
+          version === generation.current &&
+          !endPending.current
+        ) {
+          latestRendered.current = ++refreshVersion.current
+          setSession(next)
+        }
+      }
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      sending.current = false
+      setBusy(false)
+    }
+  }
+  async function end() {
+    const key = id.current
+    if (!key || endPending.current) return
+    ++generation.current
+    endPending.current = true
+    setPhase('ending')
+    setError(null)
+    const call = voice.current
+    const playback = call?.lastPlayback()
+    const inputItemId = call?.pendingInputItem()
+    // Stop microphone and speaker immediately. The open data channel can still deliver final captions.
+    call?.finishInput()
+    try {
+      await Promise.allSettled([...ackTasks.current.values()])
+      const next = await request<Snapshot>(endpoint(key, 'end'), {
+        playback,
+        inputItemId: inputItemId ?? call?.pendingInputItem(),
+        displayed: Array.from(displayed.current),
+      })
+      latestRendered.current = ++refreshVersion.current
+      setSession(next)
+      setPhase('ended')
+      sessionStorage.setItem(storageKey, key)
+    } catch (e) {
+      setError(message(e))
+      setPhase('active')
+    } finally {
+      call?.close()
+      if (voice.current === call) voice.current = null
+      locked.current = false
+      endPending.current = false
+    }
+  }
+  function reset() {
+    if (phase !== 'ended' && phase !== 'idle') return
+    ++generation.current
+    ++refreshVersion.current
+    id.current = null
+    voice.current?.close()
+    voice.current = null
+    displayed.current.clear()
+    acked.current.clear()
+    ackTasks.current.clear()
+    sessionStorage.removeItem(storageKey)
+    setPhase('idle')
+    setCaptions(new Map())
+    setSession(null)
+    setError(null)
+    setBusy(false)
+  }
+  function toggleMute() {
+    const next = !muted
+    voice.current?.mute(next)
+    setMuted(next)
+  }
+  return {
+    phase,
+    session,
+    captions,
+    activity,
+    error,
+    muted,
+    busy,
+    start,
+    send,
+    end,
+    reset,
+    toggleMute,
+  }
+}
