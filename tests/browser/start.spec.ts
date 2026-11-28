@@ -1,4 +1,4 @@
-import { test, expect } from './test'
+import { test, expect, openSoundCheck } from './test'
 import { hydrated } from './hydrated'
 
 // The fake device and the auto-accepted prompt only apply to this file. The
@@ -32,9 +32,7 @@ test('a new student is offered a lesson and the page names no patient', async ({
   await expect(
     page.getByText('A first visit to see where you stand.'),
   ).toBeVisible()
-  await expect(
-    page.getByRole('radio', { name: /Recommended/ }),
-  ).toBeChecked()
+  await expect(page.getByRole('radio', { name: /Recommended/ })).toBeChecked()
   const text = await page.locator('body').innerText()
   expect(text).not.toMatch(
     /Rudi|Kappel|Berger|angina|chest|Matter of fact|Starts with a story|red_flags|rapport/i,
@@ -114,6 +112,7 @@ test('the sound check hears the microphone and stops again', async ({
 }) => {
   await page.goto('/')
   const meter = page.getByRole('meter', { name: 'Microphone level' })
+  await openSoundCheck(page)
   await expect(page.getByText('Not checked yet')).toBeVisible()
   await page.getByRole('button', { name: 'Test microphone' }).click()
   await expect(page.getByText('Hearing you', { exact: true })).toBeVisible()
@@ -124,4 +123,70 @@ test('the sound check hears the microphone and stops again', async ({
   await expect(page.getByText('Not checked yet')).toBeVisible()
   await expect(meter).toHaveAttribute('aria-valuenow', '0')
   await page.getByRole('button', { name: 'Play test sound' }).click()
+})
+
+test('the sound check is one collapsed row that names the voice control', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await hydrated(page)
+  const toggle = page.getByRole('button', { name: /^Sound check/ })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle).toContainText('Hold Space to speak')
+  await expect(
+    page.getByRole('button', { name: 'Test microphone' }),
+  ).toBeHidden()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await page
+    .getByRole('combobox', { name: 'Voice control' })
+    .selectOption('hands-free')
+  await expect(toggle).toContainText('Hands-free')
+  // Closing the row stops a running microphone test.
+  await page.getByRole('button', { name: 'Test microphone' }).click()
+  await expect(page.getByText('Hearing you', { exact: true })).toBeVisible()
+  await toggle.click()
+  await toggle.click()
+  await expect(page.getByText('Not checked yet')).toBeVisible()
+})
+
+test('on a phone Start stays on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await hydrated(page)
+  await expect(
+    page.getByRole('button', { name: 'Start interview' }),
+  ).toBeInViewport()
+})
+
+test('a blocked microphone opens the sound check instead of starting', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const query = navigator.permissions.query.bind(navigator.permissions)
+    navigator.permissions.query = (async (d: PermissionDescriptor) =>
+      d.name === ('microphone' as PermissionName)
+        ? { state: 'denied' }
+        : query(d)) as typeof navigator.permissions.query
+  })
+  let created = 0
+  await page.route('**/api/sessions', (route) => {
+    created++
+    return route.continue()
+  })
+  await page.goto('/')
+  await hydrated(page)
+  await page.getByRole('button', { name: 'Start interview' }).click()
+  await expect(
+    page
+      .getByRole('alert')
+      .filter({ hasText: 'Your browser is blocking the microphone' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: /^Sound check/ }),
+  ).toHaveAttribute('aria-expanded', 'true')
+  await expect(
+    page.getByRole('button', { name: 'Start interview' }),
+  ).toBeEnabled()
+  expect(created).toBe(0)
 })

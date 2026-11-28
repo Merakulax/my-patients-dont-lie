@@ -7,6 +7,13 @@ export { expect, type Page } from '@playwright/test'
 export const leaveReveal = (page: Page) =>
   page.getByRole('dialog').getByRole('button', { name: 'Skip', exact: true })
 
+// The sound check is collapsed to one row below Start; this opens it.
+export async function openSoundCheck(page: Page) {
+  const toggle = page.getByRole('button', { name: /^Sound check/ })
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true')
+    await toggle.click()
+}
+
 export const test = base.extend<{ passReveal: boolean }>({
   passReveal: [true, { option: true }],
   page: async ({ page, passReveal }, use) => {

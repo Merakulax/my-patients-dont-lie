@@ -1,4 +1,4 @@
-import { expect, test } from './test'
+import { expect, test, openSoundCheck } from './test'
 import { hydrated } from './hydrated'
 import { readFileSync } from 'node:fs'
 import { mockVoicePeer } from './mock-voice-peer'
@@ -16,6 +16,7 @@ test('an inconclusive microphone check starts muted and only transmits while hel
   await page.route('**/ready', (route) => route.fulfill({ json: {} }))
   await page.goto('/?lesson=gp-001-full')
   await hydrated(page)
+  await openSoundCheck(page)
   await page
     .getByRole('combobox', { name: 'Voice control' })
     .selectOption('crowded')
@@ -105,6 +106,7 @@ test('a stalled crowded room filter falls back to a closed microphone', async ({
   await page.route('**/ready', (route) => route.fulfill({ json: {} }))
   await page.goto('/?mic=crowded&lesson=gp-001-full')
   await hydrated(page)
+  await openSoundCheck(page)
   await page
     .getByRole('combobox', { name: 'Voice control' })
     .selectOption('crowded')
@@ -176,10 +178,12 @@ for (const mode of ['hold', 'crowded'] as const) {
       )
     await page.goto('/?lesson=gp-001-full')
     await hydrated(page)
-    if (mode === 'crowded')
+    if (mode === 'crowded') {
+      await openSoundCheck(page)
       await page
         .getByRole('combobox', { name: 'Voice control' })
         .selectOption('crowded')
+    }
     await page.getByRole('button', { name: 'Start interview' }).click()
     try {
       if (mode === 'crowded') {

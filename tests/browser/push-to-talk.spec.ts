@@ -71,6 +71,6 @@ test('new voice interviews transmit only while Space or the talk button is held'
     .toBe('ended')
   await page.getByRole('button', { name: 'Start next case' }).first().click()
   await expect(
-    page.getByRole('combobox', { name: 'Voice control' }),
-  ).toHaveValue('hold')
+    page.getByRole('button', { name: /^Sound check/ }),
+  ).toContainText('Hold Space to speak')
 })
