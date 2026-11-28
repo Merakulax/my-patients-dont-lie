@@ -144,6 +144,8 @@ export function useInterview() {
       const task = request(endpoint(key, 'display'), { id: t.id })
         .then(() => {
           acked.current.add(t.id)
+          // The patient's name plate follows the confirmed turn.
+          void refresh()
         })
         .catch((e) => {
           setError(message(e))
@@ -153,7 +155,7 @@ export function useInterview() {
         })
       ackTasks.current.set(t.id, task)
     }
-  }, [phase, session])
+  }, [phase, session, refresh])
   async function start(mode: Mode) {
     if (locked.current || id.current) return
     locked.current = true

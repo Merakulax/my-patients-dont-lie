@@ -7,8 +7,8 @@ export function PatientStage({
   age,
   emotion,
 }: {
-  name: string
-  age: number
+  name: string | null
+  age: number | null
   emotion: Emotion
 }) {
   return (
@@ -16,7 +16,7 @@ export function PatientStage({
       <img
         className="portrait"
         src={'/patient/' + emotion + '.webp'}
-        alt={'Simulated patient ' + name}
+        alt={'Simulated patient'}
       />
       <span className="stage-label">
         <span />
@@ -24,9 +24,14 @@ export function PatientStage({
       </span>
       <div className="identity">
         <div className="stage-overline">AI SIMULATED PATIENT</div>
-        <h2>{name}</h2>
+        <h2>{name ?? 'Patient'}</h2>
         <p>
-          {age} years old <span>·</span> Unscheduled appointment
+          {age !== null && (
+            <>
+              {age} years old <span>·</span>{' '}
+            </>
+          )}
+          Unscheduled appointment
         </p>
       </div>
     </div>

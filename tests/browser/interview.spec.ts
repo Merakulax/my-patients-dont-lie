@@ -441,3 +441,25 @@ test('Thomas responds to a work reflection and a goodbye, and leaves a filler al
   expect(frozen.turns.at(-2).decision.lines).toEqual([])
   expect(frozen.turns.at(-2).status).toBe('listening')
 })
+
+test('the name plate stays neutral until the patient has introduced himself', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Use text' }).click()
+  const log = page.getByRole('log')
+  await expect(log).toContainText('My wife made me come')
+  const body = page.locator('body')
+  await expect(page.getByRole('heading', { name: 'Patient' })).toBeVisible()
+  for (const word of ['Thomas', 'Berger', '56'])
+    await expect(body).not.toContainText(word)
+  await page
+    .getByLabel('Your question')
+    .fill('Can you confirm your name and date of birth?')
+  await page.getByLabel('Send question').click()
+  await expect(
+    page.getByRole('heading', { name: 'Thomas Berger' }),
+  ).toBeVisible()
+  await expect(page.locator('.identity')).toContainText('56 years old')
+  await page.getByRole('button', { name: 'End interview' }).click()
+})

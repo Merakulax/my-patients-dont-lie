@@ -44,7 +44,7 @@ export type VisibleTurn = {
 }
 export type Snapshot = {
   id: string
-  patient: { name: string; age: number }
+  patient: { name: string | null; age: number | null }
   mode: Mode
   startedAt: number
   endedAt: number | null
