@@ -59,10 +59,10 @@ const fullReport = report({
   ],
 })
 
-test('base model starts at 50 everywhere', () => {
+test('base model starts at 30 everywhere', () => {
   const model = baseModel()
   assert.equal(SKILLS.length, 6)
-  for (const { id } of SKILLS) assert.equal(model.levels[id], 50)
+  for (const { id } of SKILLS) assert.equal(model.levels[id], 30)
   assert.equal(model.sessions, 0)
   assert.deepEqual(model.history, [])
 })
@@ -119,22 +119,22 @@ test('applySession moves levels, records reasons and does not mutate', () => {
   assert.deepEqual(model, baseModel())
   assert.equal(next.sessions, 1)
   assert.equal(next.lastLessonId, 'berger-full')
-  assert.equal(next.levels.complaint, 50)
-  assert.equal(next.levels.red_flags, 35) // 50 + 0.3 * (0 - 50)
-  assert.equal(next.levels.background, 65)
+  assert.equal(next.levels.complaint, 36)
+  assert.equal(next.levels.red_flags, 21) // 30 + 0.3 * (0 - 30)
+  assert.equal(next.levels.background, 51)
   assert.equal(next.history.length, 1)
   const change = next.history[0].changes.find((c) => c.skill === 'red_flags')!
   assert.deepEqual(change.reasons, [
     { sign: '-', text: 'Missed: Pain at rest.' },
   ])
   const ice = next.history[0].changes.find((c) => c.skill === 'perspective')!
-  assert.match(ice.reasons[0].text, /^Deflection accepted: Worried/)
+  assert.match(ice.reasons[0].text, /^Not fully explored: Worried/)
   const structure = next.history[0].changes.find(
     (c) => c.skill === 'structure',
   )!
   assert.deepEqual(
     structure.reasons.map((r) => r.text),
-    ['No closing summary (1/5).', 'Efficient questioning (5/5).'],
+    ['No closing summary (1/5).', 'Efficient questioning (100%).'],
   )
   for (const c of next.history[0].changes) assert.ok(c.reasons.length <= 2)
 })
@@ -149,13 +149,28 @@ test('worked example: before 48, evidence 73 gives 56', () => {
 test('a quick case with no facts for a skill leaves it unchanged', () => {
   const quick = evaluate([], 0, 0, quickScope(loadCase()))
   const r = { ...quick, metrics: { ...quick.metrics, questions: 5 } } as Grade
-  for (const [skill, value] of Object.entries(skillEvidence(r))) {
-    const hasFacts = r.facts.length > 0
-    if (
-      !hasFacts &&
-      ['complaint', 'red_flags', 'background', 'perspective'].includes(skill)
-    )
-      assert.equal(value, null)
+  const categories = {
+    complaint: ['chief_complaint', 'hpi', 'associated', 'negative'],
+    red_flags: ['red_flag'],
+    background: [
+      'pmh',
+      'meds',
+      'allergies',
+      'family',
+      'social',
+      'identification',
+    ],
+    perspective: ['ice'],
+  }
+  const evidence = skillEvidence(r)
+  for (const skill of [
+    'complaint',
+    'red_flags',
+    'background',
+    'perspective',
+  ] as const) {
+    const inScope = r.facts.some((f) => categories[skill].includes(f.category))
+    assert.equal(evidence[skill] === null, !inScope)
   }
   const partial = report({
     facts: [fact('hpi', 2, 1), fact('pmh', 1, 0)],
@@ -192,4 +207,45 @@ test('history keeps the newest 10 sessions', () => {
   assert.equal(model.history.length, 10)
   assert.equal(model.history[0].sessionId, 's11')
   assert.equal(model.sessions, 12)
+})
+
+test('reason signs match the shown score and wording', () => {
+  const r = report({
+    facts: [
+      fact('red_flag', 3, 0.5, 'Pain at rest.', 'volunteered_not_followed'),
+      fact('red_flag', 1, 1, 'Sweating.'),
+    ],
+    efficiency: 90,
+    dimensions: [
+      { name: 'Open to focused questions', score: 3, evidence: [] },
+      { name: 'Closing summary', score: 5, evidence: [] },
+    ],
+  })
+  const changes = applySession(baseModel(), r, 's', 'l').history[0].changes
+  const text = (id: string) => changes.find((c) => c.skill === id)!.reasons
+  assert.deepEqual(text('red_flags'), [
+    { sign: '-', text: 'Not fully explored: Pain at rest.' },
+    { sign: '+', text: 'Found: Sweating.' },
+  ])
+  // Efficiency 90% is shown as a percentage and gets no minus reason.
+  assert.deepEqual(
+    text('structure').map((x) => x.text),
+    [
+      'No move from open to focused questions (3/5).',
+      'Closed with a summary (5/5).',
+    ],
+  )
+  const only = report({
+    dimensions: [{ name: 'Opening', score: 5, evidence: [] }],
+  })
+  const o = applySession(baseModel(), only, 's2', 'l').history[0].changes
+  assert.deepEqual(o.find((c) => c.skill === 'rapport')!.reasons, [
+    { sign: '+', text: 'Introduced yourself (5/5).' },
+  ])
+  const low = report({ efficiency: 5 })
+  const l = applySession(baseModel(), low, 's3', 'l').history[0].changes
+  assert.deepEqual(
+    l.find((c) => c.skill === 'structure')!.reasons.map((x) => x.text),
+    ['Many questions uncovered nothing new (5%).'],
+  )
 })

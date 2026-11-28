@@ -96,12 +96,12 @@ export function baseModel(): StudentModel {
   return {
     version: 1,
     levels: {
-      complaint: 50,
-      red_flags: 50,
-      background: 50,
-      perspective: 50,
-      rapport: 50,
-      structure: 50,
+      complaint: 30,
+      red_flags: 30,
+      background: 30,
+      perspective: 30,
+      rapport: 30,
+      structure: 30,
     },
     sessions: 0,
     lastLessonId: null,
@@ -183,10 +183,13 @@ const DIMENSION_REASONS: Record<
     plus: (s) => `Closed with a summary (${s}).`,
   },
   Efficiency: {
-    minus: (s) => `Too many redundant questions (${s}).`,
+    minus: (s) => `Many questions uncovered nothing new (${s}).`,
     plus: (s) => `Efficient questioning (${s}).`,
   },
 }
+
+// Case files may or may not end a finding with a full stop.
+const sentence = (text: string) => `${text.trim().replace(/\.+$/, '')}.`
 
 function reasonsFor(report: Grade, skill: SkillId): SkillChange['reasons'] {
   const reasons: SkillChange['reasons'] = []
@@ -201,12 +204,10 @@ function reasonsFor(report: Grade, skill: SkillId): SkillChange['reasons'] {
     if (missed)
       reasons.push({
         sign: '-',
-        text:
-          missed.status === 'deflection_accepted'
-            ? `${missed.label}: ${missed.truth}.`
-            : `Missed: ${missed.truth}.`,
+        text: `${missed.status === 'missed' ? 'Missed' : 'Not fully explored'}: ${sentence(missed.truth)}`,
       })
-    if (found) reasons.push({ sign: '+', text: `Found: ${found.truth}.` })
+    if (found)
+      reasons.push({ sign: '+', text: `Found: ${sentence(found.truth)}` })
     return reasons
   }
   const dims = skillDimensions(report, skill)
@@ -214,13 +215,17 @@ function reasonsFor(report: Grade, skill: SkillId): SkillChange['reasons'] {
   const sorted = [...dims].sort((a, b) => a.score - b.score)
   const low = sorted[0]
   const high = sorted[sorted.length - 1]
-  const fmt = (d: Dimension) => `${Math.round(d.score)}/5`
-  if (low.score < 5)
+  const fmt = (d: Dimension) =>
+    d.name === 'Efficiency'
+      ? `${Math.round(report.efficiency)}%`
+      : `${Math.round(d.score)}/5`
+  // Disjoint thresholds keep the sign and the shown score consistent.
+  if (low.score <= 3)
     reasons.push({
       sign: '-',
       text: DIMENSION_REASONS[low.name].minus(fmt(low)),
     })
-  if (high !== low && high.score > 1)
+  if (high.score >= 4)
     reasons.push({
       sign: '+',
       text: DIMENSION_REASONS[high.name].plus(fmt(high)),
