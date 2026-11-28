@@ -103,10 +103,15 @@ const groupsByCategory: Record<string, string> = {
 }
 const pct = (fraction: number) =>
   Math.round(Math.max(0, Math.min(1, fraction)) * 100)
-export type Scope = { factIds: string[]; timeBudgetS: number }
+// A scope grades part of the case. `length` is the name the report shows for it.
+export type Scope = {
+  length: 'quick'
+  factIds: string[]
+  timeBudgetS: number
+}
 export function quickScope(): Scope {
   const { fact_ids, time_budget_s } = patientCase.quick
-  return { factIds: [...fact_ids], timeBudgetS: time_budget_s }
+  return { length: 'quick', factIds: [...fact_ids], timeBudgetS: time_budget_s }
 }
 export function evaluate(
   turns: GradingTurn[],
@@ -117,6 +122,9 @@ export function evaluate(
   const scoped = scope ? new Set(scope.factIds) : null
   const inScope = (id: string) => !scoped || scoped.has(id)
   const timeBudgetS = scope?.timeBudgetS ?? patientCase.time_budget_s
+  // The time factor divides by the budget.
+  if (!(timeBudgetS > 0))
+    throw new RangeError('The time budget must be above 0 seconds.')
   const fullCreditUntilS = timeBudgetS / 2
   const evidence = turns
     .filter((t) => t.createdAt <= endedAt)
@@ -405,9 +413,8 @@ export function evaluate(
     const asked = askedTargets(t)
     return asked.length > 0 && asked.every((m) => !inScope(m.id))
   }
-  const questions = evidence.filter(
-    (t) => t.decision.isQuestion && !offScope(t),
-  )
+  const everyQuestion = evidence.filter((t) => t.decision.isQuestion)
+  const questions = everyQuestion.filter((t) => !offScope(t))
   let useful = 0,
     redundant = 0,
     connected = 0,
@@ -536,7 +543,9 @@ export function evaluate(
   )
   const hpi = facts.filter((f) => f.category === 'hpi')
   const metrics = {
-    questions: questions.length,
+    // Every question the student asked. Efficiency only counts the scored ones.
+    questions: everyQuestion.length,
+    scoredQuestions: questions.length,
     useful,
     redundant,
     durationSeconds: Math.max(0, (endedAt - startedAt) / 1000),
@@ -572,7 +581,7 @@ export function evaluate(
     facts,
     alsoFound,
     scope: {
-      length: scope ? ('quick' as const) : ('full' as const),
+      length: scope?.length ?? ('full' as const),
       findings: facts.length,
       timeBudgetS,
     },

@@ -108,7 +108,11 @@ const run = (history: HistoryTurn[], scope = quickScope(), end = 400_000) =>
   evaluate(history, 0, end, scope)
 
 test('the quick scope comes from the case file', () => {
-  assert.deepEqual(quickScope(), { factIds: quickIds, timeBudgetS: 180 })
+  assert.deepEqual(quickScope(), {
+    length: 'quick',
+    factIds: quickIds,
+    timeBudgetS: 180,
+  })
   assert.equal(quickIds.length, 10)
   assert.equal(
     quickIds.every((id) => patientCase.facts.some((f) => f.id === id)),
@@ -161,7 +165,10 @@ test('a finding outside the scope changes no score and is listed apart', () => {
   const strip = ({ timeline, alsoFound, metrics, ...rest }: typeof before) =>
     rest
   assert.deepEqual(strip(after), strip(before))
-  assert.equal(after.metrics.questions, before.metrics.questions)
+  // The header counts every question asked. Efficiency counts the scored ones.
+  assert.equal(after.metrics.questions, before.metrics.questions + 1)
+  assert.equal(after.metrics.scoredQuestions, before.metrics.scoredQuestions)
+  assert.equal(before.metrics.scoredQuestions, before.metrics.questions)
   assert.deepEqual(
     after.alsoFound.map((f) => f.id),
     [outside.id],
@@ -269,4 +276,12 @@ test('POST /api/sessions accepts quick and full and rejects anything else', asyn
   const bad = await post({ mode: 'text', length: 'long' })
   assert.equal(bad.status, 400)
   assert.equal((await post({ mode: 'text', length: null })).status, 400)
+})
+
+test('a scope without a positive time budget is refused', () => {
+  for (const timeBudgetS of [0, -1, Number.NaN])
+    assert.throws(
+      () => run([], { ...quickScope(), timeBudgetS }),
+      /time budget must be above 0/,
+    )
 })
