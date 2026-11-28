@@ -24,6 +24,7 @@ export function Room({ length }: { length: CaseLength }) {
     manualMic,
     holdMic,
     switchToHoldToSpeak,
+    switchToHandsFree,
     activity,
     error,
     muted,
@@ -132,6 +133,7 @@ export function Room({ length }: { length: CaseLength }) {
                   manualMic={manualMic}
                   onHold={holdMic}
                   onSwitchToHold={switchToHoldToSpeak}
+                  onSwitchToHandsFree={() => void switchToHandsFree()}
                 />
               </section>
               <aside className="side">

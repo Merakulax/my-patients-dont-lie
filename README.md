@@ -34,7 +34,9 @@ If the filter is unavailable, the app uses the browser’s microphone processing
 For hands-free use on a laptop in a busy room, choose **Hands-free with room check**.
 Let nearby conversation continue during the room check, then say the displayed phrase at your normal distance and volume.
 The check runs locally before connecting and falls back to hold-to-speak when your voice and the surrounding voices have similar levels.
-Both hands-free modes offer **Switch to hold to speak** during the call.
+Both hands-free modes offer **Switch to hold to speak** during the call, and **Switch to hands-free** opens the microphone again.
+While Thomas is answering, a phrase, a one-word question such as “Why?” or an explicit “wait”, “stop”, “no”, “sorry” or “actually” interrupts him.
+A lone acknowledgement such as “yeah” or a misheard fragment stays in the transcript without stopping or repeating his answer.
 While the microphone is open, another person speaking as loudly into it can still be picked up.
 You can also type a question during any call.
 After a pause, captions appear as the transcriber processes your speech and settle into a final transcript.

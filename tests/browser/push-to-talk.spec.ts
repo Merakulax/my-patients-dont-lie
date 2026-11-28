@@ -57,6 +57,14 @@ test('new voice interviews transmit only while Space or the talk button is held'
   await expect.poll(tracks).toEqual([true, true])
   await page.keyboard.up('Enter')
   await expect.poll(tracks).toEqual([false, false])
+  await page.getByRole('button', { name: 'Switch to hands-free' }).click()
+  await expect.poll(tracks).toEqual([true, true])
+  await expect(
+    page.getByRole('button', { name: 'Hold to speak', exact: true }),
+  ).toBeHidden()
+  await page.getByRole('button', { name: 'Switch to hold to speak' }).click()
+  await expect.poll(tracks).toEqual([false, false])
+  await expect(hold).toBeVisible()
   await page.getByRole('button', { name: 'End interview' }).click()
   await expect
     .poll(() => page.evaluate(() => window.roomMic.track.readyState))

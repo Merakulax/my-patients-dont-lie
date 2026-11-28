@@ -31,6 +31,7 @@ export function createVoice(cb: Callbacks) {
   const setup = new AbortController()
   let manualMic = false
   let holding = false
+  let released = false
   let activeSpeech: string | undefined
   let releaseTimer: ReturnType<typeof setTimeout> | undefined
   function commitHeldSpeech() {
@@ -39,6 +40,7 @@ export function createVoice(cb: Callbacks) {
     if (manualMic && activeSpeech && channel.readyState === 'open') {
       channel.send(JSON.stringify({ type: 'input_audio_buffer.commit' }))
       activeSpeech = undefined
+      released = false
     }
   }
   let outgoing: MediaStream | undefined
@@ -152,7 +154,7 @@ export function createVoice(cb: Callbacks) {
     ) {
       activeSpeech = itemId
       // A quick release can precede the server's first VAD notification.
-      if (manualMic && !holding && releaseTimer === undefined)
+      if (manualMic && !holding && released && releaseTimer === undefined)
         releaseTimer = setTimeout(commitHeldSpeech, 0)
     }
     if (
@@ -368,15 +370,38 @@ export function createVoice(cb: Callbacks) {
       enableMicrophone(false)
       cb.manualMic()
     },
+    switchToHandsFree: async () => {
+      if (!manualMic || closed || finishing) return false
+      clearTimeout(releaseTimer)
+      releaseTimer = undefined
+      manualMic = false
+      holding = false
+      released = false
+      // Hold mode turns automatic gain off. An open microphone without the room gate needs it.
+      if (!roomMic)
+        await Promise.all(
+          (local?.getAudioTracks() ?? []).map((track) =>
+            Promise.resolve()
+              .then(() => track.applyConstraints(captureConstraints(true)))
+              .catch(() => {}),
+          ),
+        )
+      if (closed || finishing || manualMic) return false
+      enableMicrophone(true)
+      return true
+    },
     hold: (pressed: boolean) => {
-      if (!manualMic || closed || finishing || holding === pressed) return
+      if (!manualMic || closed || finishing) return false
+      if (holding === pressed) return true
       holding = pressed
+      released = !pressed
       clearTimeout(releaseTimer)
       releaseTimer = undefined
       enableMicrophone(pressed)
       // Muting a WebRTC track can stop packets before VAD observes a trailing pause.
       // Allow in-flight speech to arrive, then finish any item still open on release.
       if (!pressed) releaseTimer = setTimeout(commitHeldSpeech, 350)
+      return true
     },
   }
 }
