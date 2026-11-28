@@ -66,40 +66,40 @@ export function TranscriptPanel({
       >
         {rows.length ? (
           rows.map(
-            ({ id, turn: t, label, question, interpretation, provisional }) => (
-              <div key={id} className="turn">
-                {label && (
-                  <>
-                    <b>{label}</b>
-                    <p>{question}</p>
-                    {interpretation && (
-                      <details className="heard-reading">
-                        <summary>What the patient heard</summary>
-                        <p>{interpretation}</p>
-                      </details>
-                    )}
-                  </>
-                )}
-                {t?.text &&
-                  (t.status === 'delivered' ||
-                    (!voice && t.status === 'pending')) && (
-                    <>
-                      <b>{name ?? 'Patient'}</b>
-                      <p>{t.text}</p>
-                    </>
+            ({ id, turn, label, question, interpretation, provisional }) => {
+              const showReply =
+                turn?.status === 'delivered' || (!voice && turn?.status === 'pending')
+              const reply = provisional || (showReply ? turn.text : '')
+              const note = turn && playbackNote(turn.status)
+              return (
+                <div key={id} className="turn">
+                  {label && (
+                    <div className="transcript-message student-message">
+                      <b>{label}</b>
+                      <p>{question}</p>
+                      {interpretation && (
+                        <details className="heard-reading">
+                          <summary>What the patient heard</summary>
+                          <p>{interpretation}</p>
+                        </details>
+                      )}
+                    </div>
                   )}
-                {provisional && (
-                  <>
-                    <b>{name ?? 'Patient'}</b>{' '}
-                    <small className="speaking-tag">speaking</small>
-                    <p className="provisional">{provisional}</p>
-                  </>
-                )}
-                {t && playbackNote(t.status) && (
-                  <small>{playbackNote(t.status)}</small>
-                )}
-              </div>
-            ),
+                  {reply && (
+                    <div className="transcript-message patient-message">
+                      <b>{name ?? 'Patient'}</b>{' '}
+                      {provisional && (
+                        <small className="speaking-tag">speaking</small>
+                      )}
+                      <p className={provisional ? 'provisional' : undefined}>
+                        {reply}
+                      </p>
+                    </div>
+                  )}
+                  {note && <small>{note}</small>}
+                </div>
+              )
+            },
           )
         ) : (
           <div className="empty">

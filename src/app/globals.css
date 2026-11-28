@@ -409,28 +409,51 @@ footer span {
   color: var(--ink);
 }
 .turn {
-  padding: 8px 24px;
-  font-size: 16px;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 14px;
 }
 .turn:first-child {
   margin-block-start: auto;
 }
-.turn b {
-  font-size: 14px;
+.transcript-message {
+  max-inline-size: 90%;
+  padding: 7px 12px 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.patient-message {
+  align-self: flex-start;
+  background: var(--paper);
+  border-end-start-radius: 3px;
+}
+.student-message {
+  align-self: flex-end;
+  background: var(--accent-tint);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--accent-tint));
+  border-end-end-radius: 3px;
+}
+.transcript-message b {
+  font-size: 13px;
   font-weight: 600;
+  color: var(--muted);
+}
+.student-message b {
   color: var(--accent);
 }
-.turn p {
-  margin: 0 0 8px;
-  color: var(--ink-2);
-  overflow-wrap: anywhere;
+.transcript-message p {
+  margin-top: 2px;
 }
-.turn small {
+.turn > small {
   color: var(--muted);
   font-size: 14px;
 }
 .heard-reading {
-  margin: 0 0 8px;
+  margin-top: 6px;
   color: var(--muted);
   font-size: 14px;
 }
@@ -1471,6 +1494,7 @@ details[open] > summary .chevron {
   font-style: italic;
 }
 .turn .speaking-tag {
+  margin-inline-start: 6px;
   color: var(--muted);
   font-size: 12px;
   letter-spacing: 0.04em;

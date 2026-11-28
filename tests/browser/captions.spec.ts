@@ -114,10 +114,11 @@ test('the live transcript replaces provisional words and merges early captions w
     response_id: 'reply',
     delta: 'About',
   })
-  await expect(newest.locator('p')).toHaveText([
-    'Roughly how many a day?',
-    'About',
-  ])
+  const question = newest.locator('.student-message')
+  const reply = newest.locator('.patient-message')
+  await expect(question.locator('p')).toHaveText('Roughly how many a day?')
+  await expect(reply.getByText('speaking', { exact: true })).toBeVisible()
+  await expect(reply.locator('p')).toHaveText('About')
   await emit({ type: 'output_audio_buffer.stopped', response_id: 'reply' })
   turns = [
     {
@@ -132,10 +133,8 @@ test('the live transcript replaces provisional words and merges early captions w
       text: 'About twenty.',
     },
   ]
-  await expect(newest.locator('p')).toHaveText([
-    'Roughly how many a day?',
-    'About twenty.',
-  ])
+  await expect(reply.locator('p')).toHaveText('About twenty.')
+  await expect(reply.getByText('speaking', { exact: true })).toHaveCount(0)
   await expect(
     log.getByText('Roughly how many a day?', { exact: true }),
   ).toHaveCount(1)
