@@ -147,7 +147,8 @@ const globals = globalThis as typeof globalThis & {
   patientVoiceBoot?: Set<string>
 }
 // The browser sends /heard when playback stops, so it usually arrives just after the sideband copy.
-const heardWaitMs = 400
+// It keeps listening for sound for 800 ms after that (playback-check.ts), so wait a little longer here.
+const heardWaitMs = 1000
 const links = (globals.patientVoiceLinks ??= new Map())
 const booting = (globals.patientVoiceBoot ??= new Set())
 const authorization = () => ({
@@ -928,8 +929,11 @@ export async function endVoice(
   inputItemId?: unknown,
 ) {
   if (s.endedAt !== null) return s
+  const wasClosing = !!s.closingAt
+  // Closing comes first, so the confirmation below cannot start the next question.
+  s.closingAt ??= Date.now()
   if (
-    !s.closingAt &&
+    !wasClosing &&
     playback &&
     typeof playback === 'object' &&
     'responseId' in playback &&
@@ -941,7 +945,6 @@ export async function endVoice(
       'latencyMs' in playback ? playback.latencyMs : null,
     )
   }
-  s.closingAt ??= Date.now()
   save(s)
   const link = links.get(s.id)
   if (

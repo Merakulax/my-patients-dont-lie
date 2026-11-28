@@ -10,7 +10,7 @@ import {
   readSession,
   save,
 } from '../src/server/records'
-import { handleVoiceEvent, heardVoice } from '../src/server/realtime'
+import { endVoice, handleVoiceEvent, heardVoice } from '../src/server/realtime'
 
 type Link = Parameters<typeof handleVoiceEvent>[1]
 type Sent = {
@@ -104,13 +104,13 @@ test('the next gate waits for /heard so its history contains the reply just play
   ])
   assert.equal(readSession(c.s.id).turns[0].status, 'delivered')
   // The timer was cancelled: nothing resumes a second time.
-  t.mock.timers.tick(1000)
+  t.mock.timers.tick(2000)
   assert.equal(c.gates().length, 1)
 })
 
 test('without /heard listening resumes after the timeout and the turn stays unconfirmed', (t) => {
   const c = drainedReply(t)
-  t.mock.timers.tick(399)
+  t.mock.timers.tick(999)
   assert.equal(c.link.current?.item, 'previous')
   t.mock.timers.tick(1)
   assert.equal(c.link.current?.item, 'mic')
@@ -136,4 +136,26 @@ test('a question recognised during the wait does not cost the played reply its c
   heardVoice(readSession(c.s.id), 'patient', 900)
   assert.equal(readSession(c.s.id).turns[0].status, 'delivered')
   assert.equal(c.link.current?.item, 'mic')
+})
+
+test('ending the interview during the wait confirms the reply without starting the queued question', async (t) => {
+  const c = drainedReply(t)
+  t.mock.timers.tick(100)
+  const ended = endVoice(readSession(c.s.id), {
+    responseId: 'patient',
+    latencyMs: 900,
+  })
+  // The confirmation arrived with End, and the question the student had begun stays unanswered.
+  assert.equal(readSession(c.s.id).turns[0].status, 'delivered')
+  assert.equal(c.link.current, undefined)
+  c.recognize()
+  assert.equal(c.gates().length, 0)
+  const registry = globalThis as unknown as {
+    patientVoiceLinks: Map<string, Link>
+  }
+  registry.patientVoiceLinks.delete(c.s.id)
+  t.mock.timers.tick(2000)
+  const s = await ended
+  assert.notEqual(s.endedAt, null)
+  assert.equal(c.gates().length, 0)
 })

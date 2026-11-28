@@ -35,6 +35,8 @@ export function createVoice(cb: Callbacks) {
   let response: string | null = null
   let playback: { responseId: string; latencyMs: number | null } | undefined
   let check = startPlaybackCheck()
+  // True while the reply plays. `response` outlives it for the grace period of the playback check.
+  let speaking = false
   let endOfSpeech: number | null = null
   let replyToSpeechEnd: number | null = null
   let latency: number | null = null
@@ -50,6 +52,7 @@ export function createVoice(cb: Callbacks) {
     clearTimeout(ackTimer)
     ackTimer = undefined
     response = null
+    speaking = false
   }
   function sendHeard() {
     if (!response) return
@@ -71,8 +74,11 @@ export function createVoice(cb: Callbacks) {
     stopMeter()
     return true
   }
-  function meter() {
-    if (closed || !response) return
+  // Looks at the output once and reports whether metering can stop ticking.
+  function sample() {
+    if (closed || !response) return true
+    // Sound was heard and the reply still plays: only the stop event is missing.
+    if (check.heard && check.stoppedAt === null) return true
     analyser.getFloatTimeDomainData(samples)
     if (
       source &&
@@ -88,12 +94,13 @@ export function createVoice(cb: Callbacks) {
             : Math.max(0, Math.round(performance.now() - replyToSpeechEnd))
       const action = soundDetected(check)
       // Before the stop event there is nothing left to do but wait for it.
-      if (action === 'wait') return
-      act(action)
-      return
+      return action === 'wait' ? true : act(action)
     }
-    if (act(playbackTick(check, performance.now()))) return
-    ackTimer = setTimeout(meter, 20)
+    return act(playbackTick(check, performance.now()))
+  }
+  function meter() {
+    clearTimeout(ackTimer)
+    ackTimer = sample() ? undefined : setTimeout(meter, 20)
   }
   function close() {
     if (closed) return
@@ -141,6 +148,8 @@ export function createVoice(cb: Callbacks) {
     } catch {
       return
     }
+    // Timers slow down in a background tab, messages do not: every event of a playing reply is a chance to hear it.
+    if (response && !check.heard && sample()) clearTimeout(ackTimer)
     const itemId = event.item_id
     const latestInput =
       typeof itemId === 'string' && itemId === pendingInputItem
@@ -165,7 +174,7 @@ export function createVoice(cb: Callbacks) {
     if (finishing) return
     if (
       latestInput &&
-      !response &&
+      !speaking &&
       event.type === 'conversation.item.input_audio_transcription.completed' &&
       typeof event.transcript === 'string' &&
       !event.transcript.trim()
@@ -175,11 +184,11 @@ export function createVoice(cb: Callbacks) {
     }
     switch (event.type) {
       case 'input_audio_buffer.speech_started':
-        if (!response) cb.activity('student')
+        if (!speaking) cb.activity('student')
         break
       case 'input_audio_buffer.speech_stopped':
         endOfSpeech = performance.now()
-        if (!response) cb.activity('thinking')
+        if (!speaking) cb.activity('thinking')
         break
       case 'conversation.item.done':
         if (event.item?.type === 'function_call_output') {
@@ -196,11 +205,12 @@ export function createVoice(cb: Callbacks) {
         }
         break
       case 'response.created':
-        if (!response) cb.activity('thinking')
+        if (!speaking) cb.activity('thinking')
         break
       case 'output_audio_buffer.started':
         stopMeter()
         response = event.response_id
+        speaking = true
         replyToSpeechEnd = endOfSpeech
         check = startPlaybackCheck()
         latency = null
@@ -210,11 +220,9 @@ export function createVoice(cb: Callbacks) {
         break
       case 'output_audio_buffer.stopped':
         if (!response || response !== event.response_id) break
+        speaking = false
         // Without sound yet, metering goes on for a grace period (see playback-check.ts).
-        if (!act(playbackStopped(check, performance.now()))) {
-          clearTimeout(ackTimer)
-          meter()
-        }
+        if (!act(playbackStopped(check, performance.now()))) meter()
         cb.activity('listening')
         cb.refresh()
         break
