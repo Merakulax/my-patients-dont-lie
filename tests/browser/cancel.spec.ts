@@ -62,7 +62,7 @@ test('a failed cancel keeps the start screen, shows the error and can be retried
   await expect(page.locator('.alert')).toContainText('End failed')
   await expect(page.getByText('Could not cancel.')).toBeVisible()
   await expect(
-    page.getByRole('heading', { name: 'Your next patient is picked for you.' }),
+    page.getByRole('heading', { name: 'Ready for your next patient?' }),
   ).toBeVisible()
   await expect(page.getByRole('button', { name: 'End interview' })).toHaveCount(
     0,

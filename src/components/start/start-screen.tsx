@@ -9,8 +9,10 @@ import type { Length, Mode } from '@/shared/session'
 import { SKILLS } from '@/student/model'
 import { recommend } from '@/student/recommend'
 import {
+  findingGoal,
   lessonChoices,
   lessonLine,
+  otherLessons,
   type CaseChoice,
   type LessonChoice,
 } from './cases'
@@ -59,13 +61,6 @@ function Emphasised({ text }: { text: string }) {
   )
 }
 
-const LAST = [
-  '',
-  'your first interview',
-  'your last two interviews',
-  'your last three interviews',
-]
-
 export function StartScreen({
   cases,
   phase,
@@ -78,7 +73,7 @@ export function StartScreen({
   onCancel,
   scriptedText = false,
 }: Props) {
-  const { model, reset } = useStudent()
+  const { model } = useStudent()
   const lessons = lessonChoices(cases)
   const pick = recommend(model, lessons)
   const recommended = pick.lesson
@@ -91,14 +86,20 @@ export function StartScreen({
   )
   const selected: LessonChoice =
     lessons.find((l) => l.lessonId === chosen) ?? recommended
-  const [tips, setTips] = useState<'before' | 'later' | null>(null)
-  const tipsNow = tips ?? (pick.target === 1 ? 'before' : 'later')
-  const others = lessons.filter((l) => l !== recommended)
+  // A preselected lesson (from the URL or the debrief) is always offered,
+  // in place of the other length of the same patient.
+  let others = otherLessons(lessons, recommended, pick.target)
+  if (selected !== recommended && !others.includes(selected))
+    others = others.some((l) => l.caseId === selected.caseId)
+      ? others.map((l) => (l.caseId === selected.caseId ? selected : l))
+      : [...others, selected]
   const first = model.sessions === 0
   const lead = first
-    ? 'Start with a short one. You know nothing about them yet.'
-    : `Chosen from how ${LAST[model.sessions] ?? `your last ${model.sessions} interviews`} went. You know nothing about them yet.`
+    ? 'No chart, no spoilers — take a focused history.'
+    : 'Picked from how your last interviews went. No chart, no spoilers.'
   const reason = first ? 'A first visit to see where you stand.' : pick.reason
+  const names = (ids: LessonChoice['focus']) =>
+    ids.map((id) => SKILLS.find((s) => s.id === id)?.name).join(' and ')
   const mic = useMicLevel()
   const [micMode, setMicMode] = useState<MicMode>('hold')
   const waiting = phase === 'idle'
@@ -118,19 +119,17 @@ export function StartScreen({
     <div className="start">
       <div className="start-main">
         <div className="start-lead">
-          <span className="start-label">
-            Session {model.sessions + 1} · General practice
-          </span>
-          <h1>Your next patient is picked for you.</h1>
+          <span className="start-label">General practice</span>
+          <h1>Ready for your next patient?</h1>
           <p>{lead}</p>
         </div>
         <fieldset className="start-group start-lessons" disabled={!waiting}>
-          <legend className="sr">Lesson</legend>
+          <legend className="sr">Patient</legend>
           <label className="sm-lesson">
             <img src={recommended.portrait} alt="" />
             <span className="sm-lesson-body">
               <span className="sm-lesson-head">
-                <span className="chip">Recommended for you</span>
+                <span className="chip">Recommended</span>
                 <span className="choice-row">
                   <input
                     type="radio"
@@ -140,7 +139,10 @@ export function StartScreen({
                   />
                   <strong>{recommended.room}</strong>
                 </span>
-                <span>{lessonLine(recommended, true)}</span>
+                <span>{lessonLine(recommended)}</span>
+              </span>
+              <span className="sm-goal">
+                Your goal: find at least {findingGoal(recommended)} findings
               </span>
               <span className="sm-why">
                 <span className="eyebrow">Why this patient</span>
@@ -157,7 +159,7 @@ export function StartScreen({
               aria-labelledby="other-lessons"
             >
               <h2 id="other-lessons" className="start-legend">
-                Or choose another
+                Or pick another room
               </h2>
               <div className="start-choices sm-others">
                 {others.map((l) => (
@@ -173,6 +175,12 @@ export function StartScreen({
                       <span className="choice-text">
                         <strong>{l.room}</strong>
                         <span>{lessonLine(l)}</span>
+                        {selected === l && (
+                          <span className="sm-goal-small">
+                            Goal: at least {findingGoal(l)} findings. Trains{' '}
+                            {names(l.focus)}.
+                          </span>
+                        )}
                       </span>
                     </span>
                   </label>
@@ -181,95 +189,9 @@ export function StartScreen({
             </div>
           )}
         </fieldset>
-        <fieldset className="start-group" disabled={!waiting}>
-          <legend>Coach tips</legend>
-          <div className="start-choices sm-tips">
-            <label className="choice">
-              <input
-                type="radio"
-                name="tips"
-                checked={tipsNow === 'before'}
-                onChange={() => setTips('before')}
-              />
-              <span className="choice-text">
-                <strong>Two tips before I start</strong>
-                <span>What to watch for in this lesson</span>
-              </span>
-            </label>
-            <label className="choice">
-              <input
-                type="radio"
-                name="tips"
-                checked={tipsNow === 'later'}
-                onChange={() => setTips('later')}
-              />
-              <span className="choice-text">
-                <strong>No tips now</strong>
-                <span>Show them in the debrief instead</span>
-              </span>
-            </label>
-          </div>
-        </fieldset>
       </div>
       <div className="start-panel">
-        <SkillList
-          model={model}
-          focus={selected.focus}
-          onReset={reset}
-          disabled={!waiting}
-        />
-        <hr className="start-rule" />
-        <section className="start-sound" aria-labelledby="sound-check">
-          <h2 id="sound-check">Sound check</h2>
-          <div className="start-mic">
-            <div className="start-mic-row">
-              <span>Microphone</span>
-              <span className={'mic-state mic-' + mic.state}>{stateText}</span>
-            </div>
-            <div
-              className="meter"
-              role="meter"
-              aria-label="Microphone level"
-              aria-valuemin={0}
-              aria-valuemax={1}
-              aria-valuenow={Number(mic.level.toFixed(3))}
-            >
-              <div style={{ width: `${Math.round(mic.level * 100)}%` }} />
-            </div>
-            <p className="mic-note" role="status">
-              {mic.state === 'denied' && 'No microphone. You can type instead.'}
-            </p>
-          </div>
-          <div className="start-tests">
-            <button
-              className="outline"
-              aria-pressed={mic.state === 'testing'}
-              onClick={mic.toggle}
-              disabled={!waiting}
-            >
-              <Mic size={16} /> Test microphone
-            </button>
-            <button
-              className="outline"
-              onClick={playTestTone}
-              disabled={!waiting}
-            >
-              <Play size={16} /> Play test sound
-            </button>
-          </div>
-          <label className="mic-mode">
-            Voice control
-            <select
-              value={micMode}
-              disabled={!waiting}
-              onChange={(event) => setMicMode(event.target.value as MicMode)}
-            >
-              <option value="hold">Hold Space to speak</option>
-              <option value="hands-free">Hands-free</option>
-              <option value="crowded">Hands-free with room check</option>
-            </select>
-          </label>
-        </section>
+        <SkillList model={model} focus={selected.focus} />
         <hr className="start-rule" />
         {connecting ? (
           <div className="start-connecting">
@@ -318,6 +240,60 @@ export function StartScreen({
             )}
           </div>
         )}
+        <hr className="start-rule" />
+        <section
+          className="start-sound start-strip"
+          aria-labelledby="sound-check"
+        >
+          <div className="start-mic">
+            <div className="start-mic-row">
+              <h2 id="sound-check">Sound check</h2>
+              <span className={'mic-state mic-' + mic.state}>{stateText}</span>
+            </div>
+            <div
+              className="meter"
+              role="meter"
+              aria-label="Microphone level"
+              aria-valuemin={0}
+              aria-valuemax={1}
+              aria-valuenow={Number(mic.level.toFixed(3))}
+            >
+              <div style={{ width: `${Math.round(mic.level * 100)}%` }} />
+            </div>
+            <p className="mic-note" role="status">
+              {mic.state === 'denied' && 'No microphone. You can type instead.'}
+            </p>
+          </div>
+          <div className="start-tests">
+            <button
+              className="outline"
+              aria-pressed={mic.state === 'testing'}
+              onClick={mic.toggle}
+              disabled={!waiting}
+            >
+              <Mic size={15} /> Test microphone
+            </button>
+            <button
+              className="outline"
+              onClick={playTestTone}
+              disabled={!waiting}
+            >
+              <Play size={15} /> Play test sound
+            </button>
+          </div>
+          <label className="mic-mode">
+            Voice control
+            <select
+              value={micMode}
+              disabled={!waiting}
+              onChange={(event) => setMicMode(event.target.value as MicMode)}
+            >
+              <option value="hold">Hold Space to speak</option>
+              <option value="hands-free">Hands-free</option>
+              <option value="crowded">Hands-free with room check</option>
+            </select>
+          </label>
+        </section>
         <p className="start-fine">
           The patient is simulated by AI. No audio is stored, only the
           transcript.

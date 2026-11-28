@@ -1629,13 +1629,48 @@ details[open] > summary .chevron {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 4px;
 }
 .sm-skill {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px 12px;
   align-items: center;
+}
+.sm-skill-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 -10px;
+  padding: 6px 10px 8px;
+  border-radius: 6px;
+}
+.sm-skill-item.is-focus {
+  background: var(--accent-tint);
+}
+.sm-skill-item.is-focus .sm-bar {
+  background: color-mix(in srgb, var(--paper) 70%, var(--accent-tint));
+}
+.sm-skill-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sm-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+}
+.sm-legend-line {
+  margin-top: -12px;
+  font-size: 13px;
+  color: var(--muted);
 }
 .sm-skill-name {
   display: inline-flex;
@@ -1662,25 +1697,54 @@ details[open] > summary .chevron {
   border-radius: 4px;
   background: var(--accent);
 }
-.sm-focus {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-left: 8px;
-}
 
 /* ===== Start screen: recommended lesson ===== */
+.sm-goal {
+  align-self: flex-start;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.sm-goal-small {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.start-strip {
+  gap: 10px;
+}
+.start-strip .start-mic-row {
+  align-items: baseline;
+}
+.start-strip h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.start-strip .start-tests .outline {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.start-strip .mic-mode {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-top: 0;
+}
 .start-lessons {
   display: flex;
   flex-direction: column;
   gap: 32px;
 }
 .start-legend {
-  margin-bottom: 12px;
-  font-size: 15px;
-  font-weight: 600;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
 }
 .sm-lesson {
   display: grid;
@@ -1792,31 +1856,6 @@ details[open] > summary .chevron {
 .sm-panel-head span {
   font-size: 14px;
   color: var(--muted);
-}
-.sm-reset {
-  align-self: flex-start;
-  background: none;
-  border: 0;
-  padding: 0;
-  min-height: 24px;
-  font-size: 14px;
-  color: var(--muted);
-  text-decoration: underline;
-}
-.sm-reset:hover:enabled {
-  color: var(--ink);
-}
-.sm-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--ink);
-}
-.sm-confirm div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 @media (max-width: 700px) {
   .sm-lesson {

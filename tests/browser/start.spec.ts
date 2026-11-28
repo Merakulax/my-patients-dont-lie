@@ -22,15 +22,18 @@ test('a new student is offered a lesson and the page names no patient', async ({
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Your next patient is picked for you.',
+      name: 'Ready for your next patient?',
     }),
   ).toBeVisible()
-  await expect(page.getByText('Session 1 · General practice')).toBeVisible()
+  await expect(page.getByText('Not measured yet')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Start interview' }),
+  ).toBeInViewport()
   await expect(
     page.getByText('A first visit to see where you stand.'),
   ).toBeVisible()
   await expect(
-    page.getByRole('radio', { name: /Recommended for you/ }),
+    page.getByRole('radio', { name: /Recommended/ }),
   ).toBeChecked()
   const text = await page.locator('body').innerText()
   expect(text).not.toMatch(
@@ -54,7 +57,7 @@ test('another lesson can be chosen and starts at its length', async ({
   await short.check()
   await expect(short).toBeChecked()
   await expect(
-    page.getByRole('radio', { name: /Recommended for you/ }),
+    page.getByRole('radio', { name: /Recommended/ }),
   ).not.toBeChecked()
   const created = page.waitForRequest(
     (r) => r.url().endsWith('/api/sessions') && r.method() === 'POST',
@@ -70,7 +73,7 @@ test('another lesson can be chosen and starts at its length', async ({
   await page.getByRole('button', { name: 'End interview' }).click()
 })
 
-test('skill names explain themselves and progress resets after one question', async ({
+test('skills explain themselves and the selected patient tints its skills', async ({
   page,
 }) => {
   await page.goto('/?debug=1')
@@ -84,25 +87,26 @@ test('skill names explain themselves and progress resets after one question', as
   await expect(
     skills.getByRole('meter', { name: 'Warning signs' }),
   ).toHaveAttribute('aria-valuenow', '22')
-  await expect(
-    page.getByRole('radio', { name: /Room 3/ }).first(),
-  ).toBeChecked()
-  const info = skills.getByRole('button', { name: 'About Warning signs' })
-  await info.focus()
+  await expect(page.getByRole('radio', { name: /Recommended/ })).toBeChecked()
+  await expect(page.getByText('Room 3', { exact: true })).toBeVisible()
+  await expect(skills.locator('.is-focus')).toHaveCount(2)
+  await expect(skills.locator('.is-focus').first()).toContainText(
+    'Warning signs',
+  )
+  const row = skills.getByRole('button', { name: /^Warning signs/ })
+  await row.focus()
   await expect(page.getByRole('tooltip')).toHaveText(
     'Whether you asked about the signs that would make this urgent.',
   )
   await page.keyboard.press('Escape')
   await expect(page.getByRole('tooltip')).toHaveCount(0)
-  await skills.getByRole('button', { name: 'Reset my progress' }).click()
   await expect(
-    skills.getByText('Reset all six skills to the start?'),
-  ).toBeVisible()
-  await skills.getByRole('button', { name: 'Reset', exact: true }).click()
-  await expect(
-    skills.getByRole('meter', { name: 'Warning signs' }),
-  ).toHaveAttribute('aria-valuenow', '30')
-  await expect(skills.getByText('No sessions yet')).toBeVisible()
+    page.getByRole('button', { name: /Reset my progress/ }),
+  ).toHaveCount(0)
+  await page.getByRole('radio', { name: /Room 2/ }).check()
+  await expect(skills.locator('.is-focus').first()).toContainText(
+    'Exploring the complaint',
+  )
 })
 
 test('the sound check hears the microphone and stops again', async ({

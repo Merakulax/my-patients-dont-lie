@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
   CASES,
-  LESSONS,
+  findingGoal,
   lessonChoices,
   lessonLine,
 } from '../src/components/start/cases'
@@ -28,32 +28,33 @@ const render = (cases = choices, initialLessonId?: string) =>
     }),
   )
 
-test('a new student is offered the first easy lesson and told why', () => {
+test('a new student is offered the first easy lesson with a goal', () => {
   const html = render()
-  assert.match(html, /Session 1 · General practice/)
-  assert.match(html, /Your next patient is picked for you\./)
-  assert.match(
-    html,
-    /Start with a short one\. You know nothing about them yet\./,
-  )
-  assert.match(html, /Recommended for you/)
+  assert.match(html, />General practice</)
+  assert.match(html, /Ready for your next patient\?/)
+  assert.match(html, /No chart, no spoilers/)
+  assert.match(html, />Recommended</)
   assert.match(html, /A first visit to see where you stand\./)
   assert.match(html, /Room 2<\/strong>/)
-  assert.match(html, /Easy · 5 minutes · 14 findings/)
-  // One radio per lesson, the recommended one checked.
-  assert.equal(html.match(/name="lesson"/g)?.length, LESSONS.length)
+  assert.match(html, /Easy · 5 min/)
+  assert.match(html, /find at least 4 findings/)
+  // One choice per other patient, the recommended one checked.
+  assert.equal(html.match(/name="lesson"/g)?.length, 4)
   assert.equal(html.match(/name="lesson"[^>]*checked/g)?.length, 1)
-  assert.match(html, /Or choose another/)
+  assert.match(html, /Or pick another room/)
+  // Room 1 appears once: the short visit is closer to an easy target.
   assert.match(html, /Room 1 · short visit/)
-  assert.match(html, /Medium · 3 minutes/)
-  // Easy target challenge: tips before by default.
-  assert.match(html, /name="tips" checked/)
+  assert.doesNotMatch(html, /Room 1<\/strong>/)
+  assert.doesNotMatch(
+    html,
+    /Session 1|Coach tips|name="tips"|Reset my progress/,
+  )
 })
 
-test('the skills panel shows six named skills, no internal ids', () => {
+test('a new student sees six named skills without numbers', () => {
   const html = render()
   assert.match(html, /Your skills/)
-  assert.match(html, /No sessions yet/)
+  assert.match(html, /Not measured yet/)
   for (const name of [
     'Exploring the complaint',
     'Warning signs',
@@ -62,10 +63,10 @@ test('the skills panel shows six named skills, no internal ids', () => {
     'Structure and focus',
   ])
     assert.match(html, new RegExp(`${name}<`))
-  assert.match(html, /aria-label="About Warning signs"/)
+  assert.doesNotMatch(html, /sm-skill-level">30</)
+  assert.doesNotMatch(html, /aria-label="About /)
   assert.doesNotMatch(html, /red_flags|rapport|chief_complaint|>perspective</)
-  assert.equal(html.match(/class="sm-focus"/g)?.length, 2)
-  assert.match(html, /Reset my progress/)
+  assert.equal(html.match(/sm-skill-item is-focus/g)?.length, 2)
 })
 
 test('a preselected lesson is checked instead of the recommendation', () => {
@@ -75,6 +76,8 @@ test('a preselected lesson is checked instead of the recommendation', () => {
     .filter((l) => /name="lesson"[^>]*checked/.test(l))
   assert.equal(checked.length, 1)
   assert.match(checked[0], /Room 1<\/strong>/)
+  assert.match(checked[0], /Trains Background and risks and Building trust/)
+  assert.doesNotMatch(html, /short visit/)
 })
 
 test('the start screen names no patient, diagnosis, symptom or manner', () => {
@@ -96,8 +99,14 @@ test('lessons without a short visit or case are left out', () => {
   ])
   assert.equal(only.length, 1)
   assert.equal(only[0].caseId, 'other')
-  assert.equal(lessonLine(only[0], true), 'Medium · 4 minutes · 9 findings')
-  assert.equal(lessonLine({ ...only[0], minutes: 1 }), 'Medium · 1 minute')
+  assert.equal(lessonLine(only[0]), 'Moderate · 4 min')
+})
+
+test('the finding goal fits the time and the case', () => {
+  assert.equal(findingGoal({ minutes: 5, findings: 14 }), 4)
+  assert.equal(findingGoal({ minutes: 8, findings: 28 }), 6)
+  assert.equal(findingGoal({ minutes: 2, findings: 10 }), 3)
+  assert.equal(findingGoal({ minutes: 10, findings: 5 }), 5)
 })
 
 test('rmsLevel maps samples to 0..1', () => {

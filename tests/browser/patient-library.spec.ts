@@ -17,7 +17,7 @@ const encounters = [
   },
   {
     room: 'Room 3',
-    difficulty: 'Medium',
+    difficulty: 'Moderate',
     name: 'Helga Martens',
     age: 74,
     folder: '03',
@@ -55,7 +55,7 @@ for (const visit of encounters) {
     await expect(
       page
         .locator('label', { has: lesson })
-        .getByText(`${visit.difficulty} · ${visit.minutes} minutes`),
+        .getByText(`${visit.difficulty} · ${visit.minutes} min`),
     ).toBeVisible()
     await page.getByRole('button', { name: 'Use text' }).click()
     await expect(

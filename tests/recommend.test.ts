@@ -83,7 +83,7 @@ test('lessons show no name, diagnosis or personality', () => {
   }
   assert.deepEqual(
     [1, 2, 3].map((c) => difficultyName(c as 1 | 2 | 3)),
-    ['Easy', 'Medium', 'Hard'],
+    ['Easy', 'Moderate', 'Hard'],
   )
 })
 

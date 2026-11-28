@@ -78,7 +78,7 @@ export const LESSONS: Lesson[] = [
 ]
 
 export function difficultyName(challenge: 1 | 2 | 3) {
-  return ['Easy', 'Medium', 'Hard'][challenge - 1]
+  return ['Easy', 'Moderate', 'Hard'][challenge - 1]
 }
 
 // A lesson the start screen can offer: its case is available and, for a
@@ -110,11 +110,37 @@ export function lessonChoices(cases: CaseChoice[]): LessonChoice[] {
   }))
 }
 
-const minutes = (n: number) => `${n} ${n === 1 ? 'minute' : 'minutes'}`
+// "Moderate · 5 min"
+export function lessonLine(lesson: LessonChoice) {
+  return `${difficultyName(lesson.challenge)} · ${lesson.minutes} min`
+}
 
-// "Medium · 5 minutes", with findings on the recommended card.
-export function lessonLine(lesson: LessonChoice, withFindings = false) {
-  const parts = [difficultyName(lesson.challenge), minutes(lesson.minutes)]
-  if (withFindings) parts.push(`${lesson.findings} findings`)
-  return parts.join(' · ')
+// What a student should aim for in the time: about one finding per 75
+// seconds, at least 3, never more than the case holds. Shown only; the score
+// still counts every finding.
+export function findingGoal(lesson: { minutes: number; findings: number }) {
+  return Math.min(
+    lesson.findings,
+    Math.max(3, Math.round(lesson.minutes * 0.8)),
+  )
+}
+
+// One choice per patient besides the recommended one: the lesson whose
+// challenge is closest to the target. Ties go to the earlier catalog entry.
+export function otherLessons(
+  lessons: LessonChoice[],
+  recommended: LessonChoice,
+  target: number,
+) {
+  const byCase = new Map<string, LessonChoice>()
+  for (const l of lessons) {
+    if (l.caseId === recommended.caseId) continue
+    const held = byCase.get(l.caseId)
+    if (
+      !held ||
+      Math.abs(l.challenge - target) < Math.abs(held.challenge - target)
+    )
+      byCase.set(l.caseId, l)
+  }
+  return [...byCase.values()]
 }
