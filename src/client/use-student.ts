@@ -101,17 +101,19 @@ function write(next: StudentModel) {
   listeners.forEach((fn) => fn())
 }
 
+const onStorage = (e: StorageEvent) => {
+  if (e.key !== STUDENT_KEY && e.key !== null) return
+  current = null
+  listeners.forEach((fn) => fn())
+}
+
+// One window listener for all consumers, present only while someone listens.
 function subscribe(fn: () => void) {
+  if (listeners.size === 0) window.addEventListener('storage', onStorage)
   listeners.add(fn)
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== STUDENT_KEY && e.key !== null) return
-    current = null
-    fn()
-  }
-  window.addEventListener('storage', onStorage)
   return () => {
     listeners.delete(fn)
-    window.removeEventListener('storage', onStorage)
+    if (listeners.size === 0) window.removeEventListener('storage', onStorage)
   }
 }
 

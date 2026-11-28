@@ -11,7 +11,10 @@ test('levels are saved once per session and survive a reload', async ({
   page,
 }) => {
   await page.goto('/?debug=1&text')
-  await page.evaluate(() => localStorage.removeItem('rounds.student.v1'))
+  await page.evaluate(() => {
+    localStorage.removeItem('rounds.student.v1')
+    localStorage.removeItem('rounds.student.seen.v1')
+  })
   await page.reload()
   await page.getByRole('button', { name: 'Use text' }).click()
   const feed = page.getByRole('log')
@@ -30,7 +33,7 @@ test('levels are saved once per session and survive a reload', async ({
   await expect(page.getByRole('link', { name: 'Export session' })).toBeVisible()
   await page.getByRole('button', { name: 'Debug', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Student' })).toContainText(
-    /sessions\s*1/,
+    /Sessions\s*1/,
   )
   const first = await levels(page)
   expect(first).not.toContain('Exploringthecomplaint30Warningsigns30')
@@ -38,19 +41,19 @@ test('levels are saved once per session and survive a reload', async ({
   await expect(page.getByRole('link', { name: 'Export session' })).toBeVisible()
   await page.getByRole('button', { name: 'Debug', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Student' })).toContainText(
-    /sessions\s*1/,
+    /Sessions\s*1/,
   )
   expect(await levels(page)).toBe(first)
   await page.getByRole('button', { name: 'Reset' }).click()
   await expect(page.getByRole('region', { name: 'Student' })).toContainText(
-    /sessions\s*0/,
+    /Sessions\s*0/,
   )
   // The finished session is still on screen; a reload must not apply it again.
   await page.reload()
   await expect(page.getByRole('link', { name: 'Export session' })).toBeVisible()
   await page.getByRole('button', { name: 'Debug', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Student' })).toContainText(
-    /sessions\s*0/,
+    /Sessions\s*0/,
   )
 })
 

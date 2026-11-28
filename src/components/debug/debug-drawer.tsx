@@ -152,7 +152,7 @@ export default function DebugDrawer({
               <dd>{model.levels[s.id]}</dd>
             </Fragment>
           ))}
-          <dt>sessions</dt>
+          <dt>Sessions</dt>
           <dd>{model.sessions}</dd>
         </dl>
         <div className="dbg-actions">
