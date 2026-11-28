@@ -212,7 +212,13 @@ test('the transcript identifies unanswered speech and distinguishes it from an i
     status: statuses[i],
   }))
   const html = renderToStaticMarkup(
-    createElement(Debrief, { report, id: 'example', patient: rudi, sessionTurns, reset() {} }),
+    createElement(Debrief, {
+      report,
+      id: 'example',
+      patient: rudi,
+      sessionTurns,
+      reset() {},
+    }),
   )
   assert.match(html, /No speech recognized/)
   assert.match(html, /No completed patient reply/)
@@ -238,7 +244,8 @@ test('the evidence list never shows an interrupted or unverified reply as a conf
     const html = renderToStaticMarkup(
       createElement(Debrief, {
         report,
-        id: 'example', patient: rudi,
+        id: 'example',
+        patient: rudi,
         sessionTurns,
         reset() {},
       }),
