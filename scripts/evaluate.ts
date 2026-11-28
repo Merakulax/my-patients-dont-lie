@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { patientCase, type HistoryTurn } from '../src/engine'
-import { evaluate } from '../src/scoring'
+import { evaluate, quickScope } from '../src/scoring'
 
 function main() {
   const file = process.argv[2]
@@ -25,7 +25,12 @@ function main() {
     )
   )
     throw new Error('The session contains an incomplete turn record.')
-  const report = evaluate(record.turns, record.startedAt, record.endedAt)
+  const report = evaluate(
+    record.turns,
+    record.startedAt,
+    record.endedAt,
+    record.length === 'quick' ? quickScope() : undefined,
+  )
   process.stdout.write(
     JSON.stringify(
       { sessionId: record.id, profile: record.profile, report },

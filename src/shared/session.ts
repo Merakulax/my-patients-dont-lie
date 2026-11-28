@@ -5,6 +5,7 @@ export type InputTranscript = {
   text?: string
 }
 export type Mode = 'voice' | 'text'
+export type Length = 'quick' | 'full'
 export type DecisionQuestionSource = 'realtime_audio' | 'speech_transcript'
 
 // A caption without a letter or digit, such as "..." from a breath, carries no words.
@@ -49,8 +50,9 @@ export type VisibleTurn = {
 }
 export type Snapshot = {
   id: string
-  patient: { name: string; age: number }
+  patient: { name: string | null; age: number | null }
   mode: Mode
+  length?: Length
   startedAt: number
   endedAt: number | null
   turns: VisibleTurn[]

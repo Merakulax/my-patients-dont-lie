@@ -149,5 +149,9 @@
     "family ages plausible relative to patient age",
     "pack_years = per_day/20 * years"
   ],
-  "time_budget_s": 480
+  "time_budget_s": 480,
+  "quick": {
+    "time_budget_s": 180,
+    "fact_ids": ["id.name_age", "cc.chest_tightness", "hpi.onset", "hpi.trigger_exertion", "hpi.radiation", "rf.rest_pain", "meds.ramipril", "soc.smoking", "fam.father_mi", "ice.concern_job"]
+  }
 }
