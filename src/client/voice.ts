@@ -1,4 +1,5 @@
 import { captureCaption, type Caption } from './captions'
+import { applyPlayoutDelay, playoutDelayMs } from './playout'
 
 type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
 type Callbacks = {
@@ -76,8 +77,12 @@ export function createVoice(cb: Callbacks) {
     source?.disconnect()
     void ctx.close().catch(() => {})
   }
-  peer.ontrack = ({ streams, track }) => {
+  peer.ontrack = ({ streams, track, receiver }) => {
     if (closed || finishing) return
+    applyPlayoutDelay(
+      receiver,
+      playoutDelayMs(process.env.NEXT_PUBLIC_ROUNDS_JITTER_MS),
+    )
     const stream = streams[0] ?? new MediaStream([track])
     audio.srcObject = stream
     source = ctx.createMediaStreamSource(stream)
