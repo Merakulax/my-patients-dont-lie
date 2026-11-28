@@ -24,7 +24,7 @@ export function SessionGuide({ ref }: { ref: Ref<HTMLDialogElement> }) {
       </div>
       <ol>
         <li>
-          Start a voice interview and allow microphone access, or choose text.
+          Start the interview and allow microphone access. You can also type your questions.
         </li>
         <li>
           Introduce yourself and ask follow-up questions. In voice mode,

@@ -17,7 +17,7 @@ test('an inconclusive microphone check starts muted and only transmits while hel
   await page
     .getByRole('combobox', { name: 'Voice control' })
     .selectOption('crowded')
-  await page.getByRole('button', { name: 'Start voice interview' }).click()
+  await page.getByRole('button', { name: 'Start interview' }).click()
   await expect(page.getByText(/Stay quiet for two seconds/)).toBeVisible()
   await expect(page.getByText(/At your usual volume/)).toBeVisible()
   // The fixture plays exactly the same level throughout both calibration steps.
@@ -105,7 +105,7 @@ test('a stalled crowded room filter falls back to a closed microphone', async ({
   await page
     .getByRole('combobox', { name: 'Voice control' })
     .selectOption('crowded')
-  await page.getByRole('button', { name: 'Start voice interview' }).click()
+  await page.getByRole('button', { name: 'Start interview' }).click()
   await expect(page.getByRole('button', { name: 'Hold to speak' })).toBeVisible(
     { timeout: 8000 },
   )
@@ -176,7 +176,7 @@ for (const mode of ['hold', 'crowded'] as const) {
       await page
         .getByRole('combobox', { name: 'Voice control' })
         .selectOption('crowded')
-    await page.getByRole('button', { name: 'Start voice interview' }).click()
+    await page.getByRole('button', { name: 'Start interview' }).click()
     try {
       if (mode === 'crowded') {
         await expect(page.getByText(/At your usual volume/)).toBeVisible({
