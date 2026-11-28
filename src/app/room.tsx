@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useInterview } from '@/client/use-interview'
+import { useStudent } from '@/client/use-student'
 import { transcriptRows } from '@/client/captions'
 import { AppHeader } from '@/components/app-header'
 import { Debrief } from '@/components/debrief'
@@ -36,6 +37,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     busy,
     debug,
   } = useInterview()
+  const { record } = useStudent()
   const [now, setNow] = useState(0)
   const [scriptedText, setScriptedText] = useState(false)
   useEffect(() => {
@@ -47,6 +49,12 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   const voice = session?.mode === 'voice'
   const report = phase === 'ended' && session?.report
   const turns = session?.turns ?? []
+  // Once per finished session; a reload of the same session is a no-op in the model.
+  const sessionId = session?.id
+  const lessonId = session?.length === 'quick' ? 'berger-quick' : 'berger-full'
+  useEffect(() => {
+    if (report && sessionId) record(report, sessionId, lessonId)
+  }, [report, sessionId, lessonId, record])
   const transcript = transcriptRows(turns, captions, patientCaption)
   const name = session?.patient.name ?? null
   const age = session?.patient.age ?? null
