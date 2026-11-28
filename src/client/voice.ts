@@ -1,4 +1,5 @@
 import { captureCaption, type Caption } from './captions'
+import { trackPatientCaption } from './patient-caption'
 import { hasWords } from '../shared/session'
 import { captureConstraints, loadMicrophoneFilter } from './microphone'
 import { calibrateRoomMicrophone, type MicCheck } from './crowded-room'
@@ -11,6 +12,7 @@ type Callbacks = {
   activity: (activity: Activity) => void
   error: (message: string) => void
   caption: (caption: Caption) => void
+  patientCaption: (text: string | null, turnId?: string) => void
   refresh: () => void
   event?: (event: unknown) => void
   post: (action: string, data: object) => Promise<unknown>
@@ -57,6 +59,7 @@ export function createVoice(cb: Callbacks) {
   let replyToSpeechEnd: number | null = null
   let latency: number | null = null
   let rejectConnection: (error: Error) => void = () => {}
+  const patient = trackPatientCaption(cb.patientCaption)
   const opened = new Promise<void>((resolve, reject) => {
     rejectConnection = reject
     channel.onopen = () => resolve()
@@ -91,6 +94,7 @@ export function createVoice(cb: Callbacks) {
   function close() {
     if (closed) return
     closed = true
+    patient.stop()
     clearTimeout(releaseTimer)
     setup.abort()
     rejectConnection(new Error('Voice connection closed.'))
@@ -184,6 +188,7 @@ export function createVoice(cb: Callbacks) {
     }
     handleCaption(event)
     if (finishing) return
+    patient.handle(event)
     if (
       latestInput &&
       !response &&
@@ -230,6 +235,7 @@ export function createVoice(cb: Callbacks) {
         meter()
         break
       case 'output_audio_buffer.stopped':
+        patient.finish(event.response_id)
         if (!response || response !== event.response_id) break
         if (heard) {
           playback = { responseId: response, latencyMs: latency }
@@ -362,6 +368,7 @@ export function createVoice(cb: Callbacks) {
       commitHeldSpeech()
       audio.pause()
       stopMeter()
+      patient.stop()
     },
     mute: (muted: boolean) => enableMicrophone(!muted && !finishing && !closed),
     switchToHoldToSpeak: () => {
