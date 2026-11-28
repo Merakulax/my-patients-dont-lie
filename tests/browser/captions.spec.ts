@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { mockVoicePeer } from './mock-voice-peer'
 import type { Snapshot, VisibleTurn } from '../../src/shared/session'
 
 test('the live transcript replaces provisional words and merges early captions with the patient turn', async ({
@@ -55,34 +56,8 @@ test('the live transcript replaces provisional words and merges early captions w
       : snapshot()
     return route.fulfill({ json: response })
   })
+  await page.addInitScript(mockVoicePeer)
   await page.addInitScript(() => {
-    class CaptionPeer {
-      createDataChannel() {
-        const channel = {
-          onopen: () => {},
-          onmessage: (_event: { data: string }) => {},
-          close: () => {
-            channel.readyState = 'closed'
-          },
-          readyState: 'open',
-        }
-        Object.assign(window, {
-          captionChannelOpen: () => channel.readyState === 'open',
-          emitCaption: (event: object) =>
-            channel.onmessage({ data: JSON.stringify(event) }),
-        })
-        queueMicrotask(() => channel.onopen())
-        return channel
-      }
-      async createOffer() {
-        return { type: 'offer', sdp: 'mock' }
-      }
-      addTrack() {}
-      async setLocalDescription() {}
-      async setRemoteDescription() {}
-      close() {}
-    }
-    Object.assign(window, { RTCPeerConnection: CaptionPeer })
     navigator.mediaDevices.getUserMedia = async () => {
       const mic = new AudioContext().createMediaStreamDestination().stream
       Object.assign(window, {
