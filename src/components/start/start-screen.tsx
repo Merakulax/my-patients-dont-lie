@@ -1,7 +1,8 @@
 'use client'
 
 import { Keyboard, Mic, Play } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { MicCheck } from '@/client/crowded-room'
 import type { Mode } from '@/shared/session'
 import { CASES, lengthLine, type CaseChoice, type CaseLength } from './cases'
 import { playTestTone, useMicLevel } from './use-mic-level'
@@ -11,7 +12,8 @@ type Props = {
   cases?: CaseChoice[]
   phase: string
   hasSession: boolean
-  onStart: (mode: Mode) => void | Promise<void>
+  onStart: (mode: Mode, crowded: boolean) => void | Promise<void>
+  micCheck?: MicCheck
   cancelling?: boolean
   cancelFailed?: boolean
   onCancel: () => void
@@ -23,17 +25,25 @@ export function StartScreen({
   phase,
   hasSession,
   onStart,
+  micCheck,
   cancelling = false,
   cancelFailed = false,
   onCancel,
 }: Props) {
   const [chosen, setChosen] = useState(cases[0]?.caseId)
   const mic = useMicLevel()
+  const [crowded, setCrowded] = useState(false)
+  useEffect(() => {
+    setCrowded(
+      new URLSearchParams(window.location.search).get('mic') === 'crowded' ||
+        localStorage.getItem('rounds.crowdedRoom') === 'true',
+    )
+  }, [])
   const waiting = phase === 'idle'
   const connecting = phase !== 'idle' && hasSession
   const begin = (mode: Mode) => {
     mic.stop()
-    void onStart(mode)
+    void onStart(mode, crowded)
   }
   const stateText =
     mic.state === 'testing'
@@ -116,13 +126,33 @@ export function StartScreen({
               className="outline"
               aria-pressed={mic.state === 'testing'}
               onClick={mic.toggle}
+              disabled={!waiting}
             >
               <Mic size={16} /> Test microphone
             </button>
-            <button className="outline" onClick={playTestTone}>
+            <button
+              className="outline"
+              onClick={playTestTone}
+              disabled={!waiting}
+            >
               <Play size={16} /> Play test sound
             </button>
           </div>
+          <label className="mic-mode">
+            <input
+              type="checkbox"
+              checked={crowded}
+              disabled={!waiting}
+              onChange={(event) => {
+                setCrowded(event.target.checked)
+                localStorage.setItem(
+                  'rounds.crowdedRoom',
+                  String(event.target.checked),
+                )
+              }}
+            />
+            Crowded room
+          </label>
         </section>
         <hr className="start-rule" />
         {connecting ? (
@@ -132,7 +162,11 @@ export function StartScreen({
                 ? 'Cancelling…'
                 : cancelFailed
                   ? 'Could not cancel.'
-                  : 'Connecting to your patient…'}
+                  : micCheck === 'room'
+                    ? 'Stay quiet for two seconds while we measure the room.'
+                    : micCheck === 'voice'
+                      ? 'At your usual volume, say “Hello, can you hear me clearly?”'
+                      : 'Connecting to your patient…'}
             </span>
             <button
               className="outline"

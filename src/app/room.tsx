@@ -20,6 +20,10 @@ export function Room({ length }: { length: CaseLength }) {
     session,
     captions,
     phase,
+    micCheck,
+    manualMic,
+    holdMic,
+    switchToHoldToSpeak,
     activity,
     error,
     muted,
@@ -32,6 +36,7 @@ export function Room({ length }: { length: CaseLength }) {
     debug,
   } = useInterview()
   const [now, setNow] = useState(0)
+  const [crowdedCall, setCrowdedCall] = useState(false)
   const guide = useRef<HTMLDialogElement>(null)
   const [cancelling, setCancelling] = useState(false)
   const active = phase === 'active'
@@ -95,7 +100,11 @@ export function Room({ length }: { length: CaseLength }) {
             length={length}
             phase={phase}
             hasSession={!!session}
-            onStart={start}
+            micCheck={micCheck}
+            onStart={(mode, crowded) => {
+              setCrowdedCall(mode === 'voice' && crowded)
+              return start(mode, crowded)
+            }}
             cancelling={cancelPending}
             cancelFailed={cancelFailed}
             onCancel={cancel}
@@ -124,6 +133,10 @@ export function Room({ length }: { length: CaseLength }) {
                   onSend={send}
                   onEnd={end}
                   onToggleMute={toggleMute}
+                  crowdedCall={crowdedCall}
+                  manualMic={manualMic}
+                  onHold={holdMic}
+                  onSwitchToHold={switchToHoldToSpeak}
                 />
               </section>
               <aside className="side">

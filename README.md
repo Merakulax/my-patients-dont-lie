@@ -22,6 +22,19 @@ An existing `.env` also works.
 Run `npm run dev` and open [the consultation room](http://127.0.0.1:3000).
 
 Choose **Start voice interview**, allow microphone access, and speak when Thomas finishes or interrupt him naturally.
+For a laptop microphone at a busy event, select **Crowded room** before starting.
+Let nearby conversation continue during the room check, then say the displayed phrase at your normal distance and volume.
+The check runs locally before the call connects.
+Chrome uses echo cancellation and native noise suppression with automatic gain disabled so the app can compare the levels of your voice and the room.
+When the levels are distinct, speak normally to interrupt Thomas.
+If a louder group arrives during the call, choose **Switch to hold to speak**.
+If the check cannot distinguish the levels, hold **Hold to speak** while asking a question and release it when finished.
+The button also works with Space or Enter while focused.
+Another person speaking as loudly into the same microphone can still be picked up while it is open.
+
+Standard voice mode runs RNNoise in the browser to reduce fan noise and keyboard sounds before sending microphone audio to Realtime.
+It keeps echo cancellation and automatic microphone gain enabled where supported, and streams continuously so quiet words and the start of an interruption can reach the transcriber.
+The filter loads from the app and falls back to the browser’s microphone processing if unavailable.
 You can mute the microphone or type a question during a voice call.
 After a pause, captions appear as the transcriber processes your speech and settle into a final transcript.
 Thomas listens to the microphone audio directly.
@@ -76,4 +89,10 @@ The same commands run in CI on every pull request.
 
 To include the paid live test, set `ROUNDS_TEST_WAV` to a local WAV recording of an English question about medicine allergies.
 The test feeds the clip into a synthetic microphone, opens a real WebRTC call, and checks the patient tool, returned audio and exported evaluation.
+It plays the question in quiet and repeats it over simulated fan noise and key taps during a patient reply.
+Set `ROUNDS_BACKGROUND_WAV` as well to run the crowded-room replay with your own recording of background voices.
+This replay sets the foreground question 12 dB above the background and checks that the patient finishes through chatter before the spoken interruption.
+For the Chrome capture regression, set `ROUNDS_NATIVE_REPLAY_WAV` to a mono 48 kHz PCM WAV with room chatter from 0 to 5.7 seconds, a calibration phrase at 2.65 seconds, and nearby conversation from 8 to 19 seconds.
+Mix “Hello Mr. Berger, are you allergic to any medicines?” over the conversation at 12 seconds with the foreground and calibration voices about 12 dB louder than the background, then leave silence through 22 seconds.
+Set `ROUNDS_EXPECTED_QUESTION` if using different words in this timed replay.
 Set `ROUNDS_TEST_URL` to test a running instance.

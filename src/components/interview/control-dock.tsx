@@ -11,6 +11,10 @@ type Props = {
   onSend: (text: string) => void | Promise<void>
   onEnd: () => void | Promise<void>
   onToggleMute: () => void
+  crowdedCall: boolean
+  manualMic: boolean
+  onHold: (pressed: boolean) => void
+  onSwitchToHold: () => void
 }
 
 export function ControlDock({
@@ -21,6 +25,10 @@ export function ControlDock({
   onSend,
   onEnd,
   onToggleMute,
+  crowdedCall,
+  manualMic,
+  onHold,
+  onSwitchToHold,
 }: Props) {
   const [draft, setDraft] = useState('')
   const active = phase === 'active'
@@ -49,7 +57,9 @@ export function ControlDock({
             {active
               ? voice
                 ? muted
-                  ? 'Microphone muted'
+                  ? manualMic
+                    ? 'Hold the microphone button while you speak.'
+                    : 'Microphone muted'
                   : 'Microphone connected'
                 : 'Type a question for your patient.'
               : 'Preparing your debrief.'}
@@ -78,7 +88,40 @@ export function ControlDock({
             </button>
           </form>
           <div className="active-actions">
-            {voice && (
+            {voice && crowdedCall && !manualMic && (
+              <button className="secondary" onClick={onSwitchToHold}>
+                Switch to hold to speak
+              </button>
+            )}
+            {voice && manualMic && (
+              <button
+                className="secondary hold-mic"
+                aria-pressed={!muted}
+                onPointerDown={(e) => {
+                  if (!e.isPrimary || e.button !== 0) return
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  onHold(true)
+                }}
+                onPointerUp={() => onHold(false)}
+                onPointerCancel={() => onHold(false)}
+                onLostPointerCapture={() => onHold(false)}
+                onBlur={() => onHold(false)}
+                onContextMenu={(e) => e.preventDefault()}
+                onKeyDown={(e) => {
+                  if (e.key !== ' ' && e.key !== 'Enter') return
+                  e.preventDefault()
+                  if (!e.repeat) onHold(true)
+                }}
+                onKeyUp={(e) => {
+                  if (e.key !== ' ' && e.key !== 'Enter') return
+                  e.preventDefault()
+                  onHold(false)
+                }}
+              >
+                <Mic size={16} /> Hold to speak
+              </button>
+            )}
+            {voice && !manualMic && (
               <button className="secondary" onClick={onToggleMute}>
                 {muted ? <MicOff size={16} /> : <Mic size={16} />}{' '}
                 {muted ? 'Unmute' : 'Mute'}
