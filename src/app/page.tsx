@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Stethoscope } from 'lucide-react'
 import { useInterview } from '@/client/use-interview'
 import { transcriptRows } from '@/client/captions'
 import { AppHeader } from '@/components/app-header'
@@ -87,17 +86,7 @@ export default function Room() {
           />
         ) : (
           <>
-            <div className="heading">
-              <div className="eyebrow location">
-                <i /> INTERVIEW WORKSPACE
-              </div>
-              <div className="heading-row">
-                <h1>Consultation room</h1>
-                <span className="case-pill">
-                  <Stethoscope size={16} /> General practice
-                </span>
-              </div>
-            </div>
+            <h1 className="sr">Patient interview</h1>
             <div className="workstation">
               <section className="patient-card" aria-label="Patient interview">
                 <PatientStage name={name} age={age} emotion={emotion} />
