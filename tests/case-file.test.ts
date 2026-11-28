@@ -192,7 +192,13 @@ test('a session exported before cases were files re-grades to the same report', 
     undefined,
     loadCase(record.profile),
   )
-  assert.deepEqual(JSON.parse(JSON.stringify(report)), record.report)
+  // The stored report is older than the count of scored questions, which is every question in a full interview.
+  const { scoredQuestions, ...metrics } = report.metrics
+  assert.equal(scoredQuestions, metrics.questions)
+  assert.deepEqual(
+    JSON.parse(JSON.stringify({ ...report, metrics })),
+    record.report,
+  )
   // Replaying the stored questions gives the stored answers.
   const state = createPatient(record.state.seed)
   for (const [index, turn] of record.turns.entries()) {
