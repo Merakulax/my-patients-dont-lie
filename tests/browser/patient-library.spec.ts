@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { hydrated } from './hydrated'
 
 const encounters = [
@@ -86,7 +86,9 @@ for (const visit of encounters) {
     await expect(
       page.getByRole('heading', { name: `${visit.name}, ${visit.age}` }),
     ).toBeVisible()
-    await expect(page.getByText(visit.diagnosis, { exact: true })).toBeVisible()
+    await expect(
+      page.getByText(visit.diagnosis, { exact: true }),
+    ).toBeVisible()
     const download = page.getByRole('link', { name: 'Export session' })
     const url = await download.getAttribute('href')
     const saved = await (await page.request.get(url!)).json()

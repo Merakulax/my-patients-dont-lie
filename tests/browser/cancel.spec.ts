@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 // A voice start that never finishes connecting, so the cancel button shows.
 async function holdConnecting(page: import('@playwright/test').Page) {

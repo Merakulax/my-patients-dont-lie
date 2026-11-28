@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 test('without ?debug=1 there is no drawer and no debug request', async ({
   page,

@@ -7,6 +7,7 @@ import {
   SKILLS,
   applySession,
   baseModel,
+  learningRate,
   levelName,
   skillEvidence,
 } from '../src/student/model'
@@ -119,9 +120,10 @@ test('applySession moves levels, records reasons and does not mutate', () => {
   assert.deepEqual(model, baseModel())
   assert.equal(next.sessions, 1)
   assert.equal(next.lastLessonId, 'berger-full')
-  assert.equal(next.levels.complaint, 36)
-  assert.equal(next.levels.red_flags, 21) // 30 + 0.3 * (0 - 30)
-  assert.equal(next.levels.background, 51)
+  // First session: gains move 45% of the way, drops only 15%.
+  assert.equal(next.levels.complaint, 39) // 30 + 0.45 * (50 - 30)
+  assert.equal(next.levels.red_flags, 26) // 30 + 0.15 * (0 - 30)
+  assert.equal(next.levels.background, 62) // 30 + 0.45 * (100 - 30)
   assert.equal(next.history.length, 1)
   const change = next.history[0].changes.find((c) => c.skill === 'red_flags')!
   assert.deepEqual(change.reasons, [
@@ -139,11 +141,44 @@ test('applySession moves levels, records reasons and does not mutate', () => {
   for (const c of next.history[0].changes) assert.ok(c.reasons.length <= 2)
 })
 
-test('worked example: before 48, evidence 73 gives 56', () => {
-  const model = baseModel()
+test('worked example after five sessions: before 48, evidence 73 gives 57', () => {
+  const model = { ...baseModel(), sessions: 5 }
   model.levels.background = 48
   const r = report({ facts: [fact('pmh', 1, 0.73)] })
-  assert.equal(applySession(model, r, 's', 'l').levels.background, 56)
+  // Halfway through the ramp the up rate is 0.35: 48 + 0.35 * 25 = 56.75.
+  assert.equal(applySession(model, r, 's', 'l').levels.background, 57)
+})
+
+test('gains count more early and drops count more later', () => {
+  assert.equal(learningRate(0, true), 0.45)
+  assert.equal(learningRate(0, false), 0.15)
+  assert.equal(learningRate(10, true), 0.25)
+  assert.equal(learningRate(10, false), 0.35)
+  // The ramp stops after ten sessions.
+  assert.equal(learningRate(40, true), 0.25)
+  // Gains shrink and drops grow monotonically over the ramp.
+  for (let n = 1; n <= 10; n++) {
+    assert.ok(learningRate(n, true) < learningRate(n - 1, true))
+    assert.ok(learningRate(n, false) > learningRate(n - 1, false))
+  }
+  // The same weak session costs a new student less than an established one.
+  const weak = report({ facts: [fact('pmh', 1, 0)] })
+  const drop = (sessions: number) => {
+    const m = { ...baseModel(), sessions }
+    m.levels.background = 60
+    return 60 - applySession(m, weak, 's', 'l').levels.background
+  }
+  assert.equal(drop(0), 9) // 0.15 * 60
+  assert.equal(drop(12), 21) // 0.35 * 60
+  // And the same strong session lifts a new student further.
+  const strong = report({ facts: [fact('pmh', 1, 1)] })
+  const gain = (sessions: number) => {
+    const m = { ...baseModel(), sessions }
+    m.levels.background = 40
+    return applySession(m, strong, 's', 'l').levels.background - 40
+  }
+  assert.equal(gain(0), 27) // 0.45 * 60
+  assert.equal(gain(12), 15) // 0.25 * 60
 })
 
 test('a quick case with no facts for a skill leaves it unchanged', () => {

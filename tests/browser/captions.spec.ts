@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 import { mockVoicePeer } from './mock-voice-peer'
 import type { Snapshot, VisibleTurn } from '../../src/shared/session'
 

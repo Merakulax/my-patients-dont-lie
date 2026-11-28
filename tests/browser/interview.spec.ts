@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 import { hydrated } from './hydrated'
 import { readFileSync } from 'node:fs'
 import { installRoomMicrophone } from './room-microphone'
@@ -52,7 +52,7 @@ test('a student can interview, review evidence and download a frozen record', as
       })
     ).status(),
   ).toBe(409)
-  await page.getByRole('button', { name: 'New interview' }).click()
+  await page.getByRole('button', { name: 'Start next case' }).first().click()
   await expect(
     page.getByRole('button', { name: 'Start interview' }),
   ).toBeEnabled()

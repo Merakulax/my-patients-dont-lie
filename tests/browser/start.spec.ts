@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 import { hydrated } from './hydrated'
 
 // The fake device and the auto-accepted prompt only apply to this file. The
