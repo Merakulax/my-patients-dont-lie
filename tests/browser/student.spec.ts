@@ -10,7 +10,7 @@ const levels = async (page: Page) => {
 test('levels are saved once per session and survive a reload', async ({
   page,
 }) => {
-  await page.goto('/?debug=1&text')
+  await page.goto('/?debug=1&text&lesson=gp-001-full')
   await page.evaluate(() => {
     localStorage.removeItem('rounds.student.v1')
     localStorage.removeItem('rounds.student.seen.v1')
@@ -44,7 +44,10 @@ test('levels are saved once per session and survive a reload', async ({
     /Sessions\s*1/,
   )
   expect(await levels(page)).toBe(first)
-  await page.getByRole('button', { name: 'Reset' }).click()
+  await page
+    .getByRole('complementary', { name: 'Debug drawer' })
+    .getByRole('button', { name: 'Reset', exact: true })
+    .click()
   await expect(page.getByRole('region', { name: 'Student' })).toContainText(
     /Sessions\s*0/,
   )
@@ -58,7 +61,7 @@ test('levels are saved once per session and survive a reload', async ({
 })
 
 test('a demo profile can be loaded in the drawer', async ({ page }) => {
-  await page.goto('/?debug=1&text')
+  await page.goto('/?debug=1&text&lesson=gp-001-full')
   await page.getByRole('button', { name: 'Debug', exact: true }).click()
   await page
     .getByRole('button', { name: 'Good listener, misses warning signs' })
@@ -66,5 +69,8 @@ test('a demo profile can be loaded in the drawer', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Student' })).toContainText(
     /Building trust\s*62/,
   )
-  await page.getByRole('button', { name: 'Reset' }).click()
+  await page
+    .getByRole('complementary', { name: 'Debug drawer' })
+    .getByRole('button', { name: 'Reset', exact: true })
+    .click()
 })

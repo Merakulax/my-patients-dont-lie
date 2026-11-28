@@ -70,7 +70,7 @@ test('Chrome capture rejects the bystander and transcribes the complete foregrou
       return channel
     }
   })
-  await page.goto('/?mic=crowded')
+  await page.goto('/?mic=crowded&lesson=gp-001-full')
   await page.getByRole('combobox', { name: 'Voice control' }).selectOption('crowded')
   await page.getByRole('button', { name: 'Start interview' }).click()
   try {

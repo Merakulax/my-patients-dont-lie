@@ -14,7 +14,7 @@ test('an inconclusive microphone check starts muted and only transmits while hel
     route.fulfill({ json: { sdp: 'mock' } }),
   )
   await page.route('**/ready', (route) => route.fulfill({ json: {} }))
-  await page.goto('/')
+  await page.goto('/?lesson=gp-001-full')
   await hydrated(page)
   await page
     .getByRole('combobox', { name: 'Voice control' })
@@ -103,7 +103,7 @@ test('a stalled crowded room filter falls back to a closed microphone', async ({
     route.fulfill({ json: { sdp: 'mock' } }),
   )
   await page.route('**/ready', (route) => route.fulfill({ json: {} }))
-  await page.goto('/?mic=crowded')
+  await page.goto('/?mic=crowded&lesson=gp-001-full')
   await hydrated(page)
   await page
     .getByRole('combobox', { name: 'Voice control' })
@@ -174,7 +174,7 @@ for (const mode of ['hold', 'crowded'] as const) {
       page.evaluate(() =>
         (window as unknown as { askOverCrowd(): Promise<void> }).askOverCrowd(),
       )
-    await page.goto('/')
+    await page.goto('/?lesson=gp-001-full')
     await hydrated(page)
     if (mode === 'crowded')
       await page

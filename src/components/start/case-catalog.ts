@@ -6,8 +6,6 @@ export function caseChoices(): CaseChoice[] {
   const preferred = loadCase()
   const first = CASES.find((c) => c.caseId === preferred.case_id) ?? {
     caseId: preferred.case_id,
-    manner: 'Waiting patient',
-    note: 'Ready for an interview',
     portraitDir: '/patient',
   }
   const ordered = [first, ...CASES.filter((c) => c.caseId !== first.caseId)]
@@ -22,6 +20,12 @@ export function caseChoices(): CaseChoice[] {
           minutes: Math.round(patient.time_budget_s / 60),
           findings: patient.facts.length,
         },
+        ...(patient.quick && {
+          quick: {
+            minutes: Math.round(patient.quick.time_budget_s / 60),
+            findings: patient.quick.fact_ids.length,
+          },
+        }),
       },
     ]
   })

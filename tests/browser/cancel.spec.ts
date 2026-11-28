@@ -50,7 +50,7 @@ test('a failed cancel keeps the start screen, shows the error and can be retried
   page,
 }) => {
   const ends = await holdConnecting(page)
-  await page.goto('/')
+  await page.goto('/?lesson=gp-001-full')
   await page.getByRole('button', { name: 'Start interview' }).click()
   const cancel = page.getByRole('button', { name: 'Cancel connection' })
   await cancel.click()
@@ -62,7 +62,7 @@ test('a failed cancel keeps the start screen, shows the error and can be retried
   await expect(page.locator('.alert')).toContainText('End failed')
   await expect(page.getByText('Could not cancel.')).toBeVisible()
   await expect(
-    page.getByRole('heading', { name: 'Your next patient is in the room.' }),
+    page.getByRole('heading', { name: 'Your next patient is picked for you.' }),
   ).toBeVisible()
   await expect(page.getByRole('button', { name: 'End interview' })).toHaveCount(
     0,

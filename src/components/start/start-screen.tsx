@@ -1,18 +1,34 @@
 'use client'
 
 import { Keyboard, Mic, Play } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { MicCheck } from '@/client/crowded-room'
+import { useStudent } from '@/client/use-student'
 import type { MicMode } from '@/client/voice'
-import type { Mode } from '@/shared/session'
-import { lengthLine, type CaseChoice } from './cases'
+import type { Length, Mode } from '@/shared/session'
+import { SKILLS } from '@/student/model'
+import { recommend } from '@/student/recommend'
+import {
+  lessonChoices,
+  lessonLine,
+  type CaseChoice,
+  type LessonChoice,
+} from './cases'
+import { SkillList } from './skill-list'
 import { playTestTone, useMicLevel } from './use-mic-level'
 
 type Props = {
   cases: CaseChoice[]
   phase: string
   hasSession: boolean
-  onStart: (mode: Mode, micMode: MicMode, caseId: string) => void | Promise<void>
+  onStart: (
+    mode: Mode,
+    micMode: MicMode,
+    caseId: string,
+    length: Length,
+  ) => void | Promise<void>
+  // Preselects a lesson, for example the next lesson offered on the debrief.
+  initialLessonId?: string
   micCheck?: MicCheck
   cancelling?: boolean
   cancelFailed?: boolean
@@ -21,26 +37,75 @@ type Props = {
   scriptedText?: boolean
 }
 
+const NAMES = SKILLS.map((s) => s.name)
+
+// Skill names in the reason are set in bold.
+function Emphasised({ text }: { text: string }) {
+  const parts = text.split(
+    new RegExp(
+      `(${NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
+    ),
+  )
+  return (
+    <>
+      {parts.map((part, i) =>
+        NAMES.includes(part) ? (
+          <b key={i}>{part}</b>
+        ) : (
+          <Fragment key={i}>{part}</Fragment>
+        ),
+      )}
+    </>
+  )
+}
+
+const LAST = [
+  '',
+  'your first interview',
+  'your last two interviews',
+  'your last three interviews',
+]
+
 export function StartScreen({
   cases,
   phase,
   hasSession,
   onStart,
+  initialLessonId,
   micCheck,
   cancelling = false,
   cancelFailed = false,
   onCancel,
   scriptedText = false,
 }: Props) {
-  const [chosen, setChosen] = useState(cases[0].caseId)
-  const selected = cases.find((c) => c.caseId === chosen) ?? cases[0]
+  const { model, reset } = useStudent()
+  const lessons = lessonChoices(cases)
+  const pick = recommend(model, lessons)
+  const recommended = pick.lesson
+  // Until the student picks, the selection follows the recommendation, which
+  // can change once the stored model is read after hydration.
+  const [chosen, setChosen] = useState<string | null>(
+    lessons.some((l) => l.lessonId === initialLessonId)
+      ? initialLessonId!
+      : null,
+  )
+  const selected: LessonChoice =
+    lessons.find((l) => l.lessonId === chosen) ?? recommended
+  const [tips, setTips] = useState<'before' | 'later' | null>(null)
+  const tipsNow = tips ?? (pick.target === 1 ? 'before' : 'later')
+  const others = lessons.filter((l) => l !== recommended)
+  const first = model.sessions === 0
+  const lead = first
+    ? 'Start with a short one. You know nothing about them yet.'
+    : `Chosen from how ${LAST[model.sessions] ?? `your last ${model.sessions} interviews`} went. You know nothing about them yet.`
+  const reason = first ? 'A first visit to see where you stand.' : pick.reason
   const mic = useMicLevel()
   const [micMode, setMicMode] = useState<MicMode>('hold')
   const waiting = phase === 'idle'
   const connecting = phase !== 'idle' && hasSession
   const begin = (mode: Mode) => {
     mic.stop()
-    void onStart(mode, micMode, selected.caseId)
+    void onStart(mode, micMode, selected.caseId, selected.length)
   }
   const stateText =
     mic.state === 'testing'
@@ -48,56 +113,112 @@ export function StartScreen({
       : mic.state === 'denied'
         ? 'No microphone'
         : 'Not checked yet'
+  const isRecommended = selected === recommended
   return (
     <div className="start">
       <div className="start-main">
         <div className="start-lead">
           <span className="start-label">
-            General practice · Unscheduled appointment
+            Session {model.sessions + 1} · General practice
           </span>
-          <h1>Your next patient is in the room.</h1>
-          <p>
-            Choose a patient and take their history by voice, or type if you
-            prefer. Afterwards the debrief shows what you found and what you
-            missed.
-          </p>
+          <h1>Your next patient is picked for you.</h1>
+          <p>{lead}</p>
         </div>
-        <fieldset className="start-group">
-          <legend>Length</legend>
-          <div className="start-choices start-lengths">
+        <fieldset className="start-group start-lessons" disabled={!waiting}>
+          <legend className="sr">Lesson</legend>
+          <label className="sm-lesson">
+            <img src={recommended.portrait} alt="" />
+            <span className="sm-lesson-body">
+              <span className="sm-lesson-head">
+                <span className="chip">Recommended for you</span>
+                <span className="choice-row">
+                  <input
+                    type="radio"
+                    name="lesson"
+                    checked={isRecommended}
+                    onChange={() => setChosen(recommended.lessonId)}
+                  />
+                  <strong>{recommended.room}</strong>
+                </span>
+                <span>{lessonLine(recommended, true)}</span>
+              </span>
+              <span className="sm-why">
+                <span className="eyebrow">Why this patient</span>
+                <span className="sm-why-text">
+                  <Emphasised text={reason} />
+                </span>
+              </span>
+            </span>
+          </label>
+          {others.length > 0 && (
+            <div
+              className="sm-others-group"
+              role="group"
+              aria-labelledby="other-lessons"
+            >
+              <h2 id="other-lessons" className="start-legend">
+                Or choose another
+              </h2>
+              <div className="start-choices sm-others">
+                {others.map((l) => (
+                  <label className="choice choice-patient" key={l.lessonId}>
+                    <img src={l.portrait} alt="" />
+                    <span className="choice-row">
+                      <input
+                        type="radio"
+                        name="lesson"
+                        checked={selected === l}
+                        onChange={() => setChosen(l.lessonId)}
+                      />
+                      <span className="choice-text">
+                        <strong>{l.room}</strong>
+                        <span>{lessonLine(l)}</span>
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+        </fieldset>
+        <fieldset className="start-group" disabled={!waiting}>
+          <legend>Coach tips</legend>
+          <div className="start-choices sm-tips">
             <label className="choice">
-              <input type="radio" name="length" defaultChecked />
+              <input
+                type="radio"
+                name="tips"
+                checked={tipsNow === 'before'}
+                onChange={() => setTips('before')}
+              />
               <span className="choice-text">
-                <strong>Full case</strong>
-                <span>{lengthLine(selected.length)}</span>
+                <strong>Two tips before I start</strong>
+                <span>What to watch for in this lesson</span>
+              </span>
+            </label>
+            <label className="choice">
+              <input
+                type="radio"
+                name="tips"
+                checked={tipsNow === 'later'}
+                onChange={() => setTips('later')}
+              />
+              <span className="choice-text">
+                <strong>No tips now</strong>
+                <span>Show them in the debrief instead</span>
               </span>
             </label>
           </div>
         </fieldset>
-        <fieldset className="start-group" disabled={!waiting}>
-          <legend>Who is waiting</legend>
-          <div className="start-choices start-patients">
-            {cases.map((c) => (
-              <label className="choice choice-patient" key={c.caseId}>
-                <img src={c.portraitDir + '/neutral.webp'} alt="" />
-                <span className="choice-row">
-                  <input
-                    type="radio"
-                    name="patient"
-                    checked={chosen === c.caseId}
-                    onChange={() => setChosen(c.caseId)}
-                  />
-                  <span className="choice-text">
-                    <strong>{c.manner}</strong>
-                    <span>{c.note}</span>
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
       </div>
       <div className="start-panel">
+        <SkillList
+          model={model}
+          focus={selected.focus}
+          onReset={reset}
+          disabled={!waiting}
+        />
+        <hr className="start-rule" />
         <section className="start-sound" aria-labelledby="sound-check">
           <h2 id="sound-check">Sound check</h2>
           <div className="start-mic">
