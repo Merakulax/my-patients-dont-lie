@@ -80,7 +80,8 @@ This keeps it fair. Low relevance only means the patient won't bring it up; a st
 
 ## 4. Rapport model
 
-Rapport is one number from 0 to 1, kept by code. Each student turn is classified (same gate call as the ask level) and rapport changes by the events below. It is shown in the debrief as a curve.
+The patient tool maintains rapport between 0 and 1.
+It applies the events below once per student input and logs the result for the debrief.
 
 ### 4.1 Start value
 

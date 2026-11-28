@@ -17,9 +17,9 @@ If you work with an AI coding agent, give it the issue number and tell it to sta
 
 ## While you work
 
-- **Stay in your files.** Each issue has a "Files you own" list. Tracks that run in parallel have separate folders, see [architecture.md section 2](docs/design/architecture.md). If you need a change in someone else's file, comment on their issue or ask them. Don't edit it yourself.
+- **Stay in your files.** Each issue has a "Files you own" list. Tracks that run in parallel have separate folders, see [code ownership](docs/design/architecture.md#code-ownership). If you need a change in someone else's file, comment on their issue or ask them. Don't edit it yourself.
 - **The contract is frozen.** `src/contract/` and `fixtures/` only change through a PR labelled `contract change` that both developers approve.
-- **Branch name:** issue number and short name, e.g. `12-tts-playback`.
+- **Branch name:** issue number and short name, e.g. `12-patient-tool`.
 - **Pull request:** write `Closes #12` in the description so the issue closes on merge. Keep PRs small. Another team member takes a short look and merges. Don't wait more than 30 minutes for a review: if nobody is free and checks are green, merge it yourself.
 - **Markdown** (everything in `docs/`) goes straight to `main` without a PR.
 - **Decisions** made along the way go into the [decision log](docs/decisions/README.md).
@@ -28,7 +28,8 @@ If you work with an AI coding agent, give it the issue number and tell it to sta
 
 1. Every acceptance criterion in the issue is ticked.
 2. The PR is merged and the issue is closed.
-3. **Unblock the next tasks.** Look at the "Unblocks" column for your issue in [docs/plan.md](docs/plan.md). For each listed issue whose blockers are now all closed, replace the label `status: blocked` with `status: ready`.
+3. **Unblock the next tasks.** Check dependent issues against the [build plan](docs/plan.md).
+   When all blockers are closed, replace the label `status: blocked` with `status: ready`.
 
 ## Giving a task back
 
@@ -53,4 +54,4 @@ If you are stuck or switch to something else: remove yourself as assignee and le
 
 ## New tasks
 
-Found something that needs doing? Open an issue with the same sections as the existing ones (goal, files you own, acceptance criteria, depends on), give it a phase, an area and a status label, and add a row to the table in [docs/plan.md](docs/plan.md).
+Found something that needs doing? Open an issue with the same sections as the existing ones (goal, files you own, acceptance criteria, depends on), give it a phase, an area and a status label, and list it under the appropriate milestone in the [build plan](docs/plan.md).
