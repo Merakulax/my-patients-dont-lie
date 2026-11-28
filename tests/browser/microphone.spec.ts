@@ -1,4 +1,4 @@
-import { expect, test } from './test'
+import { expect, test, openSoundCheck } from './test'
 import { hydrated } from './hydrated'
 import { mockVoicePeer } from './mock-voice-peer'
 import { installRoomMicrophone } from './room-microphone'
@@ -28,7 +28,10 @@ for (const filterAvailable of [true, false]) {
         })
       await page.goto('/?lesson=gp-001-full')
       await hydrated(page)
-    await page.getByRole('combobox', { name: 'Voice control' }).selectOption('hands-free')
+      await openSoundCheck(page)
+      await page
+        .getByRole('combobox', { name: 'Voice control' })
+        .selectOption('hands-free')
       await page.getByRole('button', { name: 'Start interview' }).click()
       const mute = page.getByRole('button', { name: 'Mute', exact: true })
       await expect(mute).toBeEnabled()

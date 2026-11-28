@@ -1,7 +1,7 @@
 'use client'
 
-import { Keyboard, Mic, Play } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { ChevronDown, Keyboard, Mic, Play } from 'lucide-react'
+import { Fragment, useEffect, useState } from 'react'
 import type { MicCheck } from '@/client/crowded-room'
 import { useStudent } from '@/client/use-student'
 import type { MicMode } from '@/client/voice'
@@ -40,6 +40,25 @@ type Props = {
 }
 
 const NAMES = SKILLS.map((s) => s.name)
+
+const MIC_MODES: { value: MicMode; label: string }[] = [
+  { value: 'hold', label: 'Hold Space to speak' },
+  { value: 'hands-free', label: 'Hands-free' },
+  { value: 'crowded', label: 'Hands-free with room check' },
+]
+
+// 'denied' when the browser has blocked the microphone for this site, null
+// when it cannot tell (no Permissions API, or no 'microphone' entry).
+async function micPermission(): Promise<PermissionState | null> {
+  try {
+    const status = await navigator.permissions.query({
+      name: 'microphone' as PermissionName,
+    })
+    return status.state
+  } catch {
+    return null
+  }
+}
 
 // Skill names in the reason are set in bold.
 function Emphasised({ text }: { text: string }) {
@@ -104,10 +123,41 @@ export function StartScreen({
   const [micMode, setMicMode] = useState<MicMode>('hold')
   const waiting = phase === 'idle'
   const connecting = phase !== 'idle' && hasSession
-  const begin = (mode: Mode) => {
-    mic.stop()
-    void onStart(mode, micMode, selected.caseId, selected.length)
+  // The sound check is optional: collapsed to one row unless the student
+  // opens it, or a start fails because the microphone is blocked.
+  const [soundOpen, setSoundOpen] = useState(false)
+  const [blocked, setBlocked] = useState(false)
+  useEffect(() => {
+    if (mic.state === 'testing') setBlocked(false)
+  }, [mic.state])
+  const showBlocked = () => {
+    setBlocked(true)
+    setSoundOpen(true)
   }
+  const begin = async (mode: Mode) => {
+    mic.stop()
+    if (mode === 'voice') {
+      // A blocked microphone fails every voice start, so say how to fix it
+      // instead of creating a session that is torn down at once.
+      if ((await micPermission()) === 'denied') return showBlocked()
+      setBlocked(false)
+    }
+    await onStart(mode, micMode, selected.caseId, selected.length)
+    // The student may have answered the browser's prompt with "Block".
+    if (mode === 'voice' && (await micPermission()) === 'denied') showBlocked()
+  }
+  const toggleSound = () => {
+    if (soundOpen) mic.stop()
+    setSoundOpen(!soundOpen)
+  }
+  // Bring the opened controls into view; they start just below the fold.
+  useEffect(() => {
+    if (soundOpen)
+      document
+        .getElementById('sound-check-body')
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [soundOpen])
+  const micModeLabel = MIC_MODES.find((m) => m.value === micMode)!.label
   const stateText =
     mic.state === 'testing'
       ? 'Hearing you'
@@ -216,10 +266,16 @@ export function StartScreen({
           </div>
         ) : (
           <div className="start-go">
+            {blocked && (
+              <p className="mic-blocked" role="alert">
+                Your browser is blocking the microphone. Allow it for this site,
+                then start again.
+              </p>
+            )}
             <button
               className="start-primary"
               disabled={!waiting}
-              onClick={() => begin('voice')}
+              onClick={() => void begin('voice')}
             >
               {phase === 'connecting' ? (
                 'Connecting…'
@@ -233,66 +289,82 @@ export function StartScreen({
               <button
                 className="outline"
                 disabled={!waiting}
-                onClick={() => begin('text')}
+                onClick={() => void begin('text')}
               >
                 <Keyboard size={16} /> Use text
               </button>
             )}
           </div>
         )}
-        <hr className="start-rule" />
-        <section
-          className="start-sound start-strip"
-          aria-labelledby="sound-check"
-        >
-          <div className="start-mic">
-            <div className="start-mic-row">
-              <h2 id="sound-check">Sound check</h2>
-              <span className={'mic-state mic-' + mic.state}>{stateText}</span>
+        <section className="start-sound" aria-label="Sound check">
+          <button
+            type="button"
+            className="sound-toggle"
+            aria-expanded={soundOpen}
+            aria-controls="sound-check-body"
+            onClick={toggleSound}
+          >
+            <span>
+              Sound check <span aria-hidden="true">·</span>{' '}
+              <span className="sound-mode">{micModeLabel}</span>
+            </span>
+            <ChevronDown className="chevron" size={16} aria-hidden="true" />
+          </button>
+          <div id="sound-check-body" className="sound-body" hidden={!soundOpen}>
+            <div className="start-mic">
+              <div className="start-mic-row">
+                <span>Microphone</span>
+                <span className={'mic-state mic-' + mic.state}>
+                  {stateText}
+                </span>
+              </div>
+              <div
+                className="meter"
+                role="meter"
+                aria-label="Microphone level"
+                aria-valuemin={0}
+                aria-valuemax={1}
+                aria-valuenow={Number(mic.level.toFixed(3))}
+              >
+                <div style={{ width: `${Math.round(mic.level * 100)}%` }} />
+              </div>
+              <p className="mic-note" role="status">
+                {mic.state === 'denied' &&
+                  'No microphone. You can type instead.'}
+              </p>
             </div>
-            <div
-              className="meter"
-              role="meter"
-              aria-label="Microphone level"
-              aria-valuemin={0}
-              aria-valuemax={1}
-              aria-valuenow={Number(mic.level.toFixed(3))}
-            >
-              <div style={{ width: `${Math.round(mic.level * 100)}%` }} />
+            <div className="start-tests">
+              <button
+                className="outline"
+                aria-pressed={mic.state === 'testing'}
+                onClick={mic.toggle}
+                disabled={!waiting}
+              >
+                <Mic size={15} /> Test microphone
+              </button>
+              <button
+                className="outline"
+                onClick={playTestTone}
+                disabled={!waiting}
+              >
+                <Play size={15} /> Play test sound
+              </button>
             </div>
-            <p className="mic-note" role="status">
-              {mic.state === 'denied' && 'No microphone. You can type instead.'}
-            </p>
+            <label className="mic-mode">
+              Voice control
+              <select
+                value={micMode}
+                disabled={!waiting}
+                onChange={(event) => setMicMode(event.target.value as MicMode)}
+              >
+                {MIC_MODES.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-          <div className="start-tests">
-            <button
-              className="outline"
-              aria-pressed={mic.state === 'testing'}
-              onClick={mic.toggle}
-              disabled={!waiting}
-            >
-              <Mic size={15} /> Test microphone
-            </button>
-            <button
-              className="outline"
-              onClick={playTestTone}
-              disabled={!waiting}
-            >
-              <Play size={15} /> Play test sound
-            </button>
-          </div>
-          <label className="mic-mode">
-            Voice control
-            <select
-              value={micMode}
-              disabled={!waiting}
-              onChange={(event) => setMicMode(event.target.value as MicMode)}
-            >
-              <option value="hold">Hold Space to speak</option>
-              <option value="hands-free">Hands-free</option>
-              <option value="crowded">Hands-free with room check</option>
-            </select>
-          </label>
         </section>
         <p className="start-fine">
           The patient is simulated by AI. No audio is stored, only the
