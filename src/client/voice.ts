@@ -1,8 +1,13 @@
 import { captureCaption, type Caption } from './captions'
 import { hasWords } from '../shared/session'
+import { captureConstraints, loadMicrophoneFilter } from './microphone'
+import { calibrateRoomMicrophone, type MicCheck } from './crowded-room'
 
 type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
+export type MicMode = 'hold' | 'hands-free' | 'crowded'
 type Callbacks = {
+  micCheck: (step: MicCheck) => void
+  manualMic: () => void
   activity: (activity: Activity) => void
   error: (message: string) => void
   caption: (caption: Caption) => void
@@ -21,6 +26,24 @@ export function createVoice(cb: Callbacks) {
   analyser.fftSize = 256
   const samples = new Float32Array(analyser.fftSize)
   let local: MediaStream | null = null
+  let filter: Awaited<ReturnType<typeof loadMicrophoneFilter>>
+  let roomMic: Awaited<ReturnType<typeof calibrateRoomMicrophone>> | undefined
+  const setup = new AbortController()
+  let manualMic = false
+  let holding = false
+  let released = false
+  let activeSpeech: string | undefined
+  let releaseTimer: ReturnType<typeof setTimeout> | undefined
+  function commitHeldSpeech() {
+    clearTimeout(releaseTimer)
+    releaseTimer = undefined
+    if (manualMic && activeSpeech && channel.readyState === 'open') {
+      channel.send(JSON.stringify({ type: 'input_audio_buffer.commit' }))
+      activeSpeech = undefined
+      released = false
+    }
+  }
+  let outgoing: MediaStream | undefined
   let source: MediaStreamAudioSourceNode | null = null
   let closed = false
   let finishing = false
@@ -68,15 +91,26 @@ export function createVoice(cb: Callbacks) {
   function close() {
     if (closed) return
     closed = true
+    clearTimeout(releaseTimer)
+    setup.abort()
     rejectConnection(new Error('Voice connection closed.'))
     stopMeter()
     local?.getTracks().forEach((t) => t.stop())
+    filter?.close()
+    roomMic?.close()
     channel.close()
     peer.close()
     audio.pause()
     audio.srcObject = null
     source?.disconnect()
     void ctx.close().catch(() => {})
+  }
+  function enableMicrophone(enabled: boolean) {
+    roomMic?.listen(enabled, manualMic)
+    for (const stream of [local, outgoing])
+      stream?.getAudioTracks().forEach((track) => {
+        track.enabled = enabled
+      })
   }
   peer.ontrack = ({ streams, track }) => {
     if (closed || finishing) return
@@ -113,6 +147,22 @@ export function createVoice(cb: Callbacks) {
     }
     cb.event?.(event)
     const itemId = event.item_id
+    if (
+      event.type === 'input_audio_buffer.speech_started' &&
+      typeof itemId === 'string' &&
+      !observedInputItems.has(itemId)
+    ) {
+      activeSpeech = itemId
+      // A quick release can precede the server's first VAD notification.
+      if (manualMic && !holding && released && releaseTimer === undefined)
+        releaseTimer = setTimeout(commitHeldSpeech, 0)
+    }
+    if (
+      (event.type === 'input_audio_buffer.speech_stopped' ||
+        event.type === 'input_audio_buffer.committed') &&
+      activeSpeech === itemId
+    )
+      activeSpeech = undefined
     const latestInput =
       typeof itemId === 'string' && itemId === pendingInputItem
     if (typeof itemId === 'string') {
@@ -198,35 +248,58 @@ export function createVoice(cb: Callbacks) {
         cb.refresh()
         break
       case 'output_audio_buffer.cleared':
-        if (!response || (event.response_id && response !== event.response_id)) break
+        if (!response || (event.response_id && response !== event.response_id))
+          break
         stopMeter()
         cb.activity('thinking')
         cb.refresh()
         break
     }
   }
-  async function start() {
+  async function start(micMode: MicMode = 'hold') {
     if (!navigator.mediaDevices?.getUserMedia)
       throw new Error(
         'Microphone access needs localhost or HTTPS. You can also start a text session.',
       )
     await ctx.resume()
+    if (micMode === 'hands-free') filter = await loadMicrophoneFilter()
+    if (closed || finishing) {
+      filter?.close()
+      throw new Error('Connection cancelled.')
+    }
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
+      // Some capture devices only honor noiseSuppression when the track is opened.
+      audio:
+        micMode === 'hands-free'
+          ? captureConstraints(!filter?.available)
+          : { ...captureConstraints(true), autoGainControl: false },
     })
     if (closed || finishing) {
       stream.getTracks().forEach((t) => t.stop())
       throw new Error('Connection cancelled.')
     }
     local = stream
-    for (const track of stream.getAudioTracks()) {
-      track.enabled = false
-      peer.addTrack(track, stream)
+    manualMic = micMode === 'hold'
+    if (micMode === 'crowded') {
+      roomMic = await calibrateRoomMicrophone(
+        ctx,
+        stream,
+        setup.signal,
+        cb.micCheck,
+        cb.error,
+      )
+      if (closed || finishing) {
+        roomMic?.close()
+        throw new Error('Connection cancelled.')
+      }
+      manualMic = !roomMic
+      cb.micCheck(null)
     }
+    if (manualMic) cb.manualMic()
+    outgoing = roomMic?.stream ?? filter?.connect(stream) ?? stream
+    enableMicrophone(false)
+    for (const track of outgoing.getAudioTracks())
+      peer.addTrack(track, outgoing)
     const offer = await peer.createOffer()
     await peer.setLocalDescription(offer)
     const answer = (await cb.post('connect', { sdp: offer.sdp })) as {
@@ -256,7 +329,7 @@ export function createVoice(cb: Callbacks) {
     if (closed || finishing) throw new Error('Connection cancelled.')
     await cb.post('ready', {})
     if (closed || finishing) return
-    for (const t of stream.getAudioTracks()) t.enabled = true
+    enableMicrophone(!manualMic)
   }
   function submit(text: string) {
     if (closed || finishing || channel.readyState !== 'open')
@@ -284,15 +357,51 @@ export function createVoice(cb: Callbacks) {
     pendingInputItem: () => pendingInputItem,
     finishInput: () => {
       finishing = true
-      local?.getAudioTracks().forEach((track) => {
-        track.enabled = false
-      })
+      setup.abort()
+      enableMicrophone(false)
+      commitHeldSpeech()
       audio.pause()
       stopMeter()
     },
-    mute: (muted: boolean) =>
-      local?.getAudioTracks().forEach((t) => {
-        t.enabled = !muted && !finishing
-      }),
+    mute: (muted: boolean) => enableMicrophone(!muted && !finishing && !closed),
+    switchToHoldToSpeak: () => {
+      if (manualMic || closed || finishing) return
+      manualMic = true
+      enableMicrophone(false)
+      cb.manualMic()
+    },
+    switchToHandsFree: async () => {
+      if (!manualMic || closed || finishing) return false
+      clearTimeout(releaseTimer)
+      releaseTimer = undefined
+      manualMic = false
+      holding = false
+      released = false
+      // Hold mode turns automatic gain off. An open microphone without the room gate needs it.
+      if (!roomMic)
+        await Promise.all(
+          (local?.getAudioTracks() ?? []).map((track) =>
+            Promise.resolve()
+              .then(() => track.applyConstraints(captureConstraints(true)))
+              .catch(() => {}),
+          ),
+        )
+      if (closed || finishing || manualMic) return false
+      enableMicrophone(true)
+      return true
+    },
+    hold: (pressed: boolean) => {
+      if (!manualMic || closed || finishing) return false
+      if (holding === pressed) return true
+      holding = pressed
+      released = !pressed
+      clearTimeout(releaseTimer)
+      releaseTimer = undefined
+      enableMicrophone(pressed)
+      // Muting a WebRTC track can stop packets before VAD observes a trailing pause.
+      // Allow in-flight speech to arrive, then finish any item still open on release.
+      if (!pressed) releaseTimer = setTimeout(commitHeldSpeech, 350)
+      return true
+    },
   }
 }

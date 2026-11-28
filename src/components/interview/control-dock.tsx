@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { HoldToSpeak } from './hold-to-speak'
 import { AudioLines, Mic, MicOff, Send, Square } from 'lucide-react'
 
 type Props = {
@@ -14,6 +15,10 @@ type Props = {
   onEnd: () => void | Promise<void>
   onStartOver: () => void
   onToggleMute: () => void
+  manualMic: boolean
+  onHold: (pressed: boolean) => void
+  onSwitchToHold: () => void
+  onSwitchToHandsFree: () => void
 }
 
 export function ControlDock({
@@ -27,6 +32,10 @@ export function ControlDock({
   onEnd,
   onStartOver,
   onToggleMute,
+  manualMic,
+  onHold,
+  onSwitchToHold,
+  onSwitchToHandsFree,
 }: Props) {
   const [draft, setDraft] = useState('')
   const active = phase === 'active'
@@ -55,8 +64,12 @@ export function ControlDock({
             {active
               ? voice
                 ? muted
-                  ? 'Microphone muted'
-                  : 'Microphone connected'
+                  ? manualMic
+                    ? 'Hold Space or the microphone button to speak.'
+                    : 'Microphone muted'
+                  : manualMic
+                    ? 'Microphone open. Release to mute.'
+                    : 'Microphone connected'
                 : 'Type a question for your patient.'
               : 'Preparing your debrief.'}
           </p>
@@ -84,7 +97,20 @@ export function ControlDock({
             </button>
           </form>
           <div className="active-actions">
-            {voice && (
+            {voice && !manualMic && (
+              <button className="secondary" onClick={onSwitchToHold}>
+                Switch to hold to speak
+              </button>
+            )}
+            {voice && manualMic && (
+              <HoldToSpeak muted={muted} onHold={onHold} />
+            )}
+            {voice && manualMic && (
+              <button className="secondary" onClick={onSwitchToHandsFree}>
+                Switch to hands-free
+              </button>
+            )}
+            {voice && !manualMic && (
               <button className="secondary" onClick={onToggleMute}>
                 {muted ? <MicOff size={16} /> : <Mic size={16} />}{' '}
                 {muted ? 'Unmute' : 'Mute'}

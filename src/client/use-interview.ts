@@ -7,7 +7,8 @@ import {
   useState,
 } from 'react'
 import type { Mode, Snapshot } from '../shared/session'
-import { createVoice, type Voice } from './voice'
+import { createVoice, type MicMode, type Voice } from './voice'
+import type { MicCheck } from './crowded-room'
 import type { Caption } from './captions'
 
 const api = '/api/sessions'
@@ -54,6 +55,8 @@ export function useInterview() {
   const [activity, setActivity] = useState<Activity>('listening')
   const [error, setError] = useState<string | null>(null)
   const [muted, setMuted] = useState(false)
+  const [micCheck, setMicCheck] = useState<MicCheck>(null)
+  const [manualMic, setManualMic] = useState(false)
   const [busy, setBusy] = useState(false)
   const [captions, setCaptions] = useState(() => new Map<string, Caption>())
   const id = useRef<string | null>(null)
@@ -191,7 +194,7 @@ export function useInterview() {
       ackTasks.current.set(t.id, task)
     }
   }, [phase, session])
-  async function start(mode: Mode) {
+  async function start(mode: Mode, micMode: MicMode = 'hold') {
     if (locked.current || id.current) return
     locked.current = true
     const version = ++generation.current
@@ -200,6 +203,8 @@ export function useInterview() {
     setActivity('listening')
     setError(null)
     setMuted(false)
+    setMicCheck(null)
+    setManualMic(false)
     let key: string | undefined
     try {
       const first = await request<Snapshot>(api, { mode })
@@ -220,6 +225,15 @@ export function useInterview() {
             'This browser cannot start a voice call. Open a current browser or choose text practice.',
           )
         const connection = createVoice({
+          manualMic: () => {
+            if (generation.current === version) {
+              setManualMic(true)
+              setMuted(true)
+            }
+          },
+          micCheck: (step) => {
+            if (generation.current === version) setMicCheck(step)
+          },
           activity: setActivity,
           caption: (update) => {
             if (
@@ -236,7 +250,7 @@ export function useInterview() {
           post: (action, data) => request(endpoint(target, action), data),
         })
         voice.current = connection
-        await connection.start()
+        await connection.start(micMode)
       }
       if (generation.current !== version) return
       sessionStorage.setItem(storageKey, key)
@@ -375,8 +389,22 @@ export function useInterview() {
     voice.current?.mute(next)
     setMuted(next)
   }
+  const holdMic = useCallback((held: boolean) => {
+    if (voice.current?.hold(held)) setMuted(!held)
+  }, [])
   return {
     phase,
+    micCheck,
+    manualMic,
+    holdMic,
+    switchToHoldToSpeak: () => voice.current?.switchToHoldToSpeak(),
+    switchToHandsFree: async () => {
+      const connection = voice.current
+      if (!(await connection?.switchToHandsFree())) return
+      if (voice.current !== connection) return
+      setManualMic(false)
+      setMuted(false)
+    },
     session,
     captions,
     activity,
