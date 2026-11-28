@@ -10,11 +10,11 @@ export function Debrief({
   id,
   reset,
   sessionTurns,
-  patient = { name: 'Thomas Berger', age: 56 },
+  patient,
 }: {
   report: Grade
   sessionTurns?: VisibleTurn[]
-  patient?: { name: string; age: number }
+  patient?: { name: string | null; age: number | null }
   id: string
   reset: () => void
 }) {
@@ -26,11 +26,16 @@ export function Debrief({
     ]),
   )
   const summary = summarize(report)
+  // An ended session always carries the full identity. The fallback covers renders without a session.
+  const shown = {
+    name: patient?.name ?? 'Thomas Berger',
+    age: patient?.age ?? 56,
+  }
   return (
     <>
       <Steps />
       <section className="report">
-        <PatientLine patient={patient} report={report} id={id} reset={reset} />
+        <PatientLine patient={shown} report={report} id={id} reset={reset} />
         {report.speechReview?.provisional && (
           <article className="review-card">
             <h2>Provisional grade</h2>
