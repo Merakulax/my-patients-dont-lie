@@ -138,6 +138,52 @@ test('recognizable speech interrupts playback once, before or after commit; a la
   }
 })
 
+test('a retracted one-word guess leaves playback intact, and a developing question can interrupt before its final caption', () => {
+  const c = speakingCall()
+  const partial = (item_id: string, delta: string) =>
+    c.receive({ type: 'conversation.item.input_audio_transcription.delta', item_id, delta })
+  c.receive({ type: 'input_audio_buffer.speech_started', item_id: 'mic' })
+  c.receive(c.commit)
+  partial('mic', 'The')
+  c.receive(c.empty)
+  assert.equal(c.link.current?.item, 'previous')
+  c.receive({ type: 'input_audio_buffer.speech_started', item_id: 'question' })
+  partial('question', 'How')
+  partial('question', ' ')
+  partial('question', 'long')
+  assert.equal(
+    c.sent.filter((event) => event.type === 'output_audio_buffer.clear').length,
+    1,
+  )
+})
+
+test('a final one-word question can interrupt on its own', () => {
+  const c = speakingCall()
+  c.receive({ type: 'input_audio_buffer.speech_started', item_id: 'mic' })
+  c.receive({ ...c.empty, transcript: 'Why?' })
+  assert(c.sent.some((event) => event.type === 'output_audio_buffer.clear'))
+})
+
+test('a final one-word acknowledgement or fragment leaves the answer playing', () => {
+  for (const transcript of ['One.', 'Yeah.', 'okay']) {
+    const c = speakingCall()
+    c.receive({ type: 'input_audio_buffer.speech_started', item_id: 'mic' })
+    c.receive(c.commit)
+    c.receive({ ...c.empty, transcript })
+    assert.equal(c.link.current?.item, 'previous', transcript)
+    assert(!c.sent.some((event) => event.type === 'output_audio_buffer.clear'))
+    c.receive({ type: 'output_audio_buffer.stopped', response_id: 'patient' })
+    assert.notEqual(c.link.current?.item, 'mic', transcript)
+  }
+})
+
+test('a final explicit interruption word stops the answer', () => {
+  const c = speakingCall()
+  c.receive({ type: 'input_audio_buffer.speech_started', item_id: 'mic' })
+  c.receive({ ...c.empty, transcript: 'Sorry.' })
+  assert(c.sent.some((event) => event.type === 'output_audio_buffer.clear'))
+})
+
 test('a failed recognition can use committed audio, and a newer typed interruption takes priority', () => {
   for (const typed of [false, true]) {
     const c = speakingCall()
@@ -157,7 +203,12 @@ test('a failed recognition can use committed audio, and a newer typed interrupti
       type: 'conversation.item.input_audio_transcription.failed',
       item_id: 'mic',
     })
-    assert.equal(c.link.current?.item, typed ? 'typed' : 'mic')
+    assert.equal(c.link.current?.item, typed ? 'typed' : 'previous')
+    if (!typed) {
+      assert(!c.sent.some((e) => e.type === 'output_audio_buffer.clear'))
+      c.receive({ type: 'output_audio_buffer.stopped', response_id: 'patient' })
+      assert.equal(c.link.current?.item, 'mic')
+    }
     assert.equal(c.sent.filter((e) => e.type === 'response.create').length, 1)
   }
 })
