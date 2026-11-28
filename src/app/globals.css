@@ -369,6 +369,7 @@ h1 {
 .feed {
   flex: 1;
   min-height: 185px;
+  background: var(--field);
   /* Size the panel from the workstation, independently of the transcript length. */
   contain: size;
   overflow: auto;
@@ -419,31 +420,51 @@ footer span {
   margin-block-start: auto;
 }
 .transcript-message {
+  position: relative;
   max-inline-size: 90%;
-  padding: 7px 12px 9px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  padding: 7px 14px 9px;
+  background: var(--bubble-fill);
+  border-radius: 18px;
   overflow-wrap: anywhere;
   line-height: 1.4;
 }
+.transcript-message::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 11px;
+  height: 12px;
+  background: radial-gradient(
+    ellipse 8px 12px at top left,
+    transparent 93%,
+    var(--bubble-fill) 100%
+  );
+  pointer-events: none;
+}
 .patient-message {
+  --bubble-fill: #e9e9ed;
   align-self: flex-start;
-  background: var(--paper);
-  border-end-start-radius: 3px;
+  border-bottom-left-radius: 6px;
+}
+.patient-message::after {
+  left: -5px;
 }
 .student-message {
+  --bubble-fill: #006cde;
   align-self: flex-end;
-  background: var(--accent-tint);
-  border-color: color-mix(in srgb, var(--accent) 22%, var(--accent-tint));
-  border-end-end-radius: 3px;
+  border-bottom-right-radius: 6px;
+  color: #fff;
+}
+.student-message::after {
+  right: -5px;
+  transform: scaleX(-1);
 }
 .transcript-message b {
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
 }
-.student-message b {
-  color: var(--accent);
+.patient-message b {
+  color: #48484e;
 }
 .transcript-message p {
   margin-top: 2px;
@@ -454,12 +475,14 @@ footer span {
 }
 .heard-reading {
   margin-top: 6px;
-  color: var(--muted);
   font-size: 14px;
 }
 .heard-reading summary {
   cursor: pointer;
   width: fit-content;
+}
+.heard-reading summary:focus-visible {
+  outline-color: currentColor;
 }
 .composer {
   display: flex;
