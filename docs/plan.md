@@ -11,13 +11,17 @@ The work below improves it in small steps. Each step is one issue, one branch an
    Add push-to-talk (#9) and measure and tune voice latency with the new debug data (#18).
    Fix the confirmed findings from the code review: small correctness bugs (#46), lost credit when playback is not detected (#47), recovery from a stuck response or a failed End (#48), and the turn's permissions reaching the browser (#49).
 3. **Finish the session.**
-   Add the written findings step after the interview (#25) and check it against the case (#37).
+   Offer an optional five-question quiz about the encounter, then score the interview and any completed quiz (#62).
+   Show what the student did well and what to practise next, using a research-backed history-taking and communication rubric (#71).
    Explain in the debrief why each missed item matters, from checked sources (#38).
 4. **Redesign.**
    Design tokens (#4), interview stage (#13), debrief (#14) and start screen (#16) follow the design mock once it is approved.
    Give the portrait more expressions (#35) and try video portraits (#36, #19).
+   Match the patient’s facial reactions to the unfolding conversation (#68).
+   Open each session with a patient draw and close it with an interactive finish (#69).
 5. **Demo cases.**
    Drive the engine from the case file instead of Berger-specific code (#3), add a quick case of about 10 findings in 3 minutes (#39), add two more patients who talk more or less freely (#22), and reconcile the engine with the design document (#40).
+   Expand the playable library with patients from different backgrounds and with different presenting complaints (#70).
 6. **Prove and present.**
    Run simulated interviews and compare the text and voice paths (#17), report disclosure and scoring errors (#20), add the results page (#21), rehearse a short scripted demo (#23), and prepare the Devpost entry (#11) and video (#24).
 
