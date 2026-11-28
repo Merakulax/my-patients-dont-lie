@@ -72,7 +72,7 @@ test('Chrome capture rejects the bystander and transcribes the complete foregrou
   })
   await page.goto('/?mic=crowded')
   await page.getByRole('combobox', { name: 'Voice control' }).selectOption('crowded')
-  await page.getByRole('button', { name: 'Start voice interview' }).click()
+  await page.getByRole('button', { name: 'Start interview' }).click()
   try {
     await page.waitForFunction(
       () =>

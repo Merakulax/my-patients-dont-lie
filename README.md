@@ -21,7 +21,7 @@ Set `OPENAI_API_KEY` in `.env.local` or the server environment to enable live vo
 An existing `.env` also works.
 Run `npm run dev` and open [the consultation room](http://127.0.0.1:3000).
 
-Choose **Start voice interview** and allow microphone access.
+Choose **Start interview** and allow microphone access.
 Every new voice interview starts in **Hold Space to speak** mode, with the microphone closed.
 Hold Space to ask a question or interrupt the patient, then release it as soon as you finish.
 On a touch screen, press and hold **Hold to speak**.
@@ -42,7 +42,7 @@ You can also type a question during any call.
 After a pause, captions appear as the transcriber processes your speech and settle into a final transcript.
 Thomas listens to the microphone audio directly.
 If his reading differs from a final caption, expand **What Thomas heard** to see which words guided the reply.
-**Use text** starts local practice with the same case and authored replies.
+Opening the app with `?text` adds a **Use text** button that starts local practice with the same case and authored replies.
 It works without an API key or microphone.
 **End interview** closes the call and opens the debrief.
 

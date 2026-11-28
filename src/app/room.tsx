@@ -37,6 +37,10 @@ export function Room({ length }: { length: CaseLength }) {
     debug,
   } = useInterview()
   const [now, setNow] = useState(0)
+  const [scriptedText, setScriptedText] = useState(false)
+  useEffect(() => {
+    setScriptedText(new URLSearchParams(location.search).has('text'))
+  }, [])
   const guide = useRef<HTMLDialogElement>(null)
   const [cancelling, setCancelling] = useState(false)
   const active = phase === 'active'
@@ -105,6 +109,7 @@ export function Room({ length }: { length: CaseLength }) {
             cancelling={cancelPending}
             cancelFailed={cancelFailed}
             onCancel={cancel}
+            scriptedText={scriptedText}
           />
         ) : report && session ? (
           // The dock (and its draft) unmounts while the debrief shows, so a

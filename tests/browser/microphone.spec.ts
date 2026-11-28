@@ -27,7 +27,7 @@ for (const filterAvailable of [true, false]) {
         })
       await page.goto('/')
     await page.getByRole('combobox', { name: 'Voice control' }).selectOption('hands-free')
-      await page.getByRole('button', { name: 'Start voice interview' }).click()
+      await page.getByRole('button', { name: 'Start interview' }).click()
       const mute = page.getByRole('button', { name: 'Mute', exact: true })
       await expect(mute).toBeEnabled()
       expect(
