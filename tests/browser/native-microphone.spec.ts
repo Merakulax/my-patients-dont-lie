@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openSoundCheck } from './test'
 import { resolve } from 'node:path'
 
 const replay = process.env.ROUNDS_NATIVE_REPLAY_WAV
@@ -71,6 +72,7 @@ test('Chrome capture rejects the bystander and transcribes the complete foregrou
     }
   })
   await page.goto('/?mic=crowded&lesson=gp-001-full')
+  await openSoundCheck(page)
   await page
     .getByRole('combobox', { name: 'Voice control' })
     .selectOption('crowded')

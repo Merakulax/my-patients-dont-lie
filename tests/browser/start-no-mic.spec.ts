@@ -1,4 +1,4 @@
-import { test, expect } from './test'
+import { test, expect, openSoundCheck } from './test'
 
 // No fake device here: the browser has no microphone to give, and the stub
 // makes the refusal explicit.
@@ -11,6 +11,7 @@ test('without a microphone the fallback shows and text practice still starts', a
     }
   })
   await page.goto('/?text&lesson=gp-001-full')
+  await openSoundCheck(page)
   await page.getByRole('button', { name: 'Test microphone' }).click()
   await expect(page.getByRole('status')).toHaveText(
     'No microphone. You can type instead.',
