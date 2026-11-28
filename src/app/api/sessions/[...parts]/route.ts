@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { debugEnabled, debugView } from '@/server/debug'
 import { body, failure, field, result } from '@/server/http'
 import {
   active,
@@ -32,6 +33,10 @@ export async function GET(req: NextRequest, ctx: Context) {
   try {
     const { s, action } = await target(req, ctx)
     if (!action) return result(snapshot(s))
+    if (action === 'debug') {
+      if (!debugEnabled()) throw new RequestError(404, 'Unknown action.')
+      return result(debugView(s))
+    }
     if (action !== 'export') throw new RequestError(404, 'Unknown action.')
     const res = result(exportRecord(s))
     res.headers.set(

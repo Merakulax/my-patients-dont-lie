@@ -47,6 +47,7 @@ To replay the grading offline, run `npm run --silent evaluate -- /path/to/sessio
 It recomputes the report from the frozen turns and their saved evidence without making another model call.
 Each session is also saved as a private JSON file in `.data/sessions/`.
 Set `SESSION_DATA_DIR` to choose a persistent storage directory.
+Set `ROUNDS_DEBUG=1` to serve each turn's decision and timings at `/api/sessions/:id/debug`; this view contains locked facts and must never be on in a real session.
 The local app runs in one long-lived Node.js process to keep the Realtime sideband attached.
 The app stores text evidence without saving raw audio.
 
@@ -71,6 +72,7 @@ Voice activity detection precedes that measurement.
 Run `npm test`, `npm run typecheck` and `npm run build`.
 Run `npx playwright install chromium` once, then `npm run test:e2e` for the browser checks.
 For an installed Google Chrome browser, set `ROUNDS_CHROME=chrome`.
+The same commands run in CI on every pull request.
 
 To include the paid live test, set `ROUNDS_TEST_WAV` to a local WAV recording of an English question about medicine allergies.
 The test feeds the clip into a synthetic microphone, opens a real WebRTC call, and checks the patient tool, returned audio and exported evaluation.

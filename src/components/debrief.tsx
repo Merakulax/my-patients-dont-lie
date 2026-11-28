@@ -270,7 +270,17 @@ export function Debrief({
             <details key={f.id}>
               <summary>
                 <span>{f.truth}</span>
-                <small>{f.label}</small>
+                <small
+                  className={
+                    f.credit >= 1
+                      ? 'found'
+                      : f.credit <= 0
+                        ? 'missed'
+                        : undefined
+                  }
+                >
+                  {f.label}
+                </small>
                 <ArrowUpRight size={16} />
               </summary>
               {turn && turn.input !== 'opening' && (
