@@ -19,7 +19,12 @@ export const isUncovered = (fact: Pick<Fact, 'revealedAt'>) =>
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 
-export function summarize(report: Pick<Grade, 'facts' | 'unresolvedCritical'>) {
+export function summarize(
+  report: Pick<Grade, 'facts' | 'unresolvedCritical'> & {
+    // Absent in reports stored before the target existed.
+    scope?: { target?: number; targetFound?: number }
+  },
+) {
   const total = report.facts.length
   const found = report.facts.filter(isUncovered).length
   const missed = total - found
@@ -38,7 +43,21 @@ export function summarize(report: Pick<Grade, 'facts' | 'unresolvedCritical'>) {
     ...report.facts.filter((f) => !isUncovered(f) && f.critical),
     ...report.facts.filter((f) => !isUncovered(f) && !f.critical),
   ]
-  return { total, found, missed, critical, sentence, missedFacts }
+  // Shown at the top of the debrief: a high score must not hide these.
+  const safety = critical
+    ? `${critical} critical ${plural(critical, 'finding is', 'findings are')} still open. ${plural(critical, 'It is', 'They are')} marked Critical below, each with a question that opens it.`
+    : null
+  return {
+    total,
+    found,
+    missed,
+    critical,
+    sentence,
+    safety,
+    missedFacts,
+    target: report.scope?.target,
+    targetFound: report.scope?.targetFound,
+  }
 }
 
 // What to do next time, on the same footing as the takeaways in the reveal.

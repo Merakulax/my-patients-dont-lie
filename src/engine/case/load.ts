@@ -32,8 +32,7 @@ export type PatientCase = CaseFile & {
 }
 
 export class CaseError extends Error {}
-export const defaultCaseId = () =>
-  process.env.DEFAULT_CASE_ID || 'gp-001'
+export const defaultCaseId = () => process.env.DEFAULT_CASE_ID || 'gp-001'
 export const casesDirectory = () =>
   process.env.CASES_DIR || path.join(process.cwd(), 'cases')
 
@@ -57,7 +56,10 @@ export function compileCase(file: CaseFile): PatientCase {
       ]),
     ),
     identityCue: new RegExp(
-      ['your (?:full )?name|confirm.*name', file.persona.address_cue]
+      [
+        'your (?:full )?name|confirm.*name|who am i speaking|what (?:can|should|may|do) i call you',
+        file.persona.address_cue,
+      ]
         .filter(Boolean)
         .join('|'),
     ),

@@ -72,9 +72,15 @@ test('the heading counts the skills that rose', () => {
   })
   assert.equal(skillsHeading(mk([5, 2, 1, 3, 0, -1])), '4 skills grew')
   assert.equal(skillsHeading(mk([5, 0, 0, 0, 0, 0])), '1 skill grew')
+  assert.equal(skillsHeading(mk([0, 0, 0, 0, 0, 0])), 'Your skills held steady')
+  // A drop is never called steady.
   assert.equal(
     skillsHeading(mk([0, 0, -2, 0, 0, 0])),
-    'Your skills held steady',
+    '1 skill dipped this time',
+  )
+  assert.equal(
+    skillsHeading(mk([0, -4, -2, 0, 0, 0])),
+    '2 skills dipped this time',
   )
 })
 

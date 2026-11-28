@@ -84,12 +84,14 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   // Once per finished session; a reload of the same session is a no-op in the model.
   const sessionId = session?.id
   const length = session?.length ?? 'full'
-  const lessonId =
-    LESSONS.find((l) => l.caseId === session?.caseId && l.length === length)
-      ?.lessonId ?? `${session?.caseId}-${length}`
+  const lesson = LESSONS.find(
+    (l) => l.caseId === session?.caseId && l.length === length,
+  )
+  const lessonId = lesson?.lessonId ?? `${session?.caseId}-${length}`
   useEffect(() => {
-    if (report && sessionId) record(report, sessionId, lessonId)
-  }, [report, sessionId, lessonId, record])
+    if (report && sessionId)
+      record(report, sessionId, lessonId, lesson?.focus ?? [])
+  }, [report, sessionId, lessonId, lesson, record])
   const quiz = session?.quiz
   const quizOpen =
     !!quiz && (quiz.status === 'open' || quizShownFor === sessionId)

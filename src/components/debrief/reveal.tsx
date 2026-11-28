@@ -10,6 +10,7 @@ import {
 import {
   easeOut,
   RingsLegend,
+  type FindingCount,
   RingsSvg,
   RisingSkill,
   RINGS,
@@ -31,9 +32,12 @@ const SKILL_MS = 450
 const FADE_MS = 320
 
 export function skillsHeading(change: SessionChange) {
+  const count = (n: number) => `${n} ${n === 1 ? 'skill' : 'skills'}`
   const up = change.changes.filter((c) => c.after > c.before).length
-  if (!up) return 'Your skills held steady'
-  return `${up} ${up === 1 ? 'skill' : 'skills'} grew`
+  const down = change.changes.filter((c) => c.after < c.before).length
+  if (up) return `${count(up)} grew`
+  // Never call a drop "steady".
+  return down ? `${count(down)} dipped this time` : 'Your skills held steady'
 }
 
 function prefersReducedMotion() {
@@ -195,7 +199,7 @@ function RingsStep({
   report: Grade
   bonus?: number
   patient: { name: string; age: number | null }
-  found: { found: number; total: number }
+  found: FindingCount
   still: boolean
   heading: React.RefObject<HTMLHeadingElement | null>
   onContinue: () => void

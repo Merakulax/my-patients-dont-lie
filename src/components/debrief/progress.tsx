@@ -20,7 +20,7 @@ export const RINGS = [
     color: 'var(--stage-accent)',
     radius: 86,
     explanation:
-      "Share of this patient's findings you uncovered, weighted by how much they matter.",
+      'How much of the target for this visit you uncovered. The target is what the time allows: every critical finding, plus the most important others.',
   },
   {
     key: 'communication',
@@ -28,7 +28,7 @@ export const RINGS = [
     color: 'var(--stage-listen)',
     radius: 67,
     explanation:
-      'How you opened, asked and closed, from five observed behaviours.',
+      'How you opened, asked and closed, from up to five observed behaviours.',
   },
   {
     key: 'efficiency',
@@ -142,6 +142,26 @@ export function RingsSvg({
   )
 }
 
+export type FindingCount = {
+  found: number
+  total: number
+  // Set by reports that measure against a target for the visit's time.
+  target?: number
+  targetFound?: number
+}
+
+// "4 of 8 target findings", and "+2 more" for findings beyond the target.
+// Reports from before the target existed keep "4 of 13 findings".
+export function findingsLine(f: FindingCount) {
+  if (f.target === undefined || f.targetFound === undefined)
+    return `${f.found} of ${f.total} findings`
+  const extra = f.found - f.targetFound
+  return (
+    `${f.targetFound} of ${f.target} target findings` +
+    (extra > 0 ? `, +${extra} more` : '')
+  )
+}
+
 export function RingsLegend({
   report,
   findings,
@@ -149,12 +169,12 @@ export function RingsLegend({
   landed = [true, true, true],
 }: {
   report: Pick<Grade, 'coverage' | 'communication' | 'efficiency'>
-  findings: { found: number; total: number }
+  findings: FindingCount
   counts?: number[]
   landed?: boolean[]
 }) {
   const sub = [
-    `${findings.found} of ${findings.total} findings`,
+    findingsLine(findings),
     'How you talked',
     'Questions that uncovered new info',
   ]
@@ -225,7 +245,7 @@ function SkillHead({
       </span>
       <span className="sm-skill-level">
         {change.evidence === null && (
-          <small className="sm-unpractised">Not tested in this case</small>
+          <small className="sm-unpractised">Not practised</small>
         )}
         <span className="sm-level-num">{level}</span>
         {delta}
@@ -285,7 +305,7 @@ export function SkillRows({
             ) : (
               <p className="sm-reasons-none">
                 {c.evidence === null
-                  ? 'This patient had nothing to find for this skill.'
+                  ? 'You did not get to this area in this visit, so your level stayed the same.'
                   : 'Nothing stood out either way.'}
               </p>
             )}
