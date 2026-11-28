@@ -167,6 +167,7 @@ test('a slow caption can use the audio fallback once the preceding reply drains 
   c.receive({ type: 'input_audio_buffer.speech_started', item_id: 'mic' })
   c.receive(c.commit)
   assert.equal(c.link.current?.item, 'previous')
+  heardVoice(readSession(c.s.id), 'patient', 1400)
   c.receive({ type: 'output_audio_buffer.stopped', response_id: 'patient' })
   assert.equal(c.link.current?.item, 'mic')
   assert(!c.sent.some((e) => e.type === 'output_audio_buffer.clear'))

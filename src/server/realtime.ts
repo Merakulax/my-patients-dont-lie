@@ -119,6 +119,7 @@ type Job = {
   usedInputTranscript?: boolean
   captureDeadline?: number
   captureTimer?: NodeJS.Timeout
+  heardTimer?: NodeJS.Timeout
   drained?: boolean
   transcript?: string
 }
@@ -145,6 +146,8 @@ const globals = globalThis as typeof globalThis & {
   patientVoiceLinks?: Map<string, Link>
   patientVoiceBoot?: Set<string>
 }
+// The browser sends /heard when playback stops, so it usually arrives just after the sideband copy.
+const heardWaitMs = 400
 const links = (globals.patientVoiceLinks ??= new Map())
 const booting = (globals.patientVoiceBoot ??= new Set())
 const authorization = () => ({
@@ -174,6 +177,7 @@ export function closeVoice(id: string) {
   links.delete(id)
   clearTimeout(link.ttl)
   clearTimeout(link.current?.captureTimer)
+  clearTimeout(link.current?.heardTimer)
   if (link.socket.readyState === WebSocket.OPEN) link.socket.close()
   else if (link.socket.readyState === WebSocket.CONNECTING)
     link.socket.terminate()
@@ -374,8 +378,13 @@ function abandon(s: Session, link: Link, cancel = false) {
   const job = link.current
   if (!job) return
   clearTimeout(job.captureTimer)
+  const awaitingHeard = !!job.heardTimer
+  clearTimeout(job.heardTimer)
+  job.heardTimer = undefined
   link.current = undefined
   link.waiting = undefined
+  // The reply has already played out. Leave it pending so a late /heard can still confirm it.
+  if (awaitingHeard) return
   const t = s.turns.find((t) => t.id === job.item)
   if (t?.status === 'pending') {
     t.status = undeliveredVoiceStatus(t)
@@ -557,7 +566,7 @@ function settle(s: Session, link: Link, job: Job) {
     save(s)
     void reviewTurn(s.id, t)
   }
-  if (!job.done || !job.drained) return
+  if (!job.done || !job.drained || job.heardTimer) return
   t.playbackDrained = true
   if (!t.outputTranscript) {
     t.status = 'unverified'
@@ -567,6 +576,20 @@ function settle(s: Session, link: Link, job: Job) {
     confirm(s, t)
   }
   save(s)
+  if (
+    t.status === 'pending' &&
+    t.outputTranscript &&
+    !t.heardAt &&
+    !s.closingAt &&
+    link.current === job
+  ) {
+    job.heardTimer = setTimeout(() => {
+      job.heardTimer = undefined
+      if (links.get(s.id) !== link || link.current !== job) return
+      resumeListening(readSession(s.id), link)
+    }, heardWaitMs)
+    return
+  }
   resumeListening(s, link)
 }
 export function heardVoice(s: Session, responseId: string, latencyMs: unknown) {
@@ -585,6 +608,13 @@ export function heardVoice(s: Session, responseId: string, latencyMs: unknown) {
     confirm(s, t)
   }
   save(s)
+  const link = links.get(s.id)
+  const job = link?.current
+  if (link && job?.heardTimer && job.item === t.id) {
+    clearTimeout(job.heardTimer)
+    job.heardTimer = undefined
+    resumeListening(s, link)
+  }
 }
 export function handleVoiceEvent(id: string, link: Link, e: Event) {
   if (e.type.endsWith('.delta')) {

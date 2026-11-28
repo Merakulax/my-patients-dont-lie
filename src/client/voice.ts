@@ -1,4 +1,11 @@
 import { captureCaption, type Caption } from './captions'
+import {
+  playbackStopped,
+  playbackTick,
+  soundDetected,
+  startPlaybackCheck,
+  type PlaybackAction,
+} from './playback-check'
 
 type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
 type Callbacks = {
@@ -24,10 +31,10 @@ export function createVoice(cb: Callbacks) {
   let finishing = false
   let pendingInputItem: string | undefined
   const observedInputItems = new Set<string>()
-  let ackFrame = 0
+  let ackTimer: ReturnType<typeof setTimeout> | undefined
   let response: string | null = null
   let playback: { responseId: string; latencyMs: number | null } | undefined
-  let heard = false
+  let check = startPlaybackCheck()
   let endOfSpeech: number | null = null
   let replyToSpeechEnd: number | null = null
   let latency: number | null = null
@@ -40,9 +47,29 @@ export function createVoice(cb: Callbacks) {
   })
   void opened.catch(() => {})
   function stopMeter() {
-    cancelAnimationFrame(ackFrame)
-    ackFrame = 0
+    clearTimeout(ackTimer)
+    ackTimer = undefined
     response = null
+  }
+  function sendHeard() {
+    if (!response) return
+    playback = { responseId: response, latencyMs: latency }
+    void cb
+      .post('heard', playback)
+      .then(cb.refresh)
+      .catch(() => {
+        if (!closed)
+          cb.error(
+            'Playback evidence could not be saved. Check the connection.',
+          )
+      })
+  }
+  // Acts on the playback check and reports whether metering is finished.
+  function act(action: PlaybackAction) {
+    if (action === 'send') sendHeard()
+    if (action === 'wait') return false
+    stopMeter()
+    return true
   }
   function meter() {
     if (closed || !response) return
@@ -54,14 +81,19 @@ export function createVoice(cb: Callbacks) {
       ctx.state === 'running' &&
       samples.some((s) => Math.abs(s) > 0.005)
     ) {
-      heard = true
-      latency =
-        replyToSpeechEnd === null
-          ? null
-          : Math.max(0, Math.round(performance.now() - replyToSpeechEnd))
+      if (!check.heard)
+        latency =
+          replyToSpeechEnd === null
+            ? null
+            : Math.max(0, Math.round(performance.now() - replyToSpeechEnd))
+      const action = soundDetected(check)
+      // Before the stop event there is nothing left to do but wait for it.
+      if (action === 'wait') return
+      act(action)
       return
     }
-    ackFrame = requestAnimationFrame(meter)
+    if (act(playbackTick(check, performance.now()))) return
+    ackTimer = setTimeout(meter, 20)
   }
   function close() {
     if (closed) return
@@ -170,7 +202,7 @@ export function createVoice(cb: Callbacks) {
         stopMeter()
         response = event.response_id
         replyToSpeechEnd = endOfSpeech
-        heard = false
+        check = startPlaybackCheck()
         latency = null
         cb.activity('speaking')
         cb.refresh()
@@ -178,19 +210,11 @@ export function createVoice(cb: Callbacks) {
         break
       case 'output_audio_buffer.stopped':
         if (!response || response !== event.response_id) break
-        if (heard) {
-          playback = { responseId: response, latencyMs: latency }
-          void cb
-            .post('heard', playback)
-            .then(cb.refresh)
-            .catch(() => {
-              if (!closed)
-                cb.error(
-                  'Playback evidence could not be saved. Check the connection.',
-                )
-            })
+        // Without sound yet, metering goes on for a grace period (see playback-check.ts).
+        if (!act(playbackStopped(check, performance.now()))) {
+          clearTimeout(ackTimer)
+          meter()
         }
-        stopMeter()
         cb.activity('listening')
         cb.refresh()
         break
