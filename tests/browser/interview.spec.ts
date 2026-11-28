@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { installRoomMicrophone } from './room-microphone'
 
 test('a student can interview, review evidence and download a frozen record', async ({
   page,
@@ -83,7 +84,8 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
   )
   test.setTimeout(300000)
   const wave = readFileSync(process.env.ROUNDS_TEST_WAV!).toString('base64')
-  await page.addInitScript((encoded) => {
+  await page.addInitScript(installRoomMicrophone, wave)
+  await page.addInitScript(() => {
     // Count real playback starts so the test can barge in during an audible answer.
     const openChannel = RTCPeerConnection.prototype.createDataChannel
     RTCPeerConnection.prototype.createDataChannel = function (label, options) {
@@ -107,31 +109,10 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
       })
       return channel
     }
-    // Only replace microphone capture. SDP, audio transport, model and tool execution are live.
-    navigator.mediaDevices.getUserMedia = async () => {
-      const ctx = new AudioContext()
-      await ctx.resume()
-      const dest = ctx.createMediaStreamDestination()
-      const carrier = ctx.createOscillator()
-      const quiet = ctx.createGain()
-      quiet.gain.value = 0.00001
-      carrier.connect(quiet).connect(dest)
-      carrier.start()
-      const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
-      const clip = await ctx.decodeAudioData(bytes.buffer)
-      Object.assign(window, {
-        speakTestQuestion: () => {
-          const src = ctx.createBufferSource()
-          src.buffer = clip
-          src.connect(dest)
-          src.start()
-        },
-      })
-      return dest.stream
-    }
-  }, wave)
+  })
   try {
     await page.goto('/')
+    await page.getByRole('combobox', { name: 'Voice control' }).selectOption('hands-free')
     await page.getByRole('button', { name: 'Start voice interview' }).click()
     await expect
       .poll(
@@ -172,15 +153,15 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
         .toMatch(/\S/)
       return (await snapshot()).turns.at(-1).text as string
     }
-    const speak = () =>
-      page.evaluate(() =>
-        (
-          window as unknown as { speakTestQuestion(): void }
-        ).speakTestQuestion(),
-      )
+    const speak = () => page.evaluate(() => window.roomMic.speak())
     await expect
       .poll(async () => (await snapshot()).turns[0]?.status, { timeout: 35000 })
       .toBe('delivered')
+    // Noise alone must allow the opening to finish. Ask the reference question in quiet first.
+    expect(
+      (await snapshot()).turns.filter((t: { input: string }) => t.input === 'voice'),
+    ).toHaveLength(0)
+    await page.evaluate(() => window.roomMic.setNoise(false))
     await speak()
     await expect
       .poll(
@@ -263,10 +244,11 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
     )
     const quantity = 'Roughly how many would you go through on a typical day?'
     expect(await ask(quantity)).toMatch(/twenty|\b20\b|pack/i)
-    expect(await ask('And how long has that been part of your life?')).toMatch(
-      /thirty|\b30\b|three decades/i,
-    )
+    const duration = 'And how long has that been part of your life?'
+    expect(await ask(duration)).toMatch(/thirty|\b30\b|three decades/i)
     expect(await ask('Alright, thank you very much.')).not.toHaveLength(0)
+    // Repeat the same question over fan noise and key taps, this time during playback.
+    await page.evaluate(() => window.roomMic.setNoise(true))
     const beforeWork = await playbackCount()
     await typeQuestion('What do you do for work?')
     await page.waitForFunction(
@@ -316,6 +298,8 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
         .revealedAt,
     ).toBeNull()
     expect(data.turns.at(-1).status).toBe('delivered')
+    expect(data.turns.at(-1).inputTranscript?.text).toMatch(/allerg/i)
+    expect(data.turns.at(-1).inputTranscript?.text).toMatch(/medici|medicat|drug/i)
     const reply = data.turns.find((t: { input: string }) => t.input === 'voice')
     expect(reply.inputTranscript).toEqual({
       status: 'completed',
@@ -377,8 +361,18 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
       amountTurn.id,
     )
     expect(smoking.sources.some((s) => s.turnId === broadTurn.id)).toBe(false)
-    expect(smoking.disclosureFraction).toBe(1)
-    expect(smoking.sources).toHaveLength(2)
+    const durationTurn = turns.find((t) => t.question === duration)!
+    if (durationTurn.audit?.status === 'unavailable') {
+      expect(data.report.speechReview.provisional).toBe(true)
+      expect(data.report.speechReview.issues).toContainEqual(
+        expect.objectContaining({ turnId: durationTurn.id, status: 'unavailable' }),
+      )
+      expect(smoking.sources.some((s) => s.turnId === durationTurn.id)).toBe(false)
+      expect(smoking.disclosureFraction).toBe(smoking.sources.length / 2)
+    } else {
+      expect(smoking.disclosureFraction).toBe(1)
+      expect(smoking.sources).toHaveLength(2)
+    }
     const allergy = facts.find((f) => f.id === 'allergy.penicillin')!
     expect(allergy.sources).toHaveLength(2)
     expect(allergy.credit).toBe(1)

@@ -126,6 +126,7 @@ type Job = {
 type MicrophoneItem = {
   committed: boolean
   recognized: boolean
+  partial: string
   endedAt?: number
 }
 type Link = {
@@ -388,13 +389,13 @@ function abandon(s: Session, link: Link, cancel = false) {
     send(link, { type: 'output_audio_buffer.clear' })
 }
 // VAD also detects breaths and background audio. Keep an overlapping item provisional
-// until transcription produces words, or explicitly fails and we can use its audio.
+// until transcription produces words. Audio alone can still be used once playback drains.
 function microphoneItem(link: Link, item: string) {
   if (!link.started || link.seen.has(item)) return
   const items = (link.microphone ??= new Map())
   let pending = items.get(item)
   if (!pending) {
-    pending = { committed: false, recognized: false }
+    pending = { committed: false, recognized: false, partial: '' }
     items.set(item, pending)
   }
   return pending
@@ -428,11 +429,7 @@ function advanceMicrophone(s: Session, link: Link, item: string) {
     if (markUnansweredCapture(s, item)) save(s)
     return
   }
-  if (
-    caption?.status === 'completed' ||
-    (mic.committed && caption?.status === 'failed')
-  )
-    mic.recognized = true
+  if (caption?.status === 'completed') mic.recognized = true
   if (!mic.recognized && (!mic.committed || link.current)) return
   retireEarlierInputs(s, link, item)
   if (!mic.committed) {
@@ -592,11 +589,24 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
     if (
       e.type !== 'conversation.item.input_audio_transcription.delta' ||
       !e.item_id ||
-      !/[\p{L}\p{N}]/u.test(e.delta ?? '')
+      !e.delta
     )
       return
     const mic = link.microphone?.get(e.item_id)
     if (!mic || mic.recognized) return
+    mic.partial += e.delta
+    const words = mic.partial.match(
+      /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu,
+    )
+    if (!words) return
+    // A first guess such as "the" can disappear from the final caption.
+    // Stop promptly for explicit interruptions or when a phrase takes shape.
+    if (
+      link.current &&
+      words.length === 1 &&
+      !/^(wait|stop|no|sorry|actually)$/i.test(words[0])
+    )
+      return
     const session = readSession(id)
     if (session.endedAt === null && !session.closingAt) {
       mic.recognized = true

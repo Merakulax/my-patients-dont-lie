@@ -2,6 +2,8 @@
 
 import { Keyboard, Mic, Play } from 'lucide-react'
 import { useState } from 'react'
+import type { MicCheck } from '@/client/crowded-room'
+import type { MicMode } from '@/client/voice'
 import type { Mode } from '@/shared/session'
 import { CASES, lengthLine, type CaseChoice, type CaseLength } from './cases'
 import { playTestTone, useMicLevel } from './use-mic-level'
@@ -11,7 +13,8 @@ type Props = {
   cases?: CaseChoice[]
   phase: string
   hasSession: boolean
-  onStart: (mode: Mode) => void | Promise<void>
+  onStart: (mode: Mode, micMode: MicMode) => void | Promise<void>
+  micCheck?: MicCheck
   cancelling?: boolean
   cancelFailed?: boolean
   onCancel: () => void
@@ -23,17 +26,19 @@ export function StartScreen({
   phase,
   hasSession,
   onStart,
+  micCheck,
   cancelling = false,
   cancelFailed = false,
   onCancel,
 }: Props) {
   const [chosen, setChosen] = useState(cases[0]?.caseId)
   const mic = useMicLevel()
+  const [micMode, setMicMode] = useState<MicMode>('hold')
   const waiting = phase === 'idle'
   const connecting = phase !== 'idle' && hasSession
   const begin = (mode: Mode) => {
     mic.stop()
-    void onStart(mode)
+    void onStart(mode, micMode)
   }
   const stateText =
     mic.state === 'testing'
@@ -116,13 +121,30 @@ export function StartScreen({
               className="outline"
               aria-pressed={mic.state === 'testing'}
               onClick={mic.toggle}
+              disabled={!waiting}
             >
               <Mic size={16} /> Test microphone
             </button>
-            <button className="outline" onClick={playTestTone}>
+            <button
+              className="outline"
+              onClick={playTestTone}
+              disabled={!waiting}
+            >
               <Play size={16} /> Play test sound
             </button>
           </div>
+          <label className="mic-mode">
+            Voice control
+            <select
+              value={micMode}
+              disabled={!waiting}
+              onChange={(event) => setMicMode(event.target.value as MicMode)}
+            >
+              <option value="hold">Hold Space to speak</option>
+              <option value="hands-free">Hands-free</option>
+              <option value="crowded">Hands-free with room check</option>
+            </select>
+          </label>
         </section>
         <hr className="start-rule" />
         {connecting ? (
@@ -132,7 +154,11 @@ export function StartScreen({
                 ? 'Cancelling…'
                 : cancelFailed
                   ? 'Could not cancel.'
-                  : 'Connecting to your patient…'}
+                  : micCheck === 'room'
+                    ? 'Stay quiet for two seconds while we measure the room.'
+                    : micCheck === 'voice'
+                      ? 'At your usual volume, say “Hello, can you hear me clearly?”'
+                      : 'Connecting to your patient…'}
             </span>
             <button
               className="outline"

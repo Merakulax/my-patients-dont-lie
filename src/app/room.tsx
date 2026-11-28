@@ -20,6 +20,10 @@ export function Room({ length }: { length: CaseLength }) {
     session,
     captions,
     phase,
+    micCheck,
+    manualMic,
+    holdMic,
+    switchToHoldToSpeak,
     activity,
     error,
     muted,
@@ -95,6 +99,7 @@ export function Room({ length }: { length: CaseLength }) {
             length={length}
             phase={phase}
             hasSession={!!session}
+            micCheck={micCheck}
             onStart={start}
             cancelling={cancelPending}
             cancelFailed={cancelFailed}
@@ -124,6 +129,9 @@ export function Room({ length }: { length: CaseLength }) {
                   onSend={send}
                   onEnd={end}
                   onToggleMute={toggleMute}
+                  manualMic={manualMic}
+                  onHold={holdMic}
+                  onSwitchToHold={switchToHoldToSpeak}
                 />
               </section>
               <aside className="side">
