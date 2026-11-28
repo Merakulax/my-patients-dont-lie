@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { patientCase, type HistoryTurn } from '../src/engine'
+import { loadCase, type HistoryTurn, type PatientCase } from '../src/engine'
 import { evaluate, quickScope } from '../src/scoring'
 
 function main() {
@@ -7,8 +7,16 @@ function main() {
   if (!file)
     throw new Error('Pass the path to an exported Rounds session JSON file.')
   const record = JSON.parse(readFileSync(file, 'utf8'))
-  if (record.version !== 1 || record.profile !== patientCase.case_id)
-    throw new Error('This evaluator requires a version 1 Berger session.')
+  let patientCase: PatientCase
+  try {
+    if (record.version !== 1 || typeof record.profile !== 'string')
+      throw new Error()
+    patientCase = loadCase(record.profile)
+  } catch {
+    throw new Error(
+      'This evaluator requires a version 1 session of a case in cases/.',
+    )
+  }
   if (!Number.isFinite(record.startedAt) || !Number.isFinite(record.endedAt))
     throw new Error('Finish the interview before evaluating.')
   if (
@@ -29,7 +37,8 @@ function main() {
     record.turns,
     record.startedAt,
     record.endedAt,
-    record.length === 'quick' ? quickScope() : undefined,
+    record.length === 'quick' ? quickScope(patientCase) : undefined,
+    patientCase,
   )
   process.stdout.write(
     JSON.stringify(

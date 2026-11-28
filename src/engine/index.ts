@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto'
-import berger from '../../cases/berger.json'
-import { completeWording } from './wording'
+import { loadCase, type Fact, type PatientCase } from './case/load'
 import {
   acknowledgesCue,
   conversationalReply,
   guardedWording,
   isBackchannel,
-  smokingReminder,
+  restatement,
 } from './conversation'
 import {
   inquiryText,
@@ -16,10 +15,10 @@ import {
   type Ask,
 } from './match'
 
-export const patientCase = berger
+export { defaultCaseId, loadCase, type PatientCase } from './case/load'
 export type Emotion = 'neutral' | 'guarded' | 'concerned' | 'relieved'
-type Fact = (typeof berger.facts)[number]
-export type PatientState = { seed: string }
+// Without a case id the patient is the default case, as in sessions saved before cases had ids.
+export type PatientState = { seed: string; caseId?: string }
 export type Match = {
   id: string
   ask: Ask
@@ -59,8 +58,8 @@ export type HistoryTurn = {
 }
 // The state is immutable. Replaying the same ledger and input yields the same decision.
 // The caller owns input deduplication and timestamps for confirmed deliveries.
-export function createPatient(seed: string): PatientState {
-  return { seed }
+export function createPatient(seed: string, caseId?: string): PatientState {
+  return caseId ? { seed, caseId } : { seed }
 }
 const rank = { none: 0, open: 1, direct: 2, specific: 3 }
 const relevance: Record<string, number> = { low: 0.3, medium: 1, high: 1.5 }
@@ -70,11 +69,15 @@ const base = [
   [0, 0.1, 0.4, 0.6],
   [0, 0, 0.1, 0.3],
 ]
-export const rapportThreshold = 0.6
-function probability(f: Fact, ask: Ask, rapport: number) {
+function probability(
+  f: Fact,
+  ask: Ask,
+  rapport: number,
+  rapportThreshold: number,
+) {
   if (f.difficulty === 4)
     return ask === 'specific' && rapport >= rapportThreshold ? 1 : 0
-  if (f.id === 'soc.smoking' && ask !== 'specific') return 0
+  if (f.rule === 'smoking_quantity_gate' && ask !== 'specific') return 0
   const targeted = rank[ask] >= 2
   if (
     targeted &&
@@ -87,7 +90,14 @@ function probability(f: Fact, ask: Ask, rapport: number) {
   const adjustment = targeted ? 1 : relevance[f.patient_relevance]
   return Math.min(1, base[f.difficulty - 1][rank[ask]] * modifier * adjustment)
 }
+// Topics whose targeted question earns rapport once.
+const perspectiveTopics = [
+  ['patient_explanation', 'ideas'],
+  ['worries', 'concerns'],
+  ['goals', 'expectations'],
+]
 function rapportEvents(
+  patientCase: PatientCase,
   q: string,
   prior: HistoryTurn[],
   asks: Map<string, Ask>,
@@ -104,8 +114,7 @@ function rapportEvents(
   const greeting = /\b(hi|hello|good morning|good afternoon)\b/
   const introduce =
     /my name is|i'm (?:dr|doctor|a medical|your)|i am (?:dr|doctor|a medical|your)/
-  const identity =
-    /your (?:full )?name|confirm.*name|mr\.? berger|thomas berger/
+  const identity = patientCase.identityCue
   const studentTurns = [...prior.map((t) => t.question), originalQuestion]
   const studentWords = studentTurns
     .join(' ')
@@ -123,12 +132,9 @@ function rapportEvents(
   )
     add('introduction', 0.05, 1)
   if (openQuestion.test(q)) add('open_question', 0.02, 5)
-  for (const [id, kind] of [
-    ['ice.idea', 'ideas'],
-    ['ice.concern_job', 'concerns'],
-    ['ice.expectation', 'expectations'],
-  ]) {
-    if (rank[asks.get(id) ?? 'none'] >= 2) add(kind, 0.05, 1)
+  for (const [topic, kind] of perspectiveTopics) {
+    const id = patientCase.topics.get(topic)
+    if (id && rank[asks.get(id) ?? 'none'] >= 2) add(kind, 0.05, 1)
   }
   if (/confidential|stays between|private between/.test(q))
     add('confidentiality', 0.05, 1)
@@ -163,7 +169,7 @@ function rapportEvents(
     last?.deliveredAt != null &&
     last.decision.lines.find((l) => l.kind === 'clue')
   if (clue) {
-    if (reflectedCue === clue.id || acknowledgesCue(q, clue))
+    if (reflectedCue === clue.id || acknowledgesCue(q, clue, patientCase))
       add('empathy', 0.1)
     else add('ignored_clue', -0.05)
   }
@@ -199,6 +205,8 @@ export function decide(
     reflectedCue?: string
   },
 ): Decision {
+  const patientCase = loadCase(state.caseId)
+  const rapportThreshold = patientCase.persona.rapport_threshold
   const q = question.trim().toLowerCase().replace(/[’‘]/g, "'")
   const delivered = prior.filter((t) => t.deliveredAt !== null)
   const spoken = delivered.flatMap((t) => t.decision.lines)
@@ -221,13 +229,13 @@ export function decide(
         : ''
       : inquiryText(q)
   const asks = new Map(
-    berger.facts.map((f) => [
+    patientCase.facts.map((f) => [
       f.id,
       opening || blocked || !inquiry
         ? ('none' as Ask)
         : semantic
           ? (semantic.asks.get(f.id) ?? 'none')
-          : askLevel(f.id, f.category, inquiry, context?.id),
+          : askLevel(patientCase, f, inquiry, context?.id),
     ]),
   )
   // When a question names its targets, answer those before expanding the history.
@@ -238,11 +246,19 @@ export function decide(
     for (const [id, level] of asks) if (level === 'open') asks.set(id, 'none')
   }
   const before =
-    prior.at(-1)?.decision.rapportAfter ?? berger.persona.rapport_start
+    prior.at(-1)?.decision.rapportAfter ?? patientCase.persona.rapport_start
   const events =
     opening || blocked || listening
       ? []
-      : rapportEvents(q, prior, asks, last, semantic?.reflectedCue, question)
+      : rapportEvents(
+          patientCase,
+          q,
+          prior,
+          asks,
+          last,
+          semantic?.reflectedCue,
+          question,
+        )
   const after =
     Math.round(
       Math.min(
@@ -252,7 +268,8 @@ export function decide(
     ) / 100
   const matches: Match[] = []
   const options: { fact: Fact; ask: Ask; line: Line }[] = []
-  for (const fact of berger.facts) {
+  for (const fact of patientCase.facts) {
+    const quantityGate = fact.rule === 'smoking_quantity_gate'
     const ask = asks.get(fact.id)!
     const previous = prior
       .flatMap((t) => t.decision.matches)
@@ -265,10 +282,12 @@ export function decide(
         .digest()
         .readUInt32BE() /
       2 ** 32
-    const openingStory = ['cc.chest_tightness', 'hpi.onset'].includes(fact.id)
-    let p = opening ? Number(openingStory) : probability(fact, ask, after)
+    const openingStory = patientCase.persona.opening_facts.includes(fact.id)
+    let p = opening
+      ? Number(openingStory)
+      : probability(fact, ask, after, rapportThreshold)
     if (
-      fact.id === 'soc.smoking' &&
+      quantityGate &&
       ask === 'specific' &&
       !events.some((event) => event.kind === 'judgement') &&
       delivered.some(
@@ -279,7 +298,7 @@ export function decide(
           ),
       )
     ) {
-      // Once Thomas has fielded the broad smoking question, a concrete follow-up
+      // Once the patient has fielded the broad smoking question, a concrete follow-up
       // is enough to discuss exposure. Repeating the broad question never is.
       p = 1
     }
@@ -293,7 +312,7 @@ export function decide(
       semantic &&
       rank[ask] >= 2 &&
       fact.difficulty < 4 &&
-      (fact.id !== 'soc.smoking' || ask === 'specific') &&
+      (!quantityGate || ask === 'specific') &&
       delivered.some(
         (t) =>
           t.say.trim() &&
@@ -303,14 +322,13 @@ export function decide(
           ),
       )
     const available = unlocked || known || willing
-    const reminder =
-      known && fact.id === 'soc.smoking' ? smokingReminder(q, spoken) : null
+    const reminder = known && quantityGate ? restatement(fact, q, spoken) : null
     const kind = reminder ? 'restated' : available ? 'revealed' : 'deflected'
     const text =
       reminder ??
       (available
-        ? (completeWording[fact.id] ?? fact.patient_says)
-        : guardedWording(fact.id, ask, fact.deflection, spoken))
+        ? (fact.complete_wording ?? fact.patient_says)
+        : guardedWording(fact, ask, spoken))
     if (!text || (!available && rank[ask] < 2)) continue
     options.push({
       fact,
@@ -331,7 +349,7 @@ export function decide(
       b.fact.clinical_weight - a.fact.clinical_weight,
   )
   const lines = options.slice(0, 2).map((o) => o.line)
-  for (const f of berger.facts) {
+  for (const f of patientCase.facts) {
     const cue = f.emotional_cue
     if (
       cue &&
@@ -348,18 +366,26 @@ export function decide(
   const isQuestion =
     !opening && (semantic?.inquiry ?? (!rapportOnly && !!inquiry))
   const say =
-    [opening ? berger.opening_line : '', ...lines.map((l) => l.text)]
+    [opening ? patientCase.opening_line : '', ...lines.map((l) => l.text)]
       .filter(Boolean)
       .join(' ') ||
     (listening
       ? ''
-      : conversationalReply(q, isQuestion, last, events, delivered.at(-1)?.say))
+      : conversationalReply(
+          patientCase,
+          q,
+          isQuestion,
+          last,
+          events,
+          delivered.at(-1)?.say,
+        ))
   const emotion: Emotion = listening
     ? (delivered.at(-1)?.decision.emotion ?? 'neutral')
     : lines.some(
           (l) =>
             l.kind === 'clue' ||
-            (l.id === 'ice.concern_job' && l.kind === 'revealed'),
+            (l.kind === 'revealed' &&
+              patientCase.byId.get(l.id)?.rule === 'protected_work_concern'),
         )
       ? 'concerned'
       : lines.some((l) => l.kind === 'deflected') || opening

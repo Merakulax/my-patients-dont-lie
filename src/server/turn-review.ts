@@ -10,6 +10,7 @@ type Reviewer = (
   transcript: string,
   established: string[],
   model: string,
+  caseId?: string,
 ) => Promise<{ audit: SpeechAudit; lines: Line[] }>
 const scope = globalThis as typeof globalThis & {
   roundsSpeechReviews?: Map<string, Promise<void>>
@@ -79,6 +80,7 @@ export function reviewTurn(
       transcript,
       [...new Set(established)].slice(-50),
       model,
+      before.profile,
     )
   }
   // Start at once when nothing earlier is running, so the reviewer is called synchronously.

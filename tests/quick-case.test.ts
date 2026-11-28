@@ -7,13 +7,14 @@ import { POST } from '../src/app/api/sessions/route'
 import {
   createPatient,
   decide,
-  patientCase,
+  loadCase,
   type HistoryTurn,
 } from '../src/engine'
 import { evaluate, quickScope } from '../src/scoring'
 import { createSession, finish, type Session } from '../src/server/records'
 
-const quickIds = patientCase.quick.fact_ids
+const patientCase = loadCase()
+const quickIds = patientCase.quick!.fact_ids
 const byId = (id: string) => patientCase.facts.find((f) => f.id === id)!
 const outside = byId('allergy.penicillin')
 

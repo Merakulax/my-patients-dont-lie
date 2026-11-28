@@ -1,4 +1,4 @@
-import { patientCase, type Line } from '../engine'
+import { loadCase, type Line, type PatientCase } from '../engine'
 import type { Release } from '../engine/disclosure'
 import { claimParts, type SpeechAudit } from '../scoring/claims'
 
@@ -89,14 +89,17 @@ function lifestylePassage(part: number, words: string, question = '') {
   return activity.test(question) && frequencyOnly.test(answer)
 }
 
-export function auditCriteria(release: Release): Criterion[] {
+export function auditCriteria(
+  release: Release,
+  patientCase: PatientCase = loadCase(),
+): Criterion[] {
   return release.permissions.flatMap((p) => {
-    const fact = patientCase.facts.find((f) => f.id === p.id)
+    const fact = patientCase.byId.get(p.id)
     if (!fact) return []
     const base = { id: p.id, kind: p.kind, volunteered: p.volunteered }
-    const parts = claimParts(p.id, fact.truth)
+    const parts = claimParts(fact)
     if (
-      p.id === 'soc.lifestyle' &&
+      fact.rule === 'lifestyle_habits' &&
       (p.kind === 'revealed' || p.kind === 'restated')
     )
       return parts.flatMap((meaning, part) =>
@@ -104,7 +107,7 @@ export function auditCriteria(release: Release): Criterion[] {
       )
     if (p.kind === 'revealed')
       return parts.map((meaning, part) => ({ ...base, part, meaning }))
-    if (p.id === 'soc.smoking' && p.kind === 'restated') {
+    if (fact.rule === 'smoking_quantity_gate' && p.kind === 'restated') {
       const allowed = parts.flatMap((meaning, part) =>
         quantifiedSmoking(part, p.meaning) ? [{ ...base, part, meaning }] : [],
       )
@@ -203,6 +206,7 @@ export function checkedEvidence(
   raw: unknown,
   model: string,
   question = '',
+  patientCase: PatientCase = loadCase(),
 ): Evaluation {
   if (
     !raw ||
@@ -247,9 +251,16 @@ export function checkedEvidence(
     const quote = hits.get(i)
     if (!quote) continue
     if (c.part !== undefined) {
-      if (c.id === 'soc.smoking' && !quantifiedSmoking(c.part, quote, question))
+      const rule = patientCase.byId.get(c.id)?.rule
+      if (
+        rule === 'smoking_quantity_gate' &&
+        !quantifiedSmoking(c.part, quote, question)
+      )
         continue
-      if (c.id === 'soc.lifestyle' && !lifestylePassage(c.part, quote, question))
+      if (
+        rule === 'lifestyle_habits' &&
+        !lifestylePassage(c.part, quote, question)
+      )
         continue
       audit.supported.push({ id: c.id, part: c.part, quote })
     }
@@ -268,11 +279,11 @@ export function checkedEvidence(
     const supportedParts = new Set(
       audit.supported.filter((p) => p.id === id).map((p) => p.part),
     )
-    const fact = patientCase.facts.find((f) => f.id === id)
+    const fact = patientCase.byId.get(id)
     if (
       !objective.length ||
       !fact ||
-      supportedParts.size !== claimParts(id, fact.truth).length
+      supportedParts.size !== claimParts(fact).length
     )
       continue
     lines.push({
@@ -300,8 +311,10 @@ export async function auditSpeech(
   transcript: string,
   established: string[],
   model: string,
+  caseId?: string,
 ): Promise<Evaluation> {
-  const criteria = auditCriteria(release)
+  const patientCase = loadCase(caseId)
+  const criteria = auditCriteria(release, patientCase)
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: {
@@ -322,8 +335,7 @@ export async function auditSpeech(
         })),
         established,
         privateCaseHistory: patientCase.facts.map((f) => f.truth),
-        publicContext:
-          'Thomas Berger is 56 and is attending an unscheduled GP appointment.',
+        publicContext: patientCase.persona.voice.public_context,
         allowed: release.permissions.map((p) => p.meaning),
         guidance: release.guidance,
         criteria: criteria.map((c, criterion) => ({
@@ -356,5 +368,6 @@ export async function auditSpeech(
     citedPassages(transcript, JSON.parse(content?.text || '')),
     model,
     question,
+    patientCase,
   )
 }
