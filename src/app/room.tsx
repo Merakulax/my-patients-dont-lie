@@ -6,7 +6,6 @@ import { transcriptRows } from '@/client/captions'
 import { AppHeader } from '@/components/app-header'
 import { Debrief } from '@/components/debrief'
 import { DebugMount } from '@/components/debug/debug-mount'
-import { CaseBrief } from '@/components/interview/case-brief'
 import { ControlDock } from '@/components/interview/control-dock'
 import { PatientStage } from '@/components/interview/patient-stage'
 import { StatusBar } from '@/components/interview/status-bar'
@@ -147,7 +146,6 @@ export function Room({ length }: { length: CaseLength }) {
                     session ? (session.endedAt ?? now) - session.startedAt : 0
                   }
                 />
-                <CaseBrief />
               </aside>
             </div>
             <StatusBar status={status} />
