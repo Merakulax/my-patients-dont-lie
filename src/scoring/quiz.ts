@@ -7,8 +7,9 @@ import type { Debrief } from './index'
 // same quiz.
 
 export const QUIZ_LENGTH = 5
-// The share of the overall result that a finished quiz contributes.
-export const QUIZ_WEIGHT = 0.2
+// A finished quiz is a bonus on top of the interview score: each right answer
+// adds this many points, so the quiz can raise the score but never lower it.
+export const QUIZ_POINTS = 2
 
 export type QuizKind = 'symptoms' | 'strategy'
 export type QuizQuestion = {
@@ -41,9 +42,9 @@ export type QuizView = {
 }
 export type QuizResult = {
   conversation: number
-  quiz: number
+  // Points the quiz added, 0 to QUIZ_POINTS * total.
+  bonus: number
   overall: number
-  weight: number
 }
 export type HeardClue = { factId: string; text: string }
 
@@ -252,14 +253,11 @@ export function quizResult(
   const correct = questions.filter(
     (q, i) => state.choices[i] === q.answer,
   ).length
-  const quiz = Math.round((100 * correct) / questions.length)
+  const bonus = QUIZ_POINTS * correct
   return {
     conversation: report.overall,
-    quiz,
-    overall: Math.round(
-      (1 - QUIZ_WEIGHT) * report.overall + QUIZ_WEIGHT * quiz,
-    ),
-    weight: QUIZ_WEIGHT,
+    bonus,
+    overall: Math.min(100, report.overall + bonus),
   }
 }
 

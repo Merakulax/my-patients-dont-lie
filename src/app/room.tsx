@@ -204,6 +204,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             next={next}
             onNext={meetNext}
             onDone={() => setRevealId(null)}
+            bonus={quiz?.result?.bonus}
           />
         ) : report && session ? (
           // The dock (and its draft) unmounts while the debrief shows, so a

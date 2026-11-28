@@ -45,9 +45,9 @@ test('the student takes the quiz, can reload half way, and sees how it counted',
   }
   await page.getByRole('button', { name: 'Finish quiz' }).click()
   const card = page.locator('.quiz-result')
-  await expect(card.getByRole('heading', { name: 'Quiz' })).toBeVisible()
+  await expect(card.getByRole('heading', { name: 'Quiz bonus' })).toBeVisible()
+  await expect(card).toContainText(/\+\d+ quiz/)
   await expect(card).toContainText(/\d of 5 right/)
-  await expect(card).toContainText('counts 80%')
   await card.getByText('Review your answers').click()
   await expect(card.getByRole('listitem')).toHaveCount(5)
   await page.reload()

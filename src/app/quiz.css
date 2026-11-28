@@ -222,14 +222,15 @@ main:has(> .quiz) {
 /* The quiz block on the debrief. */
 .quiz-result .quiz-score {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px 24px;
-  margin-top: 8px;
-}
-.quiz-result .quiz-score strong {
+  gap: 10px;
+  margin: 4px 0 8px;
   font-size: 28px;
-  font-weight: 600;
+  color: var(--ink);
+}
+.quiz-result .quiz-bonus {
+  font-size: 18px;
+  color: var(--accent-ink, var(--accent));
 }
 .quiz-result ol {
   margin: 0;
@@ -243,4 +244,17 @@ main:has(> .quiz) {
 }
 .quiz-result .quiz-review-answer[data-state='wrong'] {
   color: var(--critical);
+}
+
+/* The quiz bonus in the centre of the session rings. */
+.sm-ring-svg text.unit.bonus {
+  fill: var(--stage-accent);
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+.sm-strip .sm-ring-svg text.unit.bonus {
+  display: inline;
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(10px);
 }

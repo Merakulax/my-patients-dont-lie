@@ -2,7 +2,7 @@
 
 import { Check, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { QUIZ_WEIGHT, type QuizView } from '../../scoring/quiz'
+import { QUIZ_POINTS, type QuizView } from '../../scoring/quiz'
 
 export const kindLabel = {
   symptoms: 'What you heard',
@@ -92,8 +92,8 @@ export function Quiz({
             it.
           </p>
           <p className="quiz-note">
-            A finished quiz counts for {Math.round(100 * QUIZ_WEIGHT)}% of your
-            overall result. Skip it and the interview counts alone.
+            Each right answer adds {QUIZ_POINTS} bonus points to your score. A
+            wrong answer or a skip costs nothing.
           </p>
           {alert}
           <div className="quiz-actions">

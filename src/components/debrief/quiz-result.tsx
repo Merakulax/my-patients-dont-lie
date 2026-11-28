@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import type { QuizView } from '../../scoring/quiz'
+import { QUIZ_POINTS, type QuizView } from '../../scoring/quiz'
 import { kindLabel } from '../quiz/quiz'
 
 // How the quiz after the interview counted towards the result (#62).
@@ -15,33 +15,24 @@ export function QuizResult({
       <article className="review-card quiz-result">
         <h2>Quiz skipped</h2>
         <p>
-          Your overall result is the interview alone:{' '}
+          No bonus this time. Your score is the interview alone:{' '}
           <span className="mono">{conversation}</span>.
         </p>
       </article>
     )
   const result = quiz.result
   if (!result) return null
-  const share = Math.round(100 * result.weight)
   return (
     <article className="review-card quiz-result">
-      <h2>Quiz</h2>
-      <div className="quiz-score">
-        <span>
-          <strong className="mono">
-            {quiz.correct} of {quiz.total}
-          </strong>{' '}
-          right
-        </span>
-        <span>
-          Overall with the quiz:{' '}
-          <strong className="mono">{result.overall}</strong>
-        </span>
-      </div>
+      <h2>Quiz bonus</h2>
+      <p className="quiz-score">
+        <span className="mono">{result.conversation}</span>
+        <span className="quiz-bonus mono">+{result.bonus} quiz</span>
+      </p>
       <p>
-        The interview ({result.conversation}) counts {100 - share}% and the quiz
-        ({result.quiz}) counts {share}%. The rings above show the interview
-        alone.
+        {quiz.correct} of {quiz.total} right. Each right answer adds{' '}
+        {QUIZ_POINTS} points to your interview score, so the quiz can only add.
+        The rings show the interview alone.
       </p>
       <details>
         <summary>

@@ -72,7 +72,7 @@ test('a short interview asks what would have helped, never about unheard finding
   assert.ok(quiz.questions.some((q) => q.id.startsWith('next:')))
 })
 
-test('five answers finish the quiz and give it a fifth of the overall result', () => {
+test('five answers finish the quiz and add a bonus that never lowers the score', () => {
   const s = interview(asks)
   const first = snapshot(s).quiz!
   answerQuiz(s, { index: 0, choice: 0 })
@@ -90,12 +90,10 @@ test('five answers finish the quiz and give it a fifth of the overall result', (
   assert.equal(done.status, 'done')
   const correct = done.questions.filter((q) => q.choice === q.answer).length
   assert.equal(done.correct, correct)
-  const quizScore = Math.round((100 * correct) / 5)
   assert.deepEqual(done.result, {
     conversation: s.report!.overall,
-    quiz: quizScore,
-    overall: Math.round(0.8 * s.report!.overall + 0.2 * quizScore),
-    weight: 0.2,
+    bonus: 2 * correct,
+    overall: Math.min(100, s.report!.overall + 2 * correct),
   })
   assert.throws(
     () => answerQuiz(s, { skip: true }),

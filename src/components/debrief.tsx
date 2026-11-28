@@ -75,6 +75,7 @@ export function Debrief({
           findings={summary}
           change={change}
           levels={levels}
+          bonus={quiz?.result?.bonus}
         />
         {report.speechReview?.provisional && (
           <article className="review-card">
@@ -144,9 +145,11 @@ function SessionProgress({
   findings,
   change,
   levels,
+  bonus,
 }: {
   report: Grade
   findings: { found: number; total: number }
+  bonus?: number
   change?: SessionChange
   levels?: Record<SkillId, number>
 }) {
@@ -154,7 +157,7 @@ function SessionProgress({
   return (
     <div className="sm-strip-wrap">
       <section className="sm-strip" aria-label="This session">
-        <RingsSvg report={report} />
+        <RingsSvg report={report} bonus={bonus} />
         <RingsLegend report={report} findings={findings} />
         <p className="sm-strip-note">
           Overall is 70% history, 20% communication and 10% efficiency.
