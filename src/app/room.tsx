@@ -12,6 +12,7 @@ import { DebugMount } from '@/components/debug/debug-mount'
 import { CoachHint } from '@/components/interview/coach-hint'
 import { ControlDock } from '@/components/interview/control-dock'
 import { PatientStage } from '@/components/interview/patient-stage'
+import { Quiz } from '@/components/quiz/quiz'
 import { StatusBar } from '@/components/interview/status-bar'
 import { TranscriptPanel } from '@/components/interview/transcript-panel'
 import { SessionGuide } from '@/components/session-guide'
@@ -45,6 +46,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     start,
     send,
     end,
+    answerQuiz,
     reset,
     toggleMute,
     busy,
@@ -67,6 +69,8 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     )
       setRevealId(session.id)
   }
+  // The quiz stays on screen after its last answer until "Finish quiz".
+  const [quizShownFor, setQuizShownFor] = useState<string | null>(null)
   const [now, setNow] = useState(0)
   const [scriptedText, setScriptedText] = useState(false)
   // ?lesson=gp-001-full preselects a lesson, for demos and tests.
@@ -92,6 +96,9 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   useEffect(() => {
     if (report && sessionId) record(report, sessionId, lessonId)
   }, [report, sessionId, lessonId, record])
+  const quiz = session?.quiz
+  const quizOpen =
+    !!quiz && (quiz.status === 'open' || quizShownFor === sessionId)
   const change = model.history.find((h) => h.sessionId === sessionId)
   // Same choices as the start screen, so the debrief names the lesson it opens.
   const pick = recommend(model, lessonChoices(cases))
@@ -110,6 +117,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   const meetNext = () => {
     setNextLessonId(pick.lesson.lessonId)
     setRevealId(null)
+    setQuizShownFor(null)
     reset()
   }
   const transcript = transcriptRows(turns, captions, patientCaption)
@@ -178,7 +186,31 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             onCancel={cancel}
             scriptedText={scriptedText}
           />
+        ) : report && session && quiz && quizOpen ? (
+          // The optional quiz sits between End interview and the score (#62).
+          <Quiz
+            key={session.id}
+            quiz={quiz}
+            patient={session.patient.name?.split(' ')[0] ?? 'the patient'}
+            onAnswer={async (data) => {
+              // Keeps the quiz on screen once its last answer closes it.
+              if (!('skip' in data)) setQuizShownFor(session.id)
+              try {
+                await answerQuiz(data)
+              } catch (e) {
+                setQuizShownFor(null)
+                throw e
+              }
+            }}
+            // The reveal follows the quiz, also when the page was reloaded
+            // half way through it.
+            onDone={() => {
+              setQuizShownFor(null)
+              setRevealId(session.id)
+            }}
+          />
         ) : report && session && revealId === session.id ? (
+          // The reveal follows the quiz, or comes straight after End when it was skipped.
           <Reveal
             report={report}
             patient={{
@@ -190,6 +222,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             next={next}
             onNext={meetNext}
             onDone={() => setRevealId(null)}
+            bonus={quiz?.result?.bonus}
           />
         ) : report && session ? (
           // The dock (and its draft) unmounts while the debrief shows, so a
@@ -201,6 +234,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             caseId={session.caseId}
             sessionTurns={turns}
             reset={reset}
+            quiz={quiz}
             change={change}
             levels={model.levels}
             next={next}

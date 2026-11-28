@@ -97,7 +97,16 @@
       "deflection": null,
       "emotional_cue": null,
       "debrief_hint": "What brought you in today?",
-      "revealed_meaning": "While reading to his daughter he lost sight of some of the words, then developed a headache. He has noted the sequence and times on his phone."
+      "revealed_meaning": "While reading to his daughter he lost sight of some of the words, then developed a headache. He has noted the sequence and times on his phone.",
+      "quiz": {
+        "question": "What happened while he read to his daughter?",
+        "answer": "The words slipped out of view, and a headache followed",
+        "wrong": [
+          "The worst headache of his life came out of nowhere",
+          "His arm went numb",
+          "He saw double"
+        ]
+      }
     },
     {
       "id": "hpi.aura",
@@ -121,7 +130,16 @@
         "An expanding jagged line appears gradually.",
         "It lasts about twenty minutes.",
         "It clears before the headache."
-      ]
+      ],
+      "quiz": {
+        "question": "What does the visual change look like?",
+        "answer": "A jagged line that spreads and clears after about twenty minutes, before the pain",
+        "wrong": [
+          "Flashing lights that last for hours",
+          "A curtain coming down over one eye",
+          "Floaters that come and go all day"
+        ]
+      }
     },
     {
       "id": "hpi.eyes",
@@ -140,7 +158,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "Is the change visible with either eye covered?"
+      "debrief_hint": "Is the change visible with either eye covered?",
+      "quiz": {
+        "question": "What happened when he covered each eye in turn?",
+        "answer": "He still saw the line with either eye covered",
+        "wrong": [
+          "It vanished when he covered his left eye",
+          "It vanished when he covered his right eye",
+          "He saw it only with both eyes open"
+        ]
+      }
     },
     {
       "id": "hpi.frequency",
@@ -159,7 +186,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "How many times has this happened?"
+      "debrief_hint": "How many times has this happened?",
+      "quiz": {
+        "question": "How often has this happened?",
+        "answer": "Six times in eight months",
+        "wrong": [
+          "Every day this week",
+          "This is the first time",
+          "Twice a year since childhood"
+        ]
+      }
     },
     {
       "id": "hpi.pain",
@@ -182,7 +218,16 @@
       "parts": [
         "The pain is over the right temple.",
         "The pain throbs and builds gradually."
-      ]
+      ],
+      "quiz": {
+        "question": "What is the headache like?",
+        "answer": "Throbbing over his right temple, building gradually",
+        "wrong": [
+          "A tight band around his whole head",
+          "A sudden bang at the back of his head",
+          "Stabbing behind one eye, with a watering eye"
+        ]
+      }
     },
     {
       "id": "hpi.duration",
@@ -202,7 +247,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "How long does the headache last?"
+      "debrief_hint": "How long does the headache last?",
+      "quiz": {
+        "question": "How long does the headache last?",
+        "answer": "About six hours",
+        "wrong": [
+          "A few seconds",
+          "Two to three days",
+          "About fifteen minutes"
+        ]
+      }
     },
     {
       "id": "assoc.light",
@@ -225,7 +279,16 @@
       "parts": [
         "Bright light is uncomfortable.",
         "He feels nauseated."
-      ]
+      ],
+      "quiz": {
+        "question": "What comes with the headache?",
+        "answer": "Light makes it worse, and he feels sick",
+        "wrong": [
+          "A stiff neck and a fever",
+          "Ringing in his ears",
+          "A runny nose on one side"
+        ]
+      }
     },
     {
       "id": "rf.onset",
@@ -249,7 +312,16 @@
         "Headache is never instantly maximal.",
         "No limb weakness.",
         "No speech disturbance."
-      ]
+      ],
+      "quiz": {
+        "question": "How does the headache begin, and are there any other symptoms?",
+        "answer": "It builds gradually, with no weakness or trouble speaking",
+        "wrong": [
+          "It is at its worst within a minute",
+          "His arm goes weak with it",
+          "He struggles to find words"
+        ]
+      }
     },
     {
       "id": "meds.relief",
@@ -272,7 +344,16 @@
       "parts": [
         "Takes paracetamol during attacks.",
         "Rests in a dark room."
-      ]
+      ],
+      "quiz": {
+        "question": "What does he do when an attack comes?",
+        "answer": "Takes paracetamol and lies down in a dark room",
+        "wrong": [
+          "Takes a triptan from his doctor",
+          "Takes ibuprofen every day to prevent them",
+          "Nothing, he works through it"
+        ]
+      }
     },
     {
       "id": "soc.work",
@@ -291,7 +372,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "What do you do for work?"
+      "debrief_hint": "What do you do for work?",
+      "quiz": {
+        "question": "What does he do for work?",
+        "answer": "He edits museum captions and reads small print all day",
+        "wrong": [
+          "He drives a delivery van",
+          "He works night shifts as a nurse",
+          "He teaches at a primary school"
+        ]
+      }
     },
     {
       "id": "ice.idea",
@@ -310,7 +400,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "What do you think might explain these attacks?"
+      "debrief_hint": "What do you think might explain these attacks?",
+      "quiz": {
+        "question": "What did he first think was wrong?",
+        "answer": "That the print was at fault",
+        "wrong": [
+          "A brain tumour",
+          "Too much screen time",
+          "That he needs new glasses"
+        ]
+      }
     },
     {
       "id": "ice.worry",
@@ -335,7 +434,16 @@
         "meaning": "He hints there is a personal reason he checked his vision.",
         "acknowledged_reply": "Thanks for asking. It has been playing on my mind."
       },
-      "debrief_hint": "What worries you about your sight?"
+      "debrief_hint": "What worries you about your sight?",
+      "quiz": {
+        "question": "What is he most worried about?",
+        "answer": "Losing his sight, as his father did",
+        "wrong": [
+          "Having a stroke",
+          "Losing his job",
+          "Passing it on to his daughter"
+        ]
+      }
     },
     {
       "id": "ice.goal",
@@ -354,7 +462,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "What would you like help with today?"
+      "debrief_hint": "What would you like help with today?",
+      "quiz": {
+        "question": "What does he want from today?",
+        "answer": "To know when a visual change needs urgent help",
+        "wrong": [
+          "A brain scan",
+          "Stronger painkillers",
+          "A new glasses prescription"
+        ]
+      }
     }
   ],
   "consistency_rules": [

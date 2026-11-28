@@ -1,5 +1,6 @@
 import type { evaluate } from '../scoring'
 import type { SkillId } from '../student/model'
+import type { QuizView } from '../scoring/quiz'
 
 export type InputTranscript = {
   status: 'pending' | 'completed' | 'failed'
@@ -64,6 +65,8 @@ export type Snapshot = {
   // While the interview runs: questions asked and skills already worked on,
   // for the coach hint. Never names a fact.
   coach?: { questions: number; practised: SkillId[] }
+  // The optional quiz after the interview. Present once the interview has ended.
+  quiz?: QuizView
 }
 
 export function playbackNote(

@@ -57,6 +57,15 @@ export type Fact = {
   voice_guidance?: string
   emotional_cue: EmotionalCue | null
   debrief_hint: string
+  quiz?: QuizItem
+}
+// A recall question for the quiz after the interview. It is only asked once
+// the student has heard this fact, so it may name what the fact is about.
+// "wrong" holds three answers that are false for this patient.
+export type QuizItem = {
+  question: string
+  answer: string
+  wrong: string[]
 }
 export type CaseFile = {
   case_id: string
@@ -215,6 +224,23 @@ export function validateCase(data: unknown): string[] {
     ])
       if (fact[key] !== undefined && !text(fact[key]))
         errors.push(`${name}: "${key}" must be a non-empty text.`)
+
+    const quiz = fact.quiz
+    if (
+      quiz !== undefined &&
+      !(
+        object(quiz) &&
+        text(quiz.question) &&
+        text(quiz.answer) &&
+        texts(quiz.wrong) &&
+        quiz.wrong.length === 3 &&
+        new Set([quiz.answer, ...quiz.wrong].map((t) => t.trim().toLowerCase()))
+          .size === 4
+      )
+    )
+      errors.push(
+        `${name}: "quiz" needs a "question", an "answer" and three different "wrong" answers.`,
+      )
 
     const cues = fact.cues
     if (!object(cues) || !pattern(cues.direct))

@@ -97,7 +97,16 @@
       "deflection": null,
       "emotional_cue": null,
       "debrief_hint": "What brought you in today?",
-      "revealed_meaning": "The yard seemed to spin as she looked up to peg a sheet on the washing line."
+      "revealed_meaning": "The yard seemed to spin as she looked up to peg a sheet on the washing line.",
+      "quiz": {
+        "question": "What happened while she hung out the washing?",
+        "answer": "The yard seemed to spin",
+        "wrong": [
+          "She blacked out",
+          "She lost the sight in one eye",
+          "Her legs gave way"
+        ]
+      }
     },
     {
       "id": "hpi.onset",
@@ -116,7 +125,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "When did the spells start?"
+      "debrief_hint": "When did the spells start?",
+      "quiz": {
+        "question": "When was the first spell?",
+        "answer": "Four days ago",
+        "wrong": [
+          "This morning",
+          "Three months ago",
+          "She has had them for years"
+        ]
+      }
     },
     {
       "id": "hpi.position",
@@ -139,7 +157,16 @@
       "parts": [
         "Looking up brings on symptoms.",
         "Rolling onto the right side in bed triggers a spell."
-      ]
+      ],
+      "quiz": {
+        "question": "What sets the spells off?",
+        "answer": "Looking up, and rolling onto her right side in bed",
+        "wrong": [
+          "Standing up quickly",
+          "Loud noises",
+          "Salty food"
+        ]
+      }
     },
     {
       "id": "hpi.duration",
@@ -158,7 +185,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "How long does the spinning last?"
+      "debrief_hint": "How long does the spinning last?",
+      "quiz": {
+        "question": "How long does a spell last?",
+        "answer": "About twenty seconds if she keeps still",
+        "wrong": [
+          "Several hours",
+          "Days at a time",
+          "A whole afternoon"
+        ]
+      }
     },
     {
       "id": "hpi.between",
@@ -177,7 +213,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "How do you feel between spells?"
+      "debrief_hint": "How do you feel between spells?",
+      "quiz": {
+        "question": "How does she feel between spells?",
+        "answer": "Steady. She walks as usual",
+        "wrong": [
+          "Unsteady all the time",
+          "Sick all day",
+          "A fullness in one ear"
+        ]
+      }
     },
     {
       "id": "assoc.hearing",
@@ -200,7 +245,16 @@
       "parts": [
         "Hearing is unchanged.",
         "No ringing in the ears."
-      ]
+      ],
+      "quiz": {
+        "question": "What about her hearing?",
+        "answer": "Unchanged, and no ringing",
+        "wrong": [
+          "Muffled in her right ear",
+          "Ringing in both ears",
+          "She suddenly lost hearing on one side"
+        ]
+      }
     },
     {
       "id": "rf.neurology",
@@ -224,7 +278,16 @@
         "No double vision.",
         "No new limb weakness.",
         "No difficulty speaking."
-      ]
+      ],
+      "quiz": {
+        "question": "Any double vision, weakness or trouble speaking during the spells?",
+        "answer": "None of these",
+        "wrong": [
+          "Double vision during the spells",
+          "Slurred speech afterwards",
+          "A weak left arm"
+        ]
+      }
     },
     {
       "id": "rf.fall",
@@ -247,7 +310,16 @@
       "parts": [
         "Caught herself on a rail without falling.",
         "No loss of consciousness."
-      ]
+      ],
+      "quiz": {
+        "question": "What happened on the back steps?",
+        "answer": "She caught the rail and stayed on her feet",
+        "wrong": [
+          "She fell and hit her head",
+          "She blacked out",
+          "She sprained her ankle"
+        ]
+      }
     },
     {
       "id": "soc.routine",
@@ -270,7 +342,16 @@
       "parts": [
         "Lives alone.",
         "Walks to collect her grandson from school on Wednesdays."
-      ]
+      ],
+      "quiz": {
+        "question": "What is her home life like?",
+        "answer": "She lives alone and fetches her grandson from school on Wednesdays",
+        "wrong": [
+          "She lives with her daughter's family",
+          "She lives in a care home",
+          "She lives with her husband, who drives her everywhere"
+        ]
+      }
     },
     {
       "id": "soc.post",
@@ -308,7 +389,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "What do you think the dizziness might be?"
+      "debrief_hint": "What do you think the dizziness might be?",
+      "quiz": {
+        "question": "What did she first blame for the spinning?",
+        "answer": "Her glasses",
+        "wrong": [
+          "Her blood pressure tablets",
+          "A stroke",
+          "Not drinking enough"
+        ]
+      }
     },
     {
       "id": "ice.worry",
@@ -333,7 +423,16 @@
         "meaning": "She is uneasy about a school pickup after nearly falling.",
         "acknowledged_reply": "Yes. It's different when someone's holding your hand."
       },
-      "debrief_hint": "What worries you about collecting your grandson?"
+      "debrief_hint": "What worries you about collecting your grandson?",
+      "quiz": {
+        "question": "What is she most worried about?",
+        "answer": "Losing her footing on the walk home with her grandson",
+        "wrong": [
+          "Having a stroke",
+          "Having to leave her house",
+          "Losing her driving licence"
+        ]
+      }
     },
     {
       "id": "ice.goal",
@@ -352,7 +451,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "What would you most like to be able to do?"
+      "debrief_hint": "What would you most like to be able to do?",
+      "quiz": {
+        "question": "What does she want from today?",
+        "answer": "To turn over in bed without setting off a spell",
+        "wrong": [
+          "A brain scan",
+          "A walking stick",
+          "Tablets to take every day"
+        ]
+      }
     }
   ],
   "consistency_rules": [
