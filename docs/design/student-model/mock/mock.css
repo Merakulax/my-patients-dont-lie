@@ -104,6 +104,25 @@ main { padding-bottom: 48px; }
 .sm-area-body .db-missed .db-card { background: var(--paper); padding: 18px; }
 .sm-area-body .db-card-head h3 { font-size: 17px; letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--ink); }
 
+/* ---- results reveal (two steps before the debrief) ------------------- */
+.sm-reveal { max-width: 760px; margin: 40px auto 0; border-radius: 14px; padding: 48px; display: flex; flex-direction: column; gap: 24px; align-items: center; text-align: center; }
+.sm-reveal h1 { font-size: 36px; }
+.sm-reveal-rings { background: var(--stage); color: var(--stage-ink); border: 1px solid var(--stage-line); }
+.sm-reveal-rings .eyebrow { color: var(--stage-muted); }
+.sm-reveal-rings .sm-rings-row { width: 100%; display: flex; align-items: center; justify-content: center; gap: 40px; flex-wrap: wrap; margin: 8px 0; }
+.sm-reveal-rings svg { width: 260px; height: 260px; }
+.sm-reveal-rings circle { fill: none; stroke-width: 13; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.sm-reveal-rings .track { stroke: var(--stage-3); }
+.sm-reveal-rings text { fill: var(--stage-ink); font: 500 30px var(--font-mono); text-anchor: middle; }
+.sm-reveal-rings text.unit { font: 400 11px var(--font-sans); fill: var(--stage-muted); letter-spacing: 0.08em; }
+.sm-reveal-rings .sm-legend { flex: 0 1 220px; text-align: left; }
+.sm-reveal-rings .primary { background: var(--stage-accent); border-color: var(--stage-accent); color: var(--stage); }
+.sm-reveal-skills { background: none; padding: 24px 0; }
+.sm-reveal-skills .db-card { width: 100%; text-align: left; }
+.sm-reveal-go { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.sm-skip { background: none; border: 0; color: inherit; opacity: 0.75; text-decoration: underline; min-height: 44px; font-size: 15px; }
+@media (max-width: 700px) { .sm-reveal { padding: 28px 20px; margin-top: 20px; } .sm-reveal h1 { font-size: 28px; } .sm-reveal-rings svg { width: 200px; height: 200px; } }
+
 @media (max-width: 900px) {
   .sm-progress { grid-template-columns: 1fr; }
 }
