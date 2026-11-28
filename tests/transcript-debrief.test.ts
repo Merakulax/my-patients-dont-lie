@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import test from 'node:test'
 import { Debrief } from '../src/components/debrief'
-import { createPatient, decide } from '../src/engine'
+import { createPatient, decide, loadCase } from '../src/engine'
 import { evaluate } from '../src/scoring'
 import type { VisibleTurn } from '../src/shared/session'
 
@@ -318,7 +318,8 @@ test('a partly disclosed finding shows what was heard and what is missing under 
   assert.ok(missed.includes('“' + say + '”'))
   assert.ok(missed.includes('Turn 1'))
   assert.ok(missed.includes(fact.sources![0].meaning))
-  assert.match(missed, /Still missing/)
+  assert.deepEqual(fact.missing, [loadCase().byId.get(fact.id)!.parts![1]])
+  assert.ok(missed.includes('Still missing</b> ' + fact.missing![0]))
 })
 
 test('an accepted deflection shows the patient’s words under Missed', () => {

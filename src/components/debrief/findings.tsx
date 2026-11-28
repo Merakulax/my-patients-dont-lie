@@ -1,4 +1,3 @@
-import { claimParts } from '../../scoring/claims'
 import { hasWords, playbackNote, type Grade } from '../../shared/session'
 import { Interpretations, type ReviewTurn } from './evidence'
 import { isUncovered, type summarize } from './summary'
@@ -113,8 +112,7 @@ function Heard({
   patient: string
 }) {
   if (f.status === 'partially_disclosed' && f.sources?.length) {
-    const heard = new Set(f.sources.map((s) => s.part))
-    const missing = claimParts(f.id, f.truth).filter((_, i) => !heard.has(i))
+    const missing = f.missing ?? []
     return (
       <div className="db-heard-block">
         <span className="eyebrow">What you heard</span>

@@ -351,6 +351,12 @@ export function evaluate(
         ? {
             disclosureFraction,
             sources,
+            // The parts of a partly disclosed finding the student has not heard yet.
+            missing: partial
+              ? claimParts(f).filter(
+                  (_, part) => !sources.some((s) => s.part === part),
+                )
+              : [],
             inquiryLabel:
               inquiry && !first
                 ? rubricCredit

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { summarize } from '../src/components/debrief/summary'
-import { patientCase, createPatient, decide } from '../src/engine'
+import { createPatient, decide, loadCase } from '../src/engine'
 import { evaluate } from '../src/scoring'
+
+const patientCase = loadCase()
 
 function turnFor(question: string, i: number) {
   const decision = decide(createPatient('summary'), question, [])
