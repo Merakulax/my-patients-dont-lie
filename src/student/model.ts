@@ -1,0 +1,272 @@
+import type { Grade } from '../shared/session'
+
+export type SkillId =
+  | 'complaint'
+  | 'red_flags'
+  | 'background'
+  | 'perspective'
+  | 'rapport'
+  | 'structure'
+
+export type SkillChange = {
+  skill: SkillId
+  before: number
+  after: number
+  evidence: number | null // null: not practised this session
+  reasons: { sign: '+' | '-'; text: string }[]
+}
+
+export type SessionChange = {
+  sessionId: string
+  lessonId: string
+  at: number
+  changes: SkillChange[]
+}
+
+export type StudentModel = {
+  version: 1
+  levels: Record<SkillId, number>
+  sessions: number
+  lastLessonId: string | null
+  history: SessionChange[] // newest first, at most 10
+}
+
+export const SKILLS: { id: SkillId; name: string; explanation: string }[] = [
+  {
+    id: 'complaint',
+    name: 'Exploring the complaint',
+    explanation:
+      'How fully you worked out the main problem: when it started, what brings it on, how it feels.',
+  },
+  {
+    id: 'red_flags',
+    name: 'Warning signs',
+    explanation:
+      'Whether you asked about the signs that would make this urgent.',
+  },
+  {
+    id: 'background',
+    name: 'Background and risks',
+    explanation:
+      'Past illnesses, medicines, allergies, family, work and habits.',
+  },
+  {
+    id: 'perspective',
+    name: "Patient's perspective",
+    explanation:
+      'What the patient thinks is wrong, what worries them and what they hope for.',
+  },
+  {
+    id: 'rapport',
+    name: 'Building trust',
+    explanation:
+      'How you opened, the words you chose and how you reacted when the patient showed emotion.',
+  },
+  {
+    id: 'structure',
+    name: 'Structure and focus',
+    explanation:
+      'Going from open to focused questions, avoiding repeats and closing with a summary.',
+  },
+]
+
+const FACT_CATEGORIES: Partial<Record<SkillId, string[]>> = {
+  complaint: ['chief_complaint', 'hpi', 'associated', 'negative'],
+  red_flags: ['red_flag'],
+  background: [
+    'pmh',
+    'meds',
+    'allergies',
+    'family',
+    'social',
+    'identification',
+  ],
+  perspective: ['ice'],
+}
+const DIMENSION_NAMES: Partial<Record<SkillId, string[]>> = {
+  rapport: ['Opening', 'Lay language', 'Responding to emotional clues'],
+  structure: ['Open to focused questions', 'Closing summary'],
+}
+
+const LEARNING_RATE = 0.3
+const MIN_QUESTIONS = 3
+const MAX_HISTORY = 10
+
+export function baseModel(): StudentModel {
+  return {
+    version: 1,
+    levels: {
+      complaint: 30,
+      red_flags: 30,
+      background: 30,
+      perspective: 30,
+      rapport: 30,
+      structure: 30,
+    },
+    sessions: 0,
+    lastLessonId: null,
+    history: [],
+  }
+}
+
+export function levelName(level: number) {
+  if (level < 40) return 'Starting'
+  if (level < 60) return 'Developing'
+  if (level < 80) return 'Solid'
+  return 'Strong'
+}
+
+type Fact = Grade['facts'][number]
+type Dimension = { name: string; score: number }
+
+function skillFacts(report: Grade, skill: SkillId): Fact[] {
+  const categories = FACT_CATEGORIES[skill]
+  return categories
+    ? report.facts.filter((f) => categories.includes(f.category))
+    : []
+}
+
+// Dimensions count as (score - 1) / 4 * 100. Efficiency joins structure as a pseudo dimension.
+function skillDimensions(report: Grade, skill: SkillId): Dimension[] {
+  const names = DIMENSION_NAMES[skill]
+  if (!names) return []
+  const found: Dimension[] = report.dimensions
+    .filter((d) => names.includes(d.name))
+    .map((d) => ({ name: d.name, score: d.score }))
+  if (skill === 'structure')
+    found.push({ name: 'Efficiency', score: 1 + (report.efficiency / 100) * 4 })
+  return found
+}
+
+export function skillEvidence(report: Grade): Record<SkillId, number | null> {
+  const result = {} as Record<SkillId, number | null>
+  for (const { id } of SKILLS) {
+    if (FACT_CATEGORIES[id]) {
+      const facts = skillFacts(report, id)
+      const weight = facts.reduce((s, f) => s + f.weight, 0)
+      result[id] =
+        facts.length && weight > 0
+          ? (100 * facts.reduce((s, f) => s + f.points, 0)) / weight
+          : null
+    } else {
+      const dims = skillDimensions(report, id)
+      result[id] = dims.length
+        ? dims.reduce((s, d) => s + ((d.score - 1) / 4) * 100, 0) / dims.length
+        : null
+    }
+  }
+  return result
+}
+
+const DIMENSION_REASONS: Record<
+  string,
+  { minus: (s: string) => string; plus: (s: string) => string }
+> = {
+  Opening: {
+    minus: (s) => `No introduction (${s}).`,
+    plus: (s) => `Introduced yourself (${s}).`,
+  },
+  'Lay language': {
+    minus: (s) => `Medical jargon used (${s}).`,
+    plus: (s) => `Plain language throughout (${s}).`,
+  },
+  'Responding to emotional clues': {
+    minus: (s) => `Emotional clues went unanswered (${s}).`,
+    plus: (s) => `Responded to emotional clues (${s}).`,
+  },
+  'Open to focused questions': {
+    minus: (s) => `No move from open to focused questions (${s}).`,
+    plus: (s) => `Opened wide, then focused (${s}).`,
+  },
+  'Closing summary': {
+    minus: (s) => `No closing summary (${s}).`,
+    plus: (s) => `Closed with a summary (${s}).`,
+  },
+  Efficiency: {
+    minus: (s) => `Many questions uncovered nothing new (${s}).`,
+    plus: (s) => `Efficient questioning (${s}).`,
+  },
+}
+
+// Case files may or may not end a finding with a full stop.
+const sentence = (text: string) => `${text.trim().replace(/\.+$/, '')}.`
+
+function reasonsFor(report: Grade, skill: SkillId): SkillChange['reasons'] {
+  const reasons: SkillChange['reasons'] = []
+  if (FACT_CATEGORIES[skill]) {
+    const facts = skillFacts(report, skill)
+    const missed = facts
+      .filter((f) => f.credit < 1)
+      .sort((a, b) => b.weight * (1 - b.credit) - a.weight * (1 - a.credit))[0]
+    const found = facts
+      .filter((f) => f.credit >= 1)
+      .sort((a, b) => b.weight - a.weight)[0]
+    if (missed)
+      reasons.push({
+        sign: '-',
+        text: `${missed.status === 'missed' ? 'Missed' : 'Not fully explored'}: ${sentence(missed.truth)}`,
+      })
+    if (found)
+      reasons.push({ sign: '+', text: `Found: ${sentence(found.truth)}` })
+    return reasons
+  }
+  const dims = skillDimensions(report, skill)
+  if (!dims.length) return reasons
+  const sorted = [...dims].sort((a, b) => a.score - b.score)
+  const low = sorted[0]
+  const high = sorted[sorted.length - 1]
+  const fmt = (d: Dimension) =>
+    d.name === 'Efficiency'
+      ? `${Math.round(report.efficiency)}%`
+      : `${Math.round(d.score)}/5`
+  // Disjoint thresholds keep the sign and the shown score consistent.
+  if (low.score <= 3)
+    reasons.push({
+      sign: '-',
+      text: DIMENSION_REASONS[low.name].minus(fmt(low)),
+    })
+  if (high.score >= 4)
+    reasons.push({
+      sign: '+',
+      text: DIMENSION_REASONS[high.name].plus(fmt(high)),
+    })
+  return reasons
+}
+
+export function applySession(
+  model: StudentModel,
+  report: Grade,
+  sessionId: string,
+  lessonId: string,
+  now: number = Date.now(),
+): StudentModel {
+  if (model.history.some((h) => h.sessionId === sessionId)) return model
+  if (report.metrics.questions < MIN_QUESTIONS) return model
+  const evidence = skillEvidence(report)
+  const levels = { ...model.levels }
+  const changes: SkillChange[] = SKILLS.map(({ id }) => {
+    const before = model.levels[id]
+    const e = evidence[id]
+    if (e === null)
+      return { skill: id, before, after: before, evidence: null, reasons: [] }
+    const after = Math.round(before + LEARNING_RATE * (e - before))
+    levels[id] = after
+    return {
+      skill: id,
+      before,
+      after,
+      evidence: Math.round(e),
+      reasons: reasonsFor(report, id),
+    }
+  })
+  return {
+    version: 1,
+    levels,
+    sessions: model.sessions + 1,
+    lastLessonId: lessonId,
+    history: [
+      { sessionId, lessonId, at: now, changes },
+      ...model.history,
+    ].slice(0, MAX_HISTORY),
+  }
+}
