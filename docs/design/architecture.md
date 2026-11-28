@@ -76,3 +76,4 @@ Typing into an active voice interview uses the Realtime conversation and speech 
 | `cases/`, `src/engine/` | Patient history, semantic topic validation, disclosure rules and local replies |
 | `src/scoring/`, `scripts/evaluate.ts` | Case objectives, rubric, grading and offline replay |
 | `src/components/`, `public/patient/` | Debrief and patient portraits |
+| `src/shared/` | Types shared by browser and server (session snapshot, visible turn, grade) |
