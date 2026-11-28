@@ -106,6 +106,7 @@ export function Room({ length }: { length: CaseLength }) {
           <Debrief
             id={session.id}
             report={report}
+            patient={session.patient}
             sessionTurns={turns}
             reset={reset}
           />
