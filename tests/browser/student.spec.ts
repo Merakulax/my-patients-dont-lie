@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './test'
 
 const levels = async (page: Page) => {
   const drawer = page.getByRole('complementary', { name: 'Debug drawer' })

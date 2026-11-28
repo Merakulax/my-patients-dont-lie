@@ -337,6 +337,18 @@ export function useInterview() {
       endPending.current = false
     }
   }
+  // Sends one quiz answer, or { skip: true }. Throws so the quiz can show the error.
+  async function answerQuiz(
+    data: { index: number; choice: number } | { skip: true },
+  ) {
+    const key = id.current
+    if (!key || phase !== 'ended') return
+    const version = generation.current
+    const next = await request<Snapshot>(endpoint(key, 'quiz'), data)
+    if (key !== id.current || version !== generation.current) return
+    latestRendered.current = ++refreshVersion.current
+    setSession(next)
+  }
   function reset() {
     if (phase !== 'ended' && phase !== 'idle') return
     ++generation.current
@@ -386,6 +398,7 @@ export function useInterview() {
     start,
     send,
     end,
+    answerQuiz,
     reset,
     toggleMute,
     debug,

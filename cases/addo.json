@@ -97,7 +97,16 @@
       "deflection": null,
       "emotional_cue": null,
       "debrief_hint": "What brought you in today?",
-      "revealed_meaning": "On Tuesday, wheezing on the out-breath made her put down her fiddle during the first tune at band rehearsal."
+      "revealed_meaning": "On Tuesday, wheezing on the out-breath made her put down her fiddle during the first tune at band rehearsal.",
+      "quiz": {
+        "question": "What happened at band rehearsal?",
+        "answer": "She started wheezing and had to put her fiddle down",
+        "wrong": [
+          "She felt faint and had to sit down",
+          "She got a sharp pain in her chest",
+          "Her fingers went numb"
+        ]
+      }
     },
     {
       "id": "hpi.onset",
@@ -116,7 +125,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "When did this first start?"
+      "debrief_hint": "When did this first start?",
+      "quiz": {
+        "question": "When was the first episode?",
+        "answer": "About six weeks ago",
+        "wrong": [
+          "Yesterday",
+          "She has had it since childhood",
+          "About a year ago"
+        ]
+      }
     },
     {
       "id": "hpi.triggers",
@@ -139,7 +157,16 @@
       "parts": [
         "Cycling in cold air can trigger the wheeze.",
         "Carrying equipment upstairs triggered Tuesday's episode."
-      ]
+      ],
+      "quiz": {
+        "question": "What brings the wheeze on?",
+        "answer": "Cycling in cold air and carrying heavy gear upstairs",
+        "wrong": [
+          "Eating dairy",
+          "Lying flat at night",
+          "Only nerves before a concert"
+        ]
+      }
     },
     {
       "id": "hpi.duration",
@@ -158,7 +185,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "How long does it take to settle?"
+      "debrief_hint": "How long does it take to settle?",
+      "quiz": {
+        "question": "How long until her breathing settles?",
+        "answer": "About ten minutes of rest",
+        "wrong": [
+          "A few seconds",
+          "Several hours",
+          "It only settles with an inhaler"
+        ]
+      }
     },
     {
       "id": "assoc.night",
@@ -181,7 +217,16 @@
       "parts": [
         "A dry cough wakes her.",
         "This happened twice in the last week."
-      ]
+      ],
+      "quiz": {
+        "question": "What has happened at night this week?",
+        "answer": "A dry cough woke her twice",
+        "wrong": [
+          "Sweats that soaked the sheets",
+          "Coughing up green phlegm",
+          "Nothing, she sleeps through"
+        ]
+      }
     },
     {
       "id": "rf.current",
@@ -204,7 +249,16 @@
       "parts": [
         "Breathing is comfortable at rest today.",
         "She can speak in full sentences."
-      ]
+      ],
+      "quiz": {
+        "question": "How is her breathing today, at rest?",
+        "answer": "Comfortable. She can speak in full sentences",
+        "wrong": [
+          "Too breathless to finish a sentence",
+          "Wheezy with every breath",
+          "Her lips feel numb and tingly"
+        ]
+      }
     },
     {
       "id": "pmh.hay_fever",
@@ -223,7 +277,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "Have you had hay fever or allergies?"
+      "debrief_hint": "Have you had hay fever or allergies?",
+      "quiz": {
+        "question": "Which long-standing condition does she have?",
+        "answer": "Hay fever every spring",
+        "wrong": [
+          "Eczema that flares in winter",
+          "Type 1 diabetes",
+          "No other conditions"
+        ]
+      }
     },
     {
       "id": "meds.inhaler",
@@ -242,7 +305,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "Have you ever been prescribed an inhaler?"
+      "debrief_hint": "Have you ever been prescribed an inhaler?",
+      "quiz": {
+        "question": "Has she ever used an inhaler?",
+        "answer": "No, she has never been prescribed one",
+        "wrong": [
+          "Yes, a blue inhaler every day",
+          "She borrows a friend's",
+          "She stopped a steroid inhaler last year"
+        ]
+      }
     },
     {
       "id": "soc.work",
@@ -284,7 +356,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "What do you think might be causing it?"
+      "debrief_hint": "What do you think might be causing it?",
+      "quiz": {
+        "question": "What does she think might be behind it?",
+        "answer": "She wonders whether cold air plays a part",
+        "wrong": [
+          "She thinks it is anxiety",
+          "She thinks it is a chest infection",
+          "She thinks it is the glue at work"
+        ]
+      }
     },
     {
       "id": "ice.worry",
@@ -309,7 +390,16 @@
         "meaning": "She hesitates about telling the band.",
         "acknowledged_reply": "Thanks. I've been trying to find a way to tell them."
       },
-      "debrief_hint": "What worries you about telling the band?"
+      "debrief_hint": "What worries you about telling the band?",
+      "quiz": {
+        "question": "What is she most worried about?",
+        "answer": "Losing her solo if the band notices how often she stops",
+        "wrong": [
+          "Having to give up her apprenticeship",
+          "That it might be lung cancer",
+          "Ending up in hospital"
+        ]
+      }
     },
     {
       "id": "ice.goal",
@@ -328,7 +418,16 @@
       },
       "deflection": null,
       "emotional_cue": null,
-      "debrief_hint": "What are you hoping to get from today?"
+      "debrief_hint": "What are you hoping to get from today?",
+      "quiz": {
+        "question": "What does she want to leave with?",
+        "answer": "A plan for what to do if it happens at the next rehearsal",
+        "wrong": [
+          "A sick note",
+          "A referral to a lung specialist",
+          "Antibiotics"
+        ]
+      }
     }
   ],
   "consistency_rules": [

@@ -56,6 +56,7 @@ The loader refuses a case with errors.
 | `voice_guidance` | Optional. An extra sentence for the voice model whenever this fact is in play. |
 | `emotional_cue` | `null`, or `text` the patient adds, `fires_on` (the fact whose reveal triggers it), `meaning` for the voice model and `acknowledged_reply` for when the student responds with empathy. |
 | `rule` | Optional. See below. |
+| `quiz` | Optional. A recall question for the quiz after the interview: `question`, the right `answer` and three `wrong` answers that are false for this patient. It is asked only once the student has heard the fact, so it may name what the fact is about. |
 
 ## Rules
 

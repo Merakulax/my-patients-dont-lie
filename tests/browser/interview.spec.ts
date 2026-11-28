@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 import { hydrated } from './hydrated'
 import { readFileSync } from 'node:fs'
 import { installRoomMicrophone } from './room-microphone'

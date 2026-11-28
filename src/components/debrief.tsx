@@ -3,6 +3,8 @@ import type { Grade, VisibleTurn } from '../shared/session'
 import { Transcript, type ReviewTurn } from './debrief/evidence'
 import { Missed, Sources } from './debrief/findings'
 import { PatientLine, Steps, Summary, Topics } from './debrief/header'
+import { QuizResult } from './debrief/quiz-result'
+import type { QuizView } from '../scoring/quiz'
 import { casePortrait } from './start/cases'
 import { summarize } from './debrief/summary'
 
@@ -13,8 +15,10 @@ export function Debrief({
   sessionTurns,
   patient,
   caseId,
+  quiz,
 }: {
   report: Grade
+  quiz?: QuizView
   sessionTurns?: VisibleTurn[]
   caseId?: string
   patient?: { name: string | null; age: number | null }
@@ -75,6 +79,7 @@ export function Debrief({
             ))}
           </article>
         )}
+        {quiz && <QuizResult quiz={quiz} conversation={report.overall} />}
         <Summary
           report={report}
           summary={summary}

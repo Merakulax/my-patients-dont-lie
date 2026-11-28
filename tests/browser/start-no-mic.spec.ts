@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 // No fake device here: the browser has no microphone to give, and the stub
 // makes the refusal explicit.

@@ -9,6 +9,7 @@ import { Debrief } from '@/components/debrief'
 import { DebugMount } from '@/components/debug/debug-mount'
 import { ControlDock } from '@/components/interview/control-dock'
 import { PatientStage } from '@/components/interview/patient-stage'
+import { Quiz } from '@/components/quiz/quiz'
 import { StatusBar } from '@/components/interview/status-bar'
 import { TranscriptPanel } from '@/components/interview/transcript-panel'
 import { SessionGuide } from '@/components/session-guide'
@@ -32,12 +33,15 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     start,
     send,
     end,
+    answerQuiz,
     reset,
     toggleMute,
     busy,
     debug,
   } = useInterview()
   const { record } = useStudent()
+  // The quiz stays on screen after its last answer until "Finish quiz".
+  const [quizShownFor, setQuizShownFor] = useState<string | null>(null)
   const [now, setNow] = useState(0)
   const [scriptedText, setScriptedText] = useState(false)
   useEffect(() => {
@@ -58,6 +62,9 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   useEffect(() => {
     if (report && sessionId) record(report, sessionId, lessonId)
   }, [report, sessionId, lessonId, record])
+  const quiz = session?.quiz
+  const quizOpen =
+    !!quiz && (quiz.status === 'open' || quizShownFor === sessionId)
   const transcript = transcriptRows(turns, captions, patientCaption)
   const name = session?.patient.name ?? null
   const age = session?.patient.age ?? null
@@ -122,6 +129,18 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             onCancel={cancel}
             scriptedText={scriptedText}
           />
+        ) : report && session && quiz && quizOpen ? (
+          // The optional quiz sits between End interview and the score (#62).
+          <Quiz
+            key={session.id}
+            quiz={quiz}
+            patient={session.patient.name?.split(' ')[0] ?? 'the patient'}
+            onAnswer={async (data) => {
+              setQuizShownFor(session.id)
+              await answerQuiz(data)
+            }}
+            onDone={() => setQuizShownFor(null)}
+          />
         ) : report && session ? (
           // The dock (and its draft) unmounts while the debrief shows, so a
           // new interview always starts with an empty draft.
@@ -132,6 +151,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             caseId={session.caseId}
             sessionTurns={turns}
             reset={reset}
+            quiz={quiz}
           />
         ) : (
           <>
