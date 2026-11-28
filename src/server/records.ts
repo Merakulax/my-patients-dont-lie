@@ -23,6 +23,12 @@ import { pendingAudit } from './speech-audit'
 import type { SpeechAudit } from '../scoring/claims'
 import { evaluate, quickScope } from '../scoring'
 import {
+  buildQuiz,
+  quizView,
+  type HeardClue,
+  type QuizState,
+} from '../scoring/quiz'
+import {
   hasWords,
   type InputTranscript,
   type Length,
@@ -78,6 +84,8 @@ export type Session = {
   capturedInputs?: CapturedInput[]
   turns: Turn[]
   report: ReturnType<typeof evaluate> | null
+  // Sessions that ended before the quiz existed have none and are offered one.
+  quiz?: QuizState
   voiceError: string | null
 }
 export class RequestError extends Error {
@@ -381,8 +389,65 @@ function disclosedIdentity(
   }
   return { name: name ? full.name : null, age: age ? full.age : null }
 }
+// The cue lines the student actually received, in the order they came.
+function heardClues(s: Session): HeardClue[] {
+  return s.turns.flatMap((t) =>
+    t.deliveredAt === null
+      ? []
+      : t.decision.lines
+          .filter((l) => l.kind === 'clue')
+          .map((l) => ({ factId: l.id, text: l.text })),
+  )
+}
+export function quizQuestions(s: Session) {
+  if (!s.report) return []
+  return buildQuiz(s.report, sessionCase(s), s.id, heardClues(s), s.mode)
+}
+// Always as many choices as questions, even if a stored quiz was shorter.
+const quizState = (s: Session, length: number): QuizState => ({
+  status: s.quiz?.status ?? 'open',
+  choices: Array.from({ length }, (_, i) => s.quiz?.choices[i] ?? null),
+})
+// Records one answer, or skips the rest. An answer is final once given.
+export function answerQuiz(
+  s: Session,
+  data: { skip?: unknown; index?: unknown; choice?: unknown },
+) {
+  if (!s.report) throw new RequestError(409, 'End the interview first.')
+  const questions = quizQuestions(s)
+  const state = quizState(s, questions.length)
+  if (state.status !== 'open')
+    throw new RequestError(409, 'The quiz is already closed.')
+  if (data.skip === true) {
+    s.quiz = { ...state, status: 'skipped' }
+  } else {
+    const { index, choice } = data
+    if (
+      !Number.isInteger(index) ||
+      (index as number) < 0 ||
+      (index as number) >= questions.length
+    )
+      throw new RequestError(400, 'Unknown quiz question.')
+    const question = questions[index as number]
+    if (
+      !Number.isInteger(choice) ||
+      (choice as number) < 0 ||
+      (choice as number) >= question.options.length
+    )
+      throw new RequestError(400, 'Unknown answer.')
+    const choices = [...state.choices]
+    if (choices[index as number] === null)
+      choices[index as number] = choice as number
+    s.quiz = {
+      status: choices.every((c) => c !== null) ? 'done' : 'open',
+      choices,
+    }
+  }
+  save(s)
+}
 export function snapshot(s: Session): Snapshot {
   const patientCase = sessionCase(s)
+  const questions = quizQuestions(s)
   return {
     id: s.id,
     caseId: s.profile,
@@ -392,6 +457,11 @@ export function snapshot(s: Session): Snapshot {
     startedAt: s.startedAt,
     endedAt: s.endedAt,
     report: s.report,
+    ...(s.report && questions.length
+      ? {
+          quiz: quizView(s.report, questions, quizState(s, questions.length)),
+        }
+      : {}),
     voiceError: s.voiceError,
     turns: capturedTurns(s).map((t) => ({
       ...(t.inputTranscript && { inputTranscript: t.inputTranscript }),
@@ -446,5 +516,15 @@ export function exportRecord(s: Session) {
       ? 'inputTranscript contains speech recognition. question records the words used for the patient decision.'
       : 'Model interpretation of speech',
     audioStored: false,
+    // The questions as this student saw them, with their answers and the bonus.
+    ...(s.report && s.quiz
+      ? {
+          quizReview: quizView(
+            s.report,
+            quizQuestions(s),
+            quizState(s, quizQuestions(s).length),
+          ),
+        }
+      : {}),
   }
 }

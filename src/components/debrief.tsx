@@ -12,6 +12,8 @@ import {
   type NextLessonView,
 } from './debrief/progress'
 import type { SessionChange, SkillId } from '../student/model'
+import { QuizResult } from './debrief/quiz-result'
+import type { QuizView } from '../scoring/quiz'
 import { casePortrait } from './start/cases'
 import { bySkill, summarize } from './debrief/summary'
 import { skillsHeading } from './debrief/reveal'
@@ -23,6 +25,7 @@ export function Debrief({
   sessionTurns,
   patient,
   caseId,
+  quiz,
   change,
   levels,
   next,
@@ -35,6 +38,7 @@ export function Debrief({
   levels?: Record<SkillId, number>
   next?: NextLessonView
   onNext?: () => void
+  quiz?: QuizView
   sessionTurns?: VisibleTurn[]
   caseId?: string
   patient?: { name: string | null; age: number | null }
@@ -71,6 +75,7 @@ export function Debrief({
           findings={summary}
           change={change}
           levels={levels}
+          bonus={quiz?.result?.bonus}
         />
         {report.speechReview?.provisional && (
           <article className="review-card">
@@ -107,6 +112,7 @@ export function Debrief({
             ))}
           </article>
         )}
+        {quiz && <QuizResult quiz={quiz} conversation={report.overall} />}
         <FindingsBySkill
           areas={bySkill(report)}
           report={report}
@@ -142,9 +148,11 @@ function SessionProgress({
   findings,
   change,
   levels,
+  bonus,
 }: {
   report: Grade
   findings: { found: number; total: number }
+  bonus?: number
   change?: SessionChange
   levels?: Record<SkillId, number>
 }) {
@@ -152,7 +160,7 @@ function SessionProgress({
   return (
     <div className="sm-strip-wrap">
       <section className="sm-strip" aria-label="This session">
-        <RingsSvg report={report} />
+        <RingsSvg report={report} bonus={bonus} />
         <RingsLegend report={report} findings={findings} />
         <p className="sm-strip-note">
           Overall is 70% history, 20% communication and 10% efficiency.

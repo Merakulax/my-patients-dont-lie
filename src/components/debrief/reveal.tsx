@@ -77,8 +77,11 @@ export function Reveal({
   next,
   onNext,
   onDone,
+  bonus,
 }: {
   report: Grade
+  // Points the quiz added, shown under the overall score.
+  bonus?: number
   patient: { name: string; age: number | null }
   change: SessionChange | undefined
   levels?: Record<SkillId, number>
@@ -152,6 +155,7 @@ export function Reveal({
             still={still}
             heading={heading}
             onContinue={advance}
+            bonus={bonus}
           />
         )}
         {step === 'skills' && (
@@ -186,8 +190,10 @@ function RingsStep({
   still,
   heading,
   onContinue,
+  bonus,
 }: {
   report: Grade
+  bonus?: number
   patient: { name: string; age: number | null }
   found: { found: number; total: number }
   still: boolean
@@ -220,6 +226,7 @@ function RingsStep({
           fills={fills}
           showOverall={done}
           glow={done}
+          bonus={bonus}
         />
         <RingsLegend
           report={report}
