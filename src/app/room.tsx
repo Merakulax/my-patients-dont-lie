@@ -44,8 +44,12 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   const [quizShownFor, setQuizShownFor] = useState<string | null>(null)
   const [now, setNow] = useState(0)
   const [scriptedText, setScriptedText] = useState(false)
+  // ?lesson=gp-001-full preselects a lesson, for demos and tests.
+  const [lessonParam, setLessonParam] = useState<string>()
   useEffect(() => {
-    setScriptedText(new URLSearchParams(location.search).has('text'))
+    const params = new URLSearchParams(location.search)
+    setScriptedText(params.has('text'))
+    setLessonParam(params.get('lesson') ?? undefined)
   }, [])
   const guide = useRef<HTMLDialogElement>(null)
   const [cancelling, setCancelling] = useState(false)
@@ -119,7 +123,9 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
         )}
         {starting ? (
           <StartScreen
+            key={lessonParam}
             cases={cases}
+            initialLessonId={lessonParam}
             phase={phase}
             hasSession={!!session}
             micCheck={micCheck}

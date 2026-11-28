@@ -2,12 +2,21 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { CASES, lengthLine } from '../src/components/start/cases'
+import {
+  CASES,
+  findingGoal,
+  lessonChoices,
+  lessonLine,
+} from '../src/components/start/cases'
 import { StartScreen } from '../src/components/start/start-screen'
 import { rmsLevel, smoothLevel } from '../src/components/start/use-mic-level'
 
-const choices = CASES.map((choice) => ({ ...choice, length: { minutes: 8, findings: 28 } }))
-const render = (cases = choices) =>
+const choices = CASES.map((choice) => ({
+  ...choice,
+  length: { minutes: 5, findings: 14 },
+  ...(choice.caseId === 'gp-001' && { quick: { minutes: 3, findings: 8 } }),
+}))
+const render = (cases = choices, initialLessonId?: string) =>
   renderToStaticMarkup(
     createElement(StartScreen, {
       cases,
@@ -15,35 +24,89 @@ const render = (cases = choices) =>
       hasSession: false,
       onStart: () => {},
       onCancel: () => {},
+      initialLessonId,
     }),
   )
 
-test('the start screen renders one card per case, selected when alone', () => {
-  const one = render(choices.slice(0, 1))
-  assert.equal(one.match(/name="patient"/g)?.length, 1)
-  assert.match(one, /name="patient"[^>]*checked/)
-  const two = render([
-    choices[0],
-    { ...choices[1], manner: 'Reserved' },
+test('a new student is offered the first easy lesson with a goal', () => {
+  const html = render()
+  assert.match(html, />General practice</)
+  assert.match(html, /Ready for your next patient\?/)
+  assert.match(html, /No chart, no spoilers/)
+  assert.match(html, />Recommended</)
+  assert.match(html, /A first visit to see where you stand\./)
+  assert.match(html, /Room 2<\/strong>/)
+  assert.match(html, /Easy · 5 min/)
+  assert.match(html, /find at least 4 findings/)
+  // One choice per other patient, the recommended one checked.
+  assert.equal(html.match(/name="lesson"/g)?.length, 4)
+  assert.equal(html.match(/name="lesson"[^>]*checked/g)?.length, 1)
+  assert.match(html, /Or pick another room/)
+  // Room 1 appears once: the short visit is closer to an easy target.
+  assert.match(html, /Room 1 · short visit/)
+  assert.doesNotMatch(html, /Room 1<\/strong>/)
+  assert.doesNotMatch(
+    html,
+    /Session 1|Coach tips|name="tips"|Reset my progress/,
+  )
+})
+
+test('a new student sees six named skills without numbers', () => {
+  const html = render()
+  assert.match(html, /Your skills/)
+  assert.match(html, /Not measured yet/)
+  for (const name of [
+    'Exploring the complaint',
+    'Warning signs',
+    'Background and risks',
+    'Building trust',
+    'Structure and focus',
   ])
-  assert.equal(two.match(/name="patient"/g)?.length, 2)
-  assert.match(two, /Reserved/)
-  assert.match(two, /8 minutes · 28 findings to uncover/)
+    assert.match(html, new RegExp(`${name}<`))
+  assert.doesNotMatch(html, /sm-skill-level">30</)
+  assert.doesNotMatch(html, /aria-label="About /)
+  assert.doesNotMatch(html, /red_flags|rapport|chief_complaint|>perspective</)
+  assert.equal(html.match(/sm-skill-item is-focus/g)?.length, 2)
 })
 
-test('the start screen names no patient, diagnosis or symptom', () => {
-  assert.doesNotMatch(render(), /Rudi|Kappel|Addo|Martens|Imai|angina|chest|asthma|vertigo|migraine/i)
+test('a preselected lesson is checked instead of the recommendation', () => {
+  const html = render(choices, 'gp-001-full')
+  const checked = html
+    .match(/<label[^]*?<\/label>/g)!
+    .filter((l) => /name="lesson"[^>]*checked/.test(l))
+  assert.equal(checked.length, 1)
+  assert.match(checked[0], /Room 1<\/strong>/)
+  assert.match(checked[0], /Trains Background and risks and Building trust/)
+  assert.doesNotMatch(html, /short visit/)
 })
 
-test('lengthLine reads the numbers it is given', () => {
-  assert.equal(
-    lengthLine({ minutes: 3, findings: 10 }),
-    '3 minutes · 10 findings to uncover',
+test('the start screen names no patient, diagnosis, symptom or manner', () => {
+  assert.doesNotMatch(
+    render(),
+    /Rudi|Kappel|Addo|Martens|Imai|Berger|angina|chest|asthma|vertigo|migraine|Matter of fact|Starts with a story|Keeps a timeline|Chooses words/i,
   )
-  assert.equal(
-    lengthLine({ minutes: 1, findings: 2 }).startsWith('1 minute '),
-    true,
-  )
+})
+
+test('lessons without a short visit or case are left out', () => {
+  const noQuick = lessonChoices(choices.map(({ quick, ...c }) => c))
+  assert.ok(!noQuick.some((l) => l.length === 'quick'))
+  const only = lessonChoices([
+    {
+      caseId: 'other',
+      portraitDir: '/patient',
+      length: { minutes: 4, findings: 9 },
+    },
+  ])
+  assert.equal(only.length, 1)
+  assert.equal(only[0].caseId, 'other')
+  assert.equal(lessonLine(only[0]), 'Moderate · 4 min')
+})
+
+test('the finding goal fits the time and the case', () => {
+  assert.equal(findingGoal({ minutes: 5, findings: 14 }), 4)
+  assert.equal(findingGoal({ minutes: 8, findings: 28 }), 6)
+  assert.equal(findingGoal({ minutes: 2, findings: 10 }), 3)
+  assert.equal(findingGoal({ minutes: 10, findings: 5 }), 5)
 })
 
 test('rmsLevel maps samples to 0..1', () => {

@@ -11,6 +11,8 @@
   --muted: #556060;
   --accent: #0e5e5a;
   --accent-hover: #083f3c;
+  /* Teal for small text on paper: darker so 12 to 15 px labels stay solid. */
+  --accent-ink: #0a4744;
   --on-accent: #ffffff;
   --accent-tint: #d5ebe7;
   --warn: #8a5200;
@@ -116,20 +118,40 @@ main {
   height: 32px;
 }
 .guide-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
+  display: grid;
+  place-items: center;
   margin-left: auto;
-  min-height: 48px;
+  width: 44px;
+  height: 44px;
   background: none;
-  border: 0;
-  border-radius: 8px;
-  padding: 8px 16px;
-  font-size: 14px;
-  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  padding: 0;
+  color: var(--accent-ink);
 }
 .guide-link:hover {
   background: var(--accent-tint);
+  border-color: var(--accent-tint);
+}
+.guide-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.guide-link:hover .guide-tip,
+.guide-link:focus-visible .guide-tip {
+  opacity: 1;
 }
 .eyebrow,
 .stage-overline {
@@ -1382,8 +1404,8 @@ details[open] > summary .chevron {
   color: var(--muted);
 }
 .mic-testing {
-  color: var(--accent);
-  font-weight: 500;
+  color: var(--accent-ink);
+  font-weight: 600;
 }
 .mic-denied {
   color: var(--warn);
@@ -1528,4 +1550,322 @@ details[open] > summary .chevron {
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+/* ===== Explain (info button beside a name) ===== */
+.explain {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.explain-button {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: help;
+}
+.explain-button:hover,
+.explain-button[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+.explain-pop {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 48px));
+  padding: 10px 12px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 6px;
+  font: 400 14px/1.45 var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.explain-row {
+  display: block;
+  margin-left: 0;
+}
+.explain-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: help;
+}
+.explain-stage .explain-button {
+  color: var(--stage-muted);
+}
+.explain-stage .explain-button:hover,
+.explain-stage .explain-button[aria-expanded='true'] {
+  color: var(--stage-accent);
+  background: var(--stage-3);
+}
+.explain-stage .explain-pop {
+  background: var(--stage-ink);
+  color: var(--stage);
+}
+
+/* ===== Student skills (start screen and results) ===== */
+.sm-skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sm-skill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: center;
+}
+.sm-skill-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 -10px;
+  padding: 6px 10px 8px;
+  border-radius: 6px;
+}
+.sm-skill-item.is-focus {
+  background: var(--accent-tint);
+}
+.sm-skill-item.is-focus .sm-bar {
+  background: color-mix(in srgb, var(--paper) 70%, var(--accent-tint));
+}
+.sm-skill-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sm-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+}
+.sm-legend-line {
+  margin-top: -12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sm-skill-name {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-weight: 500;
+  min-width: 0;
+}
+.sm-skill-level {
+  font: 500 15px/1 var(--font-mono);
+  color: var(--ink);
+}
+.sm-bar {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line-soft);
+}
+.sm-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+/* ===== Start screen: recommended lesson ===== */
+.sm-goal {
+  align-self: flex-start;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.sm-goal-small {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.start-strip {
+  gap: 10px;
+}
+.start-strip .start-mic-row {
+  align-items: baseline;
+}
+.start-strip h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.start-strip .start-tests .outline {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.start-strip .mic-mode {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-top: 0;
+}
+.start-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.start-legend {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.sm-lesson {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.sm-lesson:has(input:checked) {
+  border: 2px solid var(--accent);
+}
+.sm-lesson:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sm-lesson > img {
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  object-fit: cover;
+  object-position: 50% 20%;
+  background: var(--line-soft);
+}
+.sm-lesson-body {
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.sm-lesson-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sm-lesson-head .chip {
+  align-self: flex-start;
+  color: var(--accent);
+  background: var(--accent-tint);
+  margin-bottom: 6px;
+}
+.sm-lesson-head .choice-row {
+  align-items: center;
+}
+.sm-lesson-head input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.sm-lesson-head strong {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.sm-lesson-head > span:last-child {
+  font-size: 15px;
+  color: var(--muted);
+}
+.sm-why {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sm-why-text {
+  font-size: 15px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.sm-why b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.sm-others {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+.sm-others .choice-patient {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.sm-others .choice-patient img {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+.sm-tips {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+.start-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.sm-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sm-panel-head h2 {
+  font-size: 18px;
+}
+.sm-panel-head span {
+  font-size: 14px;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .sm-lesson {
+    grid-template-columns: 1fr;
+  }
+  .sm-lesson > img {
+    min-height: 0;
+    height: 200px;
+  }
+  .sm-lesson-body {
+    padding: 20px;
+  }
 }

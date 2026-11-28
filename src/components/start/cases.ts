@@ -2,43 +2,23 @@ import type { Emotion } from '../../shared/session'
 import type { SkillId } from '../../student/model'
 
 export type CaseLength = { minutes: number; findings: number }
-export type CaseChoice = (typeof CASES)[number] & { length: CaseLength }
+// The short visit exists only for cases that define one.
+export type CaseChoice = (typeof CASES)[number] & {
+  length: CaseLength
+  quick?: CaseLength
+}
 
-// Students see a face and a conversational manner before learning the history.
+// Only what a student may see before the interview: a face and a room.
 export const CASES = [
-  {
-    caseId: 'gp-001',
-    manner: 'Matter of fact',
-    note: 'Answers what you ask',
-    portraitDir: '/patient',
-  },
-  {
-    caseId: 'gp-002',
-    manner: 'Starts with a story',
-    note: 'Recalls the little details',
-    portraitDir: '/patient/02',
-  },
-  {
-    caseId: 'gp-003',
-    manner: 'Chooses words carefully',
-    note: 'Makes fine distinctions',
-    portraitDir: '/patient/03',
-  },
-  {
-    caseId: 'gp-004',
-    manner: 'Keeps a timeline',
-    note: 'Brings notes from home',
-    portraitDir: '/patient/04',
-  },
+  { caseId: 'gp-001', portraitDir: '/patient' },
+  { caseId: 'gp-002', portraitDir: '/patient/02' },
+  { caseId: 'gp-003', portraitDir: '/patient/03' },
+  { caseId: 'gp-004', portraitDir: '/patient/04' },
 ]
 
 export function casePortrait(caseId: string | undefined, emotion: Emotion) {
   const dir = CASES.find((c) => c.caseId === caseId)?.portraitDir ?? '/patient'
   return `${dir}/${emotion}.webp`
-}
-
-export function lengthLine({ minutes, findings }: CaseLength) {
-  return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} · ${findings} findings to uncover`
 }
 
 // A lesson is a patient at a length. Challenge 1 is easy, 3 is hard.
@@ -98,5 +78,69 @@ export const LESSONS: Lesson[] = [
 ]
 
 export function difficultyName(challenge: 1 | 2 | 3) {
-  return ['Easy', 'Medium', 'Hard'][challenge - 1]
+  return ['Easy', 'Moderate', 'Hard'][challenge - 1]
+}
+
+// A lesson the start screen can offer: its case is available and, for a
+// short visit, the case has one.
+export type LessonChoice = Lesson & {
+  portrait: string
+  minutes: number
+  findings: number
+}
+
+export function lessonChoices(cases: CaseChoice[]): LessonChoice[] {
+  const offered = LESSONS.flatMap((lesson) => {
+    const c = cases.find((x) => x.caseId === lesson.caseId)
+    const length = lesson.length === 'quick' ? c?.quick : c?.length
+    if (!c || !length) return []
+    return [{ ...lesson, portrait: c.portraitDir + '/neutral.webp', ...length }]
+  })
+  if (offered.length) return offered
+  // A custom case directory may hold a case without a lesson.
+  return cases.slice(0, 1).map((c) => ({
+    lessonId: `${c.caseId}-full`,
+    caseId: c.caseId,
+    room: 'Room 1',
+    length: 'full' as const,
+    challenge: 2 as const,
+    focus: ['complaint', 'background'] as SkillId[],
+    portrait: c.portraitDir + '/neutral.webp',
+    ...c.length,
+  }))
+}
+
+// "Moderate · 5 min"
+export function lessonLine(lesson: LessonChoice) {
+  return `${difficultyName(lesson.challenge)} · ${lesson.minutes} min`
+}
+
+// What a student should aim for in the time: about one finding per 75
+// seconds, at least 3, never more than the case holds. Shown only; the score
+// still counts every finding.
+export function findingGoal(lesson: { minutes: number; findings: number }) {
+  return Math.min(
+    lesson.findings,
+    Math.max(3, Math.round(lesson.minutes * 0.8)),
+  )
+}
+
+// One choice per patient besides the recommended one: the lesson whose
+// challenge is closest to the target. Ties go to the earlier catalog entry.
+export function otherLessons(
+  lessons: LessonChoice[],
+  recommended: LessonChoice,
+  target: number,
+) {
+  const byCase = new Map<string, LessonChoice>()
+  for (const l of lessons) {
+    if (l.caseId === recommended.caseId) continue
+    const held = byCase.get(l.caseId)
+    if (
+      !held ||
+      Math.abs(l.challenge - target) < Math.abs(held.challenge - target)
+    )
+      byCase.set(l.caseId, l)
+  }
+  return [...byCase.values()]
 }
