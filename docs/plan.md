@@ -9,6 +9,7 @@ The work below improves it in small steps. Each step is one issue, one branch an
    Serve per-turn decisions and timings (#29) and show them in a debug drawer (#30).
    Put the status indicator on the stage (#31), show the patient's words as he speaks (#32), smooth the start of each reply (#33), and hide name and age until he has said them (#34).
    Add push-to-talk (#9) and measure and tune voice latency with the new debug data (#18).
+   Fix the confirmed findings from the code review: small correctness bugs (#46), lost credit when playback is not detected (#47), recovery from a stuck response or a failed End (#48), and the turn's permissions reaching the browser (#49).
 3. **Finish the session.**
    Add the written findings step after the interview (#25) and check it against the case (#37).
    Explain in the debrief why each missed item matters, from checked sources (#38).
