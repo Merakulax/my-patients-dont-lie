@@ -1,5 +1,10 @@
 import { ArrowUpRight, Download, RotateCcw } from 'lucide-react'
-import { playbackNote, type Grade, type VisibleTurn } from '../shared/session'
+import {
+  hasWords,
+  playbackNote,
+  type Grade,
+  type VisibleTurn,
+} from '../shared/session'
 
 type ReviewTurn = Grade['timeline'][number] & {
   number: number
@@ -8,7 +13,7 @@ type ReviewTurn = Grade['timeline'][number] & {
 
 function QuestionEvidence({ turn }: { turn: ReviewTurn }) {
   const empty =
-    turn.inputTranscriptStatus === 'completed' && !turn.question.trim()
+    turn.inputTranscriptStatus === 'completed' && !hasWords(turn.question)
   const label = empty
     ? 'No speech recognized'
     : turn.input === 'voice' && !turn.inputTranscriptStatus
@@ -270,7 +275,17 @@ export function Debrief({
             <details key={f.id}>
               <summary>
                 <span>{f.truth}</span>
-                <small>{f.label}</small>
+                <small
+                  className={
+                    f.credit >= 1
+                      ? 'found'
+                      : f.credit <= 0
+                        ? 'missed'
+                        : undefined
+                  }
+                >
+                  {f.label}
+                </small>
                 <ArrowUpRight size={16} />
               </summary>
               {turn && turn.input !== 'opening' && (
