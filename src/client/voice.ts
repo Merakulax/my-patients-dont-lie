@@ -9,6 +9,7 @@ type Callbacks = {
   caption: (caption: Caption) => void
   patientCaption: (text: string | null, turnId?: string) => void
   refresh: () => void
+  event?: (event: unknown) => void
   post: (action: string, data: object) => Promise<unknown>
 }
 export type Voice = ReturnType<typeof createVoice>
@@ -114,6 +115,7 @@ export function createVoice(cb: Callbacks) {
     } catch {
       return
     }
+    cb.event?.(event)
     const itemId = event.item_id
     const latestInput =
       typeof itemId === 'string' && itemId === pendingInputItem
@@ -283,6 +285,8 @@ export function createVoice(cb: Callbacks) {
     close,
     submit,
     lastPlayback: () => playback,
+    stats: () => peer.getStats(),
+    connectionState: () => peer.connectionState,
     pendingInputItem: () => pendingInputItem,
     finishInput: () => {
       finishing = true
