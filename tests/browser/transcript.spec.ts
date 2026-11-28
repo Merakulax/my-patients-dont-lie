@@ -13,6 +13,7 @@ for (const width of [1280, 390]) {
     const input = page.getByLabel('Your question')
     const panel = page.locator('.transcript')
     await expect(opening).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Case brief' })).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready)
     const panelHeight = await panel.evaluate(el => el.clientHeight)
     const inputTop = () =>
