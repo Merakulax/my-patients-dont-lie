@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  captureCaption,
+  transcriptRows,
+  type Caption,
+} from '../src/client/captions'
+import type { VisibleTurn } from '../src/shared/session'
+
+const turn: VisibleTurn = {
+  id: 'a',
+  input: 'voice',
+  question: 'How many per day?',
+  createdAt: 20,
+  deliveredAt: null,
+  text: '',
+  emotion: 'neutral',
+  status: 'pending',
+}
+
+test('live captions stay with their input item through duplicates, delayed finals, and failures', () => {
+  const captions = new Map<string, Caption>()
+  const receive = captureCaption((caption) => captions.set(caption.id, caption))
+  const event = (type: string, item_id: string, fields: object = {}) =>
+    receive({ type, item_id, ...fields })
+  const transcription = 'conversation.item.input_audio_transcription.'
+  event('input_audio_buffer.committed', 'a')
+  event('input_audio_buffer.committed', 'b')
+  event(transcription + 'delta', 'a', { event_id: '1', delta: 'How many ' })
+  event(transcription + 'delta', 'a', { event_id: '1', delta: 'How many ' })
+  event(transcription + 'delta', 'a', { event_id: '2', delta: 'a day?' })
+  event(transcription + 'completed', 'b', {
+    transcript: 'Have you tried stopping?',
+  })
+  const pending = transcriptRows(
+    [{ ...turn, inputTranscript: { status: 'pending' } }],
+    captions,
+  )
+  assert.deepEqual(
+    pending.map((r) => [r.id, r.question]),
+    [
+      ['a', 'How many a day?'],
+      ['b', 'Have you tried stopping?'],
+    ],
+  )
+  event(transcription + 'completed', 'a', {
+    transcript: 'Roughly how many a day?',
+  })
+  event(transcription + 'delta', 'a', { delta: 'stale' })
+  event(transcription + 'failed', 'b')
+  const final = transcriptRows(
+    [
+      {
+        ...turn,
+        inputTranscript: {
+          status: 'completed',
+          text: 'Roughly how many a day?',
+        },
+      },
+    ],
+    captions,
+  )
+  assert.deepEqual(
+    final.map((r) => r.question),
+    ['Roughly how many a day?', 'Have you tried stopping?'],
+  )
+  event(transcription + 'delta', 'c', { delta: 'misheard partial' })
+  event(transcription + 'failed', 'c')
+  assert.equal(
+    transcriptRows([], captions).at(-1)?.question,
+    'Speech transcript unavailable.',
+  )
+})
+
+test('persisted voice rows distinguish recognized speech, missing captions, and historical interpretations', () => {
+  const noCaptions = new Map<string, Caption>()
+  const row = (t: VisibleTurn) => transcriptRows([t], noCaptions)[0]
+  assert.equal(row(turn).label, 'You · model interpretation')
+  assert.equal(
+    row({ ...turn, inputTranscript: { status: 'failed' } }).question,
+    'Speech transcript unavailable.',
+  )
+  assert.equal(
+    row({ ...turn, inputTranscript: { status: 'pending' } }).question,
+    'Transcribing…',
+  )
+  assert.equal(
+    row({
+      ...turn,
+      inputTranscript: { status: 'completed', text: 'Five or six, roughly?' },
+    }).question,
+    'Five or six, roughly?',
+  )
+  assert.equal(row({ ...turn, input: 'typed' }).question, turn.question)
+  assert.equal(row({ ...turn, input: 'opening' }).question, undefined)
+})
+
+test('a conflicting audio interpretation is available alongside the unaltered final caption', () => {
+  const voiceTurn: VisibleTurn = {
+    ...turn,
+    question: "So you don't work out at all?",
+    decisionQuestionSource: 'realtime_audio',
+    inputTranscript: { status: 'completed', text: 'So you took water.' },
+  }
+  const rows = (t: VisibleTurn) => transcriptRows([t], new Map())[0]
+  assert.equal(rows(voiceTurn).interpretation, voiceTurn.question)
+  assert.equal(rows(voiceTurn).question, voiceTurn.inputTranscript?.text)
+  const sameWords = { status: 'completed' as const, text: "Um, SO you don’t work out at all." }
+  assert.equal(rows({ ...voiceTurn, inputTranscript: sameWords }).interpretation, undefined)
+  assert.equal(rows({ ...voiceTurn, decisionQuestionSource: 'speech_transcript' }).interpretation, undefined)
+})

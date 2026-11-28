@@ -1,60 +1,78 @@
 # Realtime patient interview
 
-One `gpt-realtime-2.1` session listens to the student and speaks as the patient.
-One server tool decides what the patient can say from the authored case. [OpenAI model reference](https://developers.openai.com/api/docs/models/gpt-realtime-2.1)
+One Realtime session hears the student and speaks as Thomas Berger.
+The Next.js server controls which case facts Thomas can disclose.
+An independent text model reviews the patient’s spoken transcript for grading.
 
-```text
-Student microphone and speaker  ←── WebRTC audio ──→  gpt-realtime-2.1
-                                                          ↕ function call
-Next.js server                                    answer_patient(question)
-                                                          ↕
-                                                 Case and session ledger
-```
+## One voice exchange
 
-## One exchange
+1. The browser creates an interview with `POST /api/sessions` and sends its WebRTC offer to that session’s `connect` route.
+   Next.js establishes the call and opens a sideband WebSocket for tool execution.
+   The microphone and speaker use WebRTC, while the API key and full case stay on the server. [Server-side controls](https://developers.openai.com/api/docs/guides/voice-server-controls)
+2. Realtime accepts spoken or typed input during the call.
+   Input transcription runs alongside the conversation.
+   After the service commits an utterance, the browser displays incremental captions and replaces them with the final transcription for the same item. [Realtime transcription](https://developers.openai.com/api/docs/guides/realtime-transcription)
+   The voice detector listens for the end of a thought, giving a student time to pause mid-question.
+   Realtime classifies the original microphone item, with a short wait to filter empty captures.
+   An independent transcription supplies the captions and receives vocabulary hints for the interview.
+   While Thomas is speaking, the server waits for recognized words before interrupting playback, or uses the committed audio if transcription explicitly fails.
+   A capture that returns no words earns no student inquiry credit.
+   The transcript distinguishes unanswered inputs from patient replies that began playing and were interrupted.
+   With automatic replies disabled, the server requests a tool call for each committed student input.
+   Realtime interprets the question, identifies conversational intent, and selects question topics and how specifically the student asked about them. [Realtime conversations](https://developers.openai.com/api/docs/guides/realtime-conversations)
+3. The patient tool validates that interpretation, resolves follow-ups using earlier student questions and delivered patient responses, and applies the case’s rapport and disclosure rules.
+   If classification fails twice, the server can use an available audio interpretation with the local case matcher.
+   If only the automatic caption contains words, Thomas asks for clarification and the export records the fallback.
+   Its result gives the speaking model the permitted meanings, emotional disposition and conversational guidance for this turn.
+   A listening signal such as “mm-hmm” can leave the floor with the student.
+4. Realtime speaks in character, choosing its own phrasing from the permitted information and prior conversation.
+   The server records its actual output transcript and tracks playback separately.
+   The case also controls the opening exchange.
 
-1. The browser sends its WebRTC offer and case ID to `POST /api/session`.
-   Next.js creates the call, attaches a sideband WebSocket for tool execution, and returns the SDP answer and session ID.
-   The model gets speaking instructions while the API key and full case stay on the server. [Server-side controls](https://developers.openai.com/api/docs/guides/voice-server-controls)
-2. Realtime accepts speech or typed input.
-   With automatic replies disabled (`create_response: false`), the server requests a text-only response that forces the `answer_patient` function call for each committed student input. [Realtime conversations](https://developers.openai.com/api/docs/guides/realtime-conversations)
-3. The tool checks the case and returns approved wording and emotion.
-   The server sends `function_call_output` with the original `call_id`, then requests audio with tools disabled.
-   Realtime speaks the approved line verbatim in character, or the app displays it directly in text mode.
-   The opening passes through the same gate. [Realtime function calling](https://developers.openai.com/api/docs/guides/realtime-mcp)
-
-## The patient tool
-
-`answer_patient({ question })` takes the student's words as understood by the model and returns `{ say, emotion }`.
-It matches the question to case cues and delivered history, applies rapport and seeded reveal rules, and selects an authored answer, deflection or cue.
-An explicit negative can be spoken when the case records it.
-An unknown gets an uncertainty line.
-The server validates and applies the call once per input item, so retries cannot raise rapport or reroll a fact.
-A failed call offers a retry before any speech.
-
-For Berger, “Do you smoke?” can yield “Now and then.”
-A specific follow-up with enough rapport can release “Twenty a day, for thirty years.”
-The amount enters the model’s context only when the tool approves it. [Case and reveal rules](patient-data-and-scoring.md)
+For example, Berger can acknowledge smoking on the first question.
+After a delivered acknowledgment, a neutral, specific follow-up can elicit his usual daily amount or smoking duration even early in the visit.
+The patient can answer the part of the question that was asked. [Case and reveal rules](patient-data-and-scoring.md)
 
 ## Evidence and debrief
 
-Record the tool decision separately from delivery.
-Credit a fact when the output transcript matches the approved line and playback completes, or when the browser confirms display in text mode.
-Audit mismatches because generated audio can diverge from the approved wording.
-On interruption, stop playback and discard stale results.
-End freezes confirmed evidence for scoring.
-Label the tool’s interpretation of a spoken question as a paraphrase. [Realtime interruptions](https://developers.openai.com/api/docs/guides/realtime-conversations)
+The evidence reviewer uses the Responses API and defaults to `gpt-4.1-mini`.
+`OPENAI_EVIDENCE_MODEL` selects the reviewer and `OPENAI_REALTIME_MODEL` selects the voice model.
+`OPENAI_TRANSCRIPTION_MODEL` selects the input transcriber, which defaults to `gpt-transcribe`.
+Review can begin while the patient is speaking.
+It uses the actual patient transcript, the student’s question, previously established history and the server’s permitted claims.
+Each supported claim needs an exact quote that the server can locate in the transcript.
+The reviewer also flags unsupported or contradictory statements.
 
-Optional judging and simulations run outside the live interview.
-Report median and p90 from end of student speech to first audible reply against the 1.5 s target.
+Disclosure credit requires both supported evidence and completed playback, including confirmation that the browser detected returning audio.
+A compound objective can earn partial credit across delivered turns.
+For example, hearing the daily cigarette count earns evidence for quantity, and hearing the years smoked earns the remaining evidence for duration.
+The debrief also records partial inquiry credit when a student asks appropriately and a fact stays guarded.
+Interrupted replies earn no disclosure credit.
+A provisional review identifies unresolved evidence for the learner.
+The debrief displays the completed speech transcription as the student's question.
+When the case engine used different wording, the debrief includes its interpretation alongside the transcript so recognition differences are visible.
+If the model reading used to select case facts differs from both the transcript and the wording sent to Thomas, the debrief labels that reading separately.
+An unavailable transcription is shown as a gap.
+Legacy sessions retain their original interpretations and grades.
+The application did not store their original audio.
+
+Ending the interview freezes the ledger for scoring and export.
+The JSON record keeps permissions, patient wording, delivery, evidence, review status and grading inputs together.
+The offline evaluator replays the saved evidence.
+Latency is measured on the browser from detected end of student speech to the first audible patient sample.
+
+## Local text practice
+
+Choosing **Use text** starts a local interview with authored patient replies and the same case rules.
+Text practice grades the facts in replies the browser confirms it displayed.
+Typing into an active voice interview uses the Realtime conversation and speech reviewer.
 
 ## Code ownership
 
 | Area | Responsibility |
 |---|---|
-| `src/voice/`, `src/client/` | Browser WebRTC, push-to-talk, playback, text fallback and UI state |
-| `src/server/`, `src/app/api/` | Call setup, sideband events, session log, end and debrief routes |
-| `cases/`, `src/engine/` | Private case data, patient tool and deterministic disclosure rules |
-| `src/scoring/`, `src/sim/` | Debrief and repeatable validation against the same tool |
-| `src/contract/`, `fixtures/` | Tool schema, session evidence, sample interview and debrief |
-| `src/components/`, `src/avatar/` | Student screens and optional avatar driven by audio and emotion |
+| `src/client/`, `src/app/page.tsx` | Browser WebRTC, microphone, transcript and interview state |
+| `src/server/`, `src/app/api/` | Realtime calls, session persistence, evidence review and export |
+| `cases/`, `src/engine/` | Patient history, semantic topic validation, disclosure rules and local replies |
+| `src/scoring/`, `scripts/evaluate.ts` | Case objectives, rubric, grading and offline replay |
+| `src/components/`, `public/patient/` | Debrief and patient portraits |
