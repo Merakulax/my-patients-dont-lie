@@ -148,14 +148,14 @@ export default function DebugDrawer({
         <dl>
           {SKILLS.map((s) => (
             <Fragment key={s.id}>
-              <dt>{s.id}</dt>
+              <dt>{s.name}</dt>
               <dd>{model.levels[s.id]}</dd>
             </Fragment>
           ))}
           <dt>sessions</dt>
           <dd>{model.sessions}</dd>
         </dl>
-        <div className="dbg-row">
+        <div className="dbg-actions">
           <button onClick={reset}>Reset</button>
           {PROFILES.map((p) => (
             <button key={p.id} onClick={() => load(p)}>

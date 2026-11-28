@@ -10,6 +10,29 @@ import {
 import { profileModel, type Profile } from '@/student/profiles'
 
 export const STUDENT_KEY = 'rounds.student.v1'
+// Sessions already counted. Reset and demo profiles do not clear it, so a
+// finished session on screen is never applied on top of a reset or a profile.
+export const SEEN_KEY = 'rounds.student.seen.v1'
+
+const isNum = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+const isChange = (c: any) =>
+  !!c &&
+  SKILLS.some((s) => s.id === c.skill) &&
+  isNum(c.before) &&
+  isNum(c.after) &&
+  (c.evidence === null || isNum(c.evidence)) &&
+  Array.isArray(c.reasons) &&
+  c.reasons.every(
+    (r: any) =>
+      !!r && (r.sign === '+' || r.sign === '-') && typeof r.text === 'string',
+  )
+const validChange = (h: any) =>
+  !!h &&
+  typeof h.sessionId === 'string' &&
+  typeof h.lessonId === 'string' &&
+  isNum(h.at) &&
+  Array.isArray(h.changes) &&
+  h.changes.every(isChange)
 
 // A stored value that is missing, unparseable or the wrong shape means "no model yet".
 export function parseStudent(raw: string | null | undefined): StudentModel {
@@ -29,12 +52,7 @@ export function parseStudent(raw: string | null | undefined): StudentModel {
     base.lastLessonId =
       typeof data.lastLessonId === 'string' ? data.lastLessonId : null
     base.history = Array.isArray(data.history)
-      ? data.history.filter(
-          (h: unknown) =>
-            !!h &&
-            typeof (h as { sessionId?: unknown }).sessionId === 'string' &&
-            Array.isArray((h as { changes?: unknown }).changes),
-        )
+      ? data.history.filter(validChange).slice(0, 10)
       : []
     return base
   } catch {
@@ -55,6 +73,24 @@ function read(): StudentModel {
   } catch {}
   current = parseStudent(raw)
   return current
+}
+
+function seenSessions(): string[] {
+  try {
+    const data = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')
+    return Array.isArray(data) ? data.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function markSeen(id: string) {
+  try {
+    localStorage.setItem(
+      SEEN_KEY,
+      JSON.stringify([id, ...seenSessions()].slice(0, 50)),
+    )
+  } catch {}
 }
 
 function write(next: StudentModel) {
@@ -84,8 +120,11 @@ export function useStudent() {
   const model = useSyncExternalStore(subscribe, read, () => SERVER)
   const record = useCallback(
     (report: Grade, sessionId: string, lessonId: string) => {
+      if (seenSessions().includes(sessionId)) return
       const next = applySession(read(), report, sessionId, lessonId)
-      if (next !== read()) write(next)
+      if (next === read()) return
+      markSeen(sessionId)
+      write(next)
     },
     [],
   )

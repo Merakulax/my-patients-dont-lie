@@ -4,6 +4,8 @@ export type Profile = {
   id: string
   name: string
   levels: Record<SkillId, number>
+  // Sessions already played. 0 means "new student" to the recommendation.
+  sessions: number
 }
 
 // Demo profiles for the debug drawer. They show tailoring without playing
@@ -14,33 +16,40 @@ export const PROFILES: Profile[] = [
     id: 'new',
     name: 'New student',
     levels: baseModel().levels,
+    sessions: 0,
   },
   {
     id: 'rushes',
     name: 'Knows the facts, rushes the patient',
     levels: {
-      complaint: 72,
-      red_flags: 65,
-      background: 70,
-      perspective: 35,
-      rapport: 30,
-      structure: 55,
+      complaint: 62,
+      red_flags: 55,
+      background: 60,
+      perspective: 30,
+      rapport: 25,
+      structure: 45,
     },
+    sessions: 3,
   },
   {
-    id: 'misses-red-flags',
-    name: 'Good listener, misses red flags',
+    id: 'misses-warning-signs',
+    name: 'Good listener, misses warning signs',
     levels: {
-      complaint: 48,
-      red_flags: 32,
-      background: 55,
+      complaint: 50,
+      red_flags: 22,
+      background: 45,
       perspective: 41,
       rapport: 62,
-      structure: 58,
+      structure: 50,
     },
+    sessions: 3,
   },
 ]
 
 export function profileModel(profile: Profile): StudentModel {
-  return { ...baseModel(), levels: { ...profile.levels } }
+  return {
+    ...baseModel(),
+    levels: { ...profile.levels },
+    sessions: profile.sessions,
+  }
 }

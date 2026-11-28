@@ -33,7 +33,7 @@ test('levels are saved once per session and survive a reload', async ({
     /sessions\s*1/,
   )
   const first = await levels(page)
-  expect(first).not.toContain('complaint50red_flags50background50')
+  expect(first).not.toContain('Exploringthecomplaint30Warningsigns30')
   await page.reload()
   await expect(page.getByRole('link', { name: 'Export session' })).toBeVisible()
   await page.getByRole('button', { name: 'Debug', exact: true }).click()
@@ -45,16 +45,23 @@ test('levels are saved once per session and survive a reload', async ({
   await expect(page.getByRole('region', { name: 'Student' })).toContainText(
     /sessions\s*0/,
   )
+  // The finished session is still on screen; a reload must not apply it again.
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Export session' })).toBeVisible()
+  await page.getByRole('button', { name: 'Debug', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Student' })).toContainText(
+    /sessions\s*0/,
+  )
 })
 
 test('a demo profile can be loaded in the drawer', async ({ page }) => {
   await page.goto('/?debug=1&text')
   await page.getByRole('button', { name: 'Debug', exact: true }).click()
   await page
-    .getByRole('button', { name: 'Good listener, misses red flags' })
+    .getByRole('button', { name: 'Good listener, misses warning signs' })
     .click()
   await expect(page.getByRole('region', { name: 'Student' })).toContainText(
-    /rapport\s*62/,
+    /Building trust\s*62/,
   )
   await page.getByRole('button', { name: 'Reset' }).click()
 })
