@@ -69,14 +69,17 @@ export function RingsSvg({
   showOverall = true,
   glow = false,
   className,
+  bonus,
 }: {
   report: Pick<Grade, 'coverage' | 'communication' | 'efficiency' | 'overall'>
+  // Points a finished quiz added on top of the interview score.
+  bonus?: number
   fills?: number[]
   showOverall?: boolean
   glow?: boolean
   className?: string
 }) {
-  const label = `Overall ${report.overall} percent. History ${report.coverage}, communication ${report.communication}, efficiency ${report.efficiency}.`
+  const label = `Overall ${report.overall} percent${bonus !== undefined ? `, plus ${bonus} quiz bonus points` : ''}. History ${report.coverage}, communication ${report.communication}, efficiency ${report.efficiency}.`
   return (
     <svg
       viewBox="0 0 200 200"
@@ -129,6 +132,11 @@ export function RingsSvg({
         <text className="unit" x="100" y="124">
           OVERALL
         </text>
+        {bonus !== undefined && (
+          <text className="unit bonus" x="100" y="138">
+            +{bonus} QUIZ
+          </text>
+        )}
       </g>
     </svg>
   )

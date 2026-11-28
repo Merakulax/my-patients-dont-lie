@@ -1,4 +1,5 @@
 import type { evaluate } from '../scoring'
+import type { QuizView } from '../scoring/quiz'
 
 export type InputTranscript = {
   status: 'pending' | 'completed' | 'failed'
@@ -60,6 +61,8 @@ export type Snapshot = {
   turns: VisibleTurn[]
   voiceError: string | null
   report: Grade | null
+  // The optional quiz after the interview. Present once the interview has ended.
+  quiz?: QuizView
 }
 
 export function playbackNote(

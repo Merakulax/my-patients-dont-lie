@@ -4,6 +4,7 @@ import { body, failure, field, result } from '@/server/http'
 import {
   active,
   addTurn,
+  answerQuiz,
   authorize,
   confirm,
   exportRecord,
@@ -67,6 +68,10 @@ export async function POST(req: NextRequest, ctx: Context) {
           snapshot(await endVoice(s, data.playback, data.inputItemId)),
         )
       finish(s)
+      return result(snapshot(s))
+    }
+    if (action === 'quiz') {
+      answerQuiz(s, data)
       return result(snapshot(s))
     }
     active(s)
