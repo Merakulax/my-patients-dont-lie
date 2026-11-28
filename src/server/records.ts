@@ -351,7 +351,7 @@ export function finish(s: Session) {
   )
   save(s)
 }
-// The name plate fills in only once a delivered turn has actually said the name or the age.
+// The name plate and the transcript labels fill in only once a delivered turn has actually said the name or the age.
 function disclosedIdentity(
   s: Session,
   patientCase: PatientCase,

@@ -176,7 +176,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
                 />
               </aside>
             </div>
-            <StatusBar status={status} />
+            <StatusBar status={status} voice={voice} />
           </>
         )}
       </main>

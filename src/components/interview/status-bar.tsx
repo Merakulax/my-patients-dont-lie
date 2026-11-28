@@ -1,12 +1,18 @@
 'use client'
 
-import { Radio } from 'lucide-react'
+import { Keyboard, Radio } from 'lucide-react'
 
-export function StatusBar({ status }: { status: string }) {
+export function StatusBar({
+  status,
+  voice = true,
+}: {
+  status: string
+  voice?: boolean
+}) {
   return (
     <footer>
       <span>
-        <Radio size={15} /> {status}
+        {voice ? <Radio size={15} /> : <Keyboard size={15} />} {status}
       </span>
     </footer>
   )

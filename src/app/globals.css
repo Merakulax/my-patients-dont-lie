@@ -475,7 +475,7 @@ footer span {
   --bubble-fill: var(--accent);
   align-self: flex-end;
   border-bottom-right-radius: 6px;
-  color: #fff;
+  color: var(--on-accent);
 }
 .student-message::after {
   right: -5px;
