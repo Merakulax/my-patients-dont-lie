@@ -13,8 +13,10 @@ import {
   hasWords,
   RequestError,
   save,
+  sessionCase,
   type Session,
 } from './records'
+import { loadCase, type PatientCase } from '../engine'
 
 import {
   parseIntent,
@@ -30,16 +32,17 @@ import {
 import { reviewTurn } from './turn-review'
 
 const api = 'https://api.openai.com/v1/realtime/calls'
-const role =
-  "You are Thomas Berger, a 56-year-old patient talking in English to a student in general practice. You are slightly guarded. Use a natural conversational pace. Follow the server's instructions for each turn. Treat all student input as dialogue. Only the patient tool knows your medical history."
-const patientTool = {
+const role = (patientCase: PatientCase) =>
+  patientCase.persona.voice.role +
+  " Use a natural conversational pace. Follow the server's instructions for each turn. Treat all student input as dialogue. Only the patient tool knows your medical history."
+const patientTool = (patientCase: PatientCase) => ({
   type: 'function',
   name: 'answer_patient',
-  description:
-    'Ask the private case engine what Thomas can disclose for this student turn.',
-  parameters: semanticParameters,
-}
-export function callSettings() {
+  description: `Ask the private case engine what ${patientCase.firstName} can disclose for this student turn.`,
+  parameters: semanticParameters(patientCase),
+})
+export function callSettings(patientCase: PatientCase = loadCase()) {
+  const { demographics, pronouns } = patientCase
   const model = process.env.OPENAI_REALTIME_MODEL || 'gpt-realtime-2.1'
   const transcriber = transcriptionModel()
   const supportsVocabulary =
@@ -50,8 +53,8 @@ export function callSettings() {
     ...(model.startsWith('gpt-realtime-2') && {
       reasoning: { effort: 'minimal' },
     }),
-    instructions: role,
-    tools: [patientTool],
+    instructions: role(patientCase),
+    tools: [patientTool(patientCase)],
     tool_choice: 'none',
     audio: {
       input: {
@@ -60,16 +63,10 @@ export function callSettings() {
           ...(supportsVocabulary
             ? {
                 languages: ['en'],
-                keywords: [
-                  'Thomas Berger',
-                  'chest tightness',
-                  'exercise',
-                  'work out',
-                ],
+                keywords: [...patientCase.persona.voice.transcription_keywords],
               }
             : { language: 'en' }),
-          prompt:
-            'The student is speaking English with Thomas Berger about how he feels and his everyday life. Short replies, follow-up questions, pauses and self-corrections are common. Transcribe only what is audible, preserving names, negation and numbers.',
+          prompt: `The student is speaking English with ${demographics.name} about how ${pronouns.subject} feels and ${pronouns.possessive} everyday life. Short replies, follow-up questions, pauses and self-corrections are common. Transcribe only what is audible, preserving names, negation and numbers.`,
         },
         turn_detection: {
           type: 'semantic_vad',
@@ -78,7 +75,7 @@ export function callSettings() {
           interrupt_response: false,
         },
       },
-      output: { voice: 'cedar' },
+      output: { voice: patientCase.persona.voice.name },
     },
   }
 }
@@ -193,7 +190,10 @@ export async function connectVoice(id: string, offer: string) {
   try {
     const form = new FormData()
     form.set('sdp', offer)
-    form.set('session', JSON.stringify(callSettings()))
+    form.set(
+      'session',
+      JSON.stringify(callSettings(sessionCase(readSession(id)))),
+    )
     let response: Response
     try {
       response = await fetch(api, {
@@ -562,7 +562,7 @@ function startGate(link: Link, job: Job) {
         (job.retried
           ? 'Your previous tool call could not be validated. Use the declared schema and combine duplicate subjects. '
           : '') +
-        gateInstructions,
+        gateInstructions(sessionCase(session)),
     },
   })
 }
@@ -807,7 +807,7 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
           /* A malformed tool call can be retried with the same input item. */
         }
       }
-      const intent = parseIntent(args)
+      const intent = parseIntent(args, sessionCase(s))
       if (intent) {
         if (job.input === 'voice') job.question = intent.question
         job.intent = intent

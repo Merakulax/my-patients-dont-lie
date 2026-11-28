@@ -1,4 +1,4 @@
-import { patientCase, rapportThreshold, type HistoryTurn } from '../engine'
+import { loadCase, type HistoryTurn, type PatientCase } from '../engine'
 
 import { claimParts, type SpeechAudit } from './claims'
 import {
@@ -109,7 +109,9 @@ export type Scope = {
   factIds: string[]
   timeBudgetS: number
 }
-export function quickScope(): Scope {
+export function quickScope(patientCase: PatientCase = loadCase()): Scope {
+  if (!patientCase.quick)
+    throw new Error(`The case "${patientCase.case_id}" has no quick interview.`)
   const { fact_ids, time_budget_s } = patientCase.quick
   return { length: 'quick', factIds: [...fact_ids], timeBudgetS: time_budget_s }
 }
@@ -118,7 +120,9 @@ export function evaluate(
   startedAt: number,
   endedAt: number,
   scope?: Scope,
+  patientCase: PatientCase = loadCase(),
 ) {
+  const rapportThreshold = patientCase.persona.rapport_threshold
   const scoped = scope ? new Set(scope.factIds) : null
   const inScope = (id: string) => !scoped || scoped.has(id)
   const timeBudgetS = scope?.timeBudgetS ?? patientCase.time_budget_s
@@ -135,7 +139,7 @@ export function evaluate(
           ? t.deliveredAt
           : null,
     }))
-  // A late empty caption can arrive after Thomas has started talking. Preserve what was played
+  // A late empty caption can arrive after the patient has started talking. Preserve what was played
   // while attributing any verified facts he volunteered independently of a student question.
   for (const t of evidence) {
     if (t.ignoredInput === 'empty_transcript') {
@@ -180,9 +184,9 @@ export function evaluate(
     t.decision = { ...t.decision, lines }
     if (!verified) continue
     for (const hit of t.audit.supported) {
-      const fact = patientCase.facts.find((f) => f.id === hit.id)
+      const fact = patientCase.byId.get(hit.id)
       if (!fact) continue
-      const parts = claimParts(fact.id, fact.truth)
+      const parts = claimParts(fact)
       if (!parts[hit.part] || !hit.quote.trim() || !t.say.includes(hit.quote))
         continue
       const entries = citations.get(hit.id) ?? new Map<number, Citation>()
@@ -245,7 +249,9 @@ export function evaluate(
       if (line?.kind === 'deflected') {
         deflection = t
         const smokingStatus =
-          t.audit && f.id === 'soc.smoking' && match?.ask === 'direct'
+          t.audit &&
+          f.rule === 'smoking_quantity_gate' &&
+          match?.ask === 'direct'
         offer(
           smokingStatus ? 'smoking_acknowledged' : 'deflection_accepted',
           t,
@@ -302,7 +308,7 @@ export function evaluate(
     }
     const [rubricCredit, rubricLabel] = outcomes[status as Status]
     const sources = Array.from(citations.get(f.id)?.values() ?? [])
-    const required = claimParts(f.id, f.truth).length
+    const required = claimParts(f).length
     const partial = !first && sources.length > 0
     const disclosureFraction = first ? 1 : sources.length / required
     const credit = partial
@@ -345,6 +351,12 @@ export function evaluate(
         ? {
             disclosureFraction,
             sources,
+            // The parts of a partly disclosed finding the student has not heard yet.
+            missing: partial
+              ? claimParts(f).filter(
+                  (_, part) => !sources.some((s) => s.part === part),
+                )
+              : [],
             inquiryLabel:
               inquiry && !first
                 ? rubricCredit

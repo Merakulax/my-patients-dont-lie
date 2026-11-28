@@ -6,7 +6,13 @@ import {
 } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { createPatient, decide, patientCase, type HistoryTurn } from '../engine'
+import {
+  createPatient,
+  decide,
+  defaultCaseId,
+  loadCase,
+  type HistoryTurn,
+} from '../engine'
 import {
   decideVoice,
   type SemanticIntent,
@@ -57,7 +63,8 @@ export type Session = {
   version: 1
   id: string
   authHash: string
-  profile: 'cardio-001-berger'
+  // The id of the case in cases/ this session plays.
+  profile: string
   state: ReturnType<typeof createPatient>
   mode: Mode
   // Sessions saved before quick cases have no length and are full ones.
@@ -85,16 +92,29 @@ const directory = () =>
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 const file = (id: string) => path.join(directory(), id + '.json')
 
-export function createSession(mode: Mode, length: Length = 'full') {
+export const sessionCase = (s: Session) => loadCase(s.profile)
+export function createSession(
+  mode: Mode,
+  length: Length = 'full',
+  caseId: string = defaultCaseId(),
+) {
+  let patientCase
+  try {
+    patientCase = loadCase(caseId)
+  } catch {
+    throw new RequestError(400, 'This case is not available.')
+  }
+  if (length === 'quick' && !patientCase.quick)
+    throw new RequestError(400, 'This case has no quick interview.')
   const token = randomBytes(32).toString('hex')
   const s: Session = {
     version: 1,
     id: randomUUID(),
-    profile: 'cardio-001-berger',
+    profile: patientCase.case_id,
     authHash: hash(token),
     mode,
     length,
-    state: createPatient(randomUUID()),
+    state: createPatient(randomUUID(), patientCase.case_id),
     startedAt: Date.now(),
     endedAt: null,
     turns: [],
@@ -213,7 +233,7 @@ function capturedTurns(s: Session): Turn[] {
   const unanswered = s.capturedInputs.map((entry): Turn => {
     const rapport =
       s.turns.findLast((t) => t.createdAt <= entry.createdAt)?.decision
-        .rapportAfter ?? patientCase.persona.rapport_start
+        .rapportAfter ?? sessionCase(s).persona.rapport_start
     return {
       id: entry.id,
       createdAt: entry.createdAt,
@@ -318,32 +338,36 @@ export function finish(s: Session) {
     if (t.inputTranscript?.status === 'pending')
       t.inputTranscript = { status: 'failed' }
   }
+  const patientCase = sessionCase(s)
   s.report = evaluate(
     s.turns,
     s.startedAt,
     s.endedAt,
-    s.length === 'quick' ? quickScope() : undefined,
+    s.length === 'quick' ? quickScope(patientCase) : undefined,
+    patientCase,
   )
   save(s)
 }
 // The name plate fills in only once a delivered turn has actually said the name or the age.
 function disclosedIdentity(s: Session): Snapshot['patient'] {
-  const full = { name: 'Thomas Berger', age: 56 }
+  const patientCase = sessionCase(s)
+  const { name: fullName, age: fullAge } = patientCase.demographics
+  const full = { name: fullName, age: fullAge }
   if (s.endedAt !== null) return full
+  // The fact whose first part is the name and whose second part is the age.
+  const identity = patientCase.topics.get('identity')
   let name = false
   let age = false
   for (const t of s.turns) {
     if (t.deliveredAt === null) continue
     if (s.mode === 'text') {
       if (
-        t.decision.lines.some(
-          (l) => l.id === 'id.name_age' && l.kind === 'revealed',
-        )
+        t.decision.lines.some((l) => l.id === identity && l.kind === 'revealed')
       )
         name = age = true
     } else if (t.audit?.status === 'verified' && !t.audit.deviations.length) {
       for (const hit of t.audit.supported) {
-        if (hit.id !== 'id.name_age' || !hit.quote.trim()) continue
+        if (hit.id !== identity || !hit.quote.trim()) continue
         if (!t.say.includes(hit.quote)) continue
         if (hit.part === 0) name = true
         if (hit.part === 1) age = true
@@ -395,9 +419,9 @@ export function exportRecord(s: Session) {
   return {
     ...record,
     length: s.length ?? 'full',
-    gradingVersion: s.turns.some((t) => t.release)
-      ? 'berger-semantic-v2'
-      : 'berger-v1',
+    gradingVersion:
+      sessionCase(s).grading_id +
+      (s.turns.some((t) => t.release) ? '-semantic-v2' : '-v1'),
     latency: {
       measurement:
         'Browser speech-stopped event to first non-silent patient playback sample',

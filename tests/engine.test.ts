@@ -3,11 +3,13 @@ import assert from 'node:assert/strict'
 import {
   createPatient,
   decide,
-  patientCase,
-  rapportThreshold,
+  loadCase,
   type HistoryTurn,
 } from '../src/engine'
 import { evaluate } from '../src/scoring'
+
+const patientCase = loadCase()
+const rapportThreshold = patientCase.persona.rapport_threshold
 
 function interview(seed = 'demo') {
   const state = createPatient(seed),

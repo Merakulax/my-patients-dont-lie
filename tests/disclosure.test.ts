@@ -60,7 +60,7 @@ test('semantic schema contains general topics and validates compound intent', ()
     null,
   )
   assert.doesNotMatch(
-    JSON.stringify(semanticParameters),
+    JSON.stringify(semanticParameters()),
     /penicillin|ramipril|berger|licence|cigarettes|bus driver/i,
   )
   assert.deepEqual(
