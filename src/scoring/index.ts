@@ -103,11 +103,29 @@ const groupsByCategory: Record<string, string> = {
 }
 const pct = (fraction: number) =>
   Math.round(Math.max(0, Math.min(1, fraction)) * 100)
+// A scope grades part of the case. `length` is the name the report shows for it.
+export type Scope = {
+  length: 'quick'
+  factIds: string[]
+  timeBudgetS: number
+}
+export function quickScope(): Scope {
+  const { fact_ids, time_budget_s } = patientCase.quick
+  return { length: 'quick', factIds: [...fact_ids], timeBudgetS: time_budget_s }
+}
 export function evaluate(
   turns: GradingTurn[],
   startedAt: number,
   endedAt: number,
+  scope?: Scope,
 ) {
+  const scoped = scope ? new Set(scope.factIds) : null
+  const inScope = (id: string) => !scoped || scoped.has(id)
+  const timeBudgetS = scope?.timeBudgetS ?? patientCase.time_budget_s
+  // The time factor divides by the budget.
+  if (!(timeBudgetS > 0))
+    throw new RangeError('The time budget must be above 0 seconds.')
+  const fullCreditUntilS = timeBudgetS / 2
   const evidence = turns
     .filter((t) => t.createdAt <= endedAt)
     .map((t) => ({
@@ -184,7 +202,7 @@ export function evaluate(
         turnId: t.id,
       })
       citations.set(hit.id, entries)
-      newlySupported.add(t.id)
+      if (inScope(hit.id)) newlySupported.add(t.id)
       if (entries.size === parts.length) {
         lines.push({
           kind: 'revealed',
@@ -195,7 +213,7 @@ export function evaluate(
       }
     }
   }
-  const facts = patientCase.facts.map((f) => {
+  const allFacts = patientCase.facts.map((f) => {
     let status: Status = 'missed'
     let trigger: HistoryTurn | null = null
     let inquiry: HistoryTurn | undefined
@@ -304,7 +322,12 @@ export function evaluate(
         : null
     const timeFactor =
       f.clinical_weight === 3 && f.difficulty <= 2 && elapsed !== null
-        ? 1 - 0.3 * Math.min(1, Math.max(0, (elapsed - 240) / 240))
+        ? 1 -
+          0.3 *
+            Math.min(
+              1,
+              Math.max(0, (elapsed - fullCreditUntilS) / fullCreditUntilS),
+            )
         : 1
     const t = (trigger as HistoryTurn | null) ?? inquiry
     return {
@@ -341,6 +364,10 @@ export function evaluate(
       deepFind: f.difficulty === 4 && first !== null,
     }
   })
+  const facts = allFacts.filter((f) => inScope(f.id))
+  const alsoFound = allFacts.filter(
+    (f) => !inScope(f.id) && f.revealedAt !== null,
+  )
   const ratio = (items: typeof facts) =>
     pct(
       items.reduce((s, f) => s + f.points, 0) /
@@ -379,23 +406,30 @@ export function evaluate(
     .map((f) => f.truth)
   const seen = new Set<string>()
   const seenDeflections = new Set<string>()
-  const questions = evidence.filter((t) => t.decision.isQuestion)
+  const askedTargets = (t: GradingTurn) =>
+    t.decision.matches.filter((m) => m.ask === 'specific' || m.ask === 'direct')
+  // A question only about findings outside the scope neither helps nor hurts the scoped numbers.
+  const offScope = (t: GradingTurn) => {
+    const asked = askedTargets(t)
+    return asked.length > 0 && asked.every((m) => !inScope(m.id))
+  }
+  const everyQuestion = evidence.filter((t) => t.decision.isQuestion)
+  const questions = everyQuestion.filter((t) => !offScope(t))
   let useful = 0,
     redundant = 0,
     connected = 0,
     previousGroup = ''
   for (const t of evidence) {
     const lines = t.deliveredAt === null ? [] : t.decision.lines
-    const targets = t.decision.matches.filter(
-      (m) => m.ask === 'specific' || m.ask === 'direct',
-    )
-    if (t.decision.isQuestion) {
+    const targets = askedTargets(t).filter((m) => inScope(m.id))
+    if (t.decision.isQuestion && !offScope(t)) {
       if (
         newlySupported.has(t.id) ||
         lines.some(
           (l) =>
-            (l.kind === 'deflected' && !seenDeflections.has(l.id)) ||
-            (l.kind === 'revealed' && !seen.has(l.id)),
+            inScope(l.id) &&
+            ((l.kind === 'deflected' && !seenDeflections.has(l.id)) ||
+              (l.kind === 'revealed' && !seen.has(l.id))),
         )
       )
         useful++
@@ -509,16 +543,19 @@ export function evaluate(
   )
   const hpi = facts.filter((f) => f.category === 'hpi')
   const metrics = {
-    questions: questions.length,
+    // Every question the student asked. Efficiency only counts the scored ones.
+    questions: everyQuestion.length,
+    scoredQuestions: questions.length,
     useful,
     redundant,
     durationSeconds: Math.max(0, (endedAt - startedAt) / 1000),
     firstCriticalSeconds: criticalTimes.length
       ? (Math.min(...criticalTimes) - startedAt) / 1000
       : null,
-    fullHpiSeconds: hpi.every((f) => f.revealedAt !== null)
-      ? (Math.max(...hpi.map((f) => f.revealedAt!)) - startedAt) / 1000
-      : null,
+    fullHpiSeconds:
+      hpi.length && hpi.every((f) => f.revealedAt !== null)
+        ? (Math.max(...hpi.map((f) => f.revealedAt!)) - startedAt) / 1000
+        : null,
   }
   const advice = facts
     .filter((f) => f.credit < 1)
@@ -542,6 +579,12 @@ export function evaluate(
     diagnosis: patientCase.true_diagnosis,
     criticalMisses,
     facts,
+    alsoFound,
+    scope: {
+      length: scope?.length ?? ('full' as const),
+      findings: facts.length,
+      timeBudgetS,
+    },
     timeline,
     advice,
     groups,
