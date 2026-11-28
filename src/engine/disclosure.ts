@@ -296,6 +296,10 @@ function reflectedCue(
   return grounded ? cue.id : undefined
 }
 
+// Said aloud, a reference to "what I've said so far" or "my story" breaks character.
+export const UNKNOWN_DETAIL_GUIDANCE =
+  'If it relates to something you already told the clinician, answer from that. Otherwise nobody has ever told you about such a problem: reply as a real patient would, briefly and in everyday words, for example "No, not that I know of." Add no new details.'
+
 export function decideVoice(
   state: PatientState,
   question: string,
@@ -333,7 +337,7 @@ export function decideVoice(
         : permissions.length
           ? 'Answer the actual question naturally using the permitted meanings. Keep any personal hesitation conversational.'
           : decision.isQuestion
-            ? 'Answer naturally from what you have already said if relevant. If the detail is unknown, say so without inventing history.'
+            ? UNKNOWN_DETAIL_GUIDANCE
             : 'Briefly acknowledge the social comment in your own voice. Respond to humor, thanks or a reflection in the tone of the exchange.'
   for (const entry of permissions) {
     const fact = patientCase.byId.get(entry.id)!
