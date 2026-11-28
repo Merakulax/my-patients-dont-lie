@@ -22,14 +22,18 @@ The mocks are static HTML in [`student-model/mock/`](student-model/mock/). They 
 
 Four skills come from which findings the student uncovered, two from how they talked. All inputs are fields of the report (`Grade` in `src/shared/session.ts`).
 
-| Skill id | Name shown | Evidence for one session (0 to 100) |
-|---|---|---|
-| `complaint` | Exploring the complaint | Facts with category `chief_complaint`, `hpi`, `associated`, `negative` |
-| `red_flags` | Red flags | Facts with category `red_flag` |
-| `background` | Background and risks | Facts with category `pmh`, `meds`, `allergies`, `family`, `social`, `identification` |
-| `perspective` | Patient's perspective | Facts with category `ice` |
-| `rapport` | Rapport and empathy | Dimensions `Opening`, `Lay language`, `Responding to emotional clues` |
-| `structure` | Structure and focus | Dimensions `Open to focused questions`, `Closing summary`, and `report.efficiency` |
+| Skill id (code only) | Name shown | Explanation shown on hover | Evidence for one session (0 to 100) |
+|---|---|---|---|
+| `complaint` | Exploring the complaint | How fully you worked out the main problem: when it started, what brings it on, how it feels. | Facts with category `chief_complaint`, `hpi`, `associated`, `negative` |
+| `red_flags` | Warning signs | Whether you asked about the signs that would make this urgent. | Facts with category `red_flag` |
+| `background` | Background and risks | Past illnesses, medicines, allergies, family, work and habits. | Facts with category `pmh`, `meds`, `allergies`, `family`, `social`, `identification` |
+| `perspective` | Patient's perspective | What the patient thinks is wrong, what worries them and what they hope for. | Facts with category `ice` |
+| `rapport` | Building trust | How you opened, the words you chose and how you reacted when the patient showed emotion. | Dimensions `Opening`, `Lay language`, `Responding to emotional clues` |
+| `structure` | Structure and focus | Going from open to focused questions, avoiding repeats and closing with a summary. | Dimensions `Open to focused questions`, `Closing summary`, and `report.efficiency` |
+
+The skill ids are for code and stored data only. The student only ever sees the "Name shown" column, and wherever a skill name appears it carries its explanation: a small info button beside the name that shows the sentence on hover and on keyboard focus, and on tap on a phone. Names and explanations live in one place, the `SKILLS` list in `src/student/model.ts`, so they can be reworded without touching any screen.
+
+The same goes for the three rings and for status chips such as "Deflection accepted": each gets a one-sentence explanation in the same way.
 
 - **Fact skills:** `100 * sum(points) / sum(weight)` over `report.facts` in those categories. This is the same formula as `report.groups`, only with our grouping. `report.facts` already contains only the facts in scope, so a quick case works unchanged.
 - **Dimension skills:** each dimension counts as `(score - 1) / 4 * 100`. Take the mean of the listed dimensions that exist in `report.dimensions`. For `structure`, `report.efficiency` is a third value in the mean.
@@ -112,7 +116,7 @@ Today that gives two lessons from the one case: Berger quick (`challenge` 1, foc
 1. Target challenge: 1 if the student has no sessions or the mean level is below 45, 2 if it is below 70, else 3.
 2. Score each lesson: `sum over focus of (100 - level)` minus `30 * |challenge - target|` minus `40` if it is the lesson just played.
 3. The highest score wins. Ties go to the earlier catalog entry.
-4. The reason names the focus skills with the lowest levels: "Red flags and Patient's perspective are your two weakest skills."
+4. The reason names the focus skills with the lowest levels: "Warning signs and Patient's perspective are your two weakest skills."
 
 The student can always pick another lesson. This keeps the challenge fair (difficulty follows the level) and still feels like a path (the weak skill comes back until it improves).
 
