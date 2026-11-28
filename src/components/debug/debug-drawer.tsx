@@ -1,7 +1,12 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import { useDebug, type DebugSource, type DebugTurn } from '@/client/use-debug'
+import {
+  interviewEnded,
+  useDebug,
+  type DebugSource,
+  type DebugTurn,
+} from '@/client/use-debug'
 import type { Snapshot } from '@/shared/session'
 
 export type DebugProps = {
@@ -17,7 +22,7 @@ const fmt = (v: number | null | undefined, unit = '') =>
   v === null || v === undefined ? dash : v + unit
 const clock = (ms: number) => (ms / 1000).toFixed(2) + 's'
 
-function Turn({ t, n }: { t: DebugTurn; n: number }) {
+export function Turn({ t, n }: { t: DebugTurn; n: number }) {
   const total =
     t.timings.latencyMs ??
     (t.timings.speechEnd !== null && t.timings.heard !== null
@@ -26,7 +31,7 @@ function Turn({ t, n }: { t: DebugTurn; n: number }) {
   return (
     <li className="dbg-turn">
       <div className="dbg-q">
-        <b>{n}</b> {t.inputTranscript ?? (t.question || '(no question)')}
+        <b>{n}</b> {t.inputTranscript || t.question || '(no question)'}
       </div>
       <div>
         mode {t.intent?.mode ?? dash} · topics{' '}
@@ -45,7 +50,7 @@ function Turn({ t, n }: { t: DebugTurn; n: number }) {
         </div>
       ))}
       {t.permissions.map((p) => (
-        <div key={p.id} className="dbg-row">
+        <div key={p.kind + ':' + p.id} className="dbg-row">
           <span className={'dbg-kind ' + p.kind}>{p.kind}</span> {p.id}
           {p.meaning ? ' - ' + p.meaning : ''}
         </div>
@@ -72,8 +77,13 @@ export default function DebugDrawer({
     session?.id,
     !!voice,
     open,
+    interviewEnded(phase, session?.endedAt),
   )
   const [copied, setCopied] = useState(false)
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  )
+  useEffect(() => () => clearTimeout(copiedTimer.current), [])
   useEffect(() => {
     if (!open) return
     const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
@@ -97,7 +107,8 @@ export default function DebugDrawer({
     try {
       await navigator.clipboard.writeText(JSON.stringify(all, null, 2))
       setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
+      clearTimeout(copiedTimer.current)
+      copiedTimer.current = setTimeout(() => setCopied(false), 1500)
     } catch {}
   }
   if (!open)

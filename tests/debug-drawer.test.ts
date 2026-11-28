@@ -1,10 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createElement, isValidElement, type ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Turn } from '../src/components/debug/debug-drawer'
 import {
+  interviewEnded,
   addEvent,
   audioStats,
   eventLimit,
   type DebugEvent,
+  type DebugTurn,
 } from '../src/client/use-debug'
 
 const feed = (events: unknown[]) =>
@@ -115,4 +120,69 @@ test('audioStats falls back to the nominated pair and tolerates missing data', (
     null,
     null,
   ])
+})
+
+const turn = (over: Partial<DebugTurn>): DebugTurn => ({
+  id: 't1',
+  input: 'text',
+  status: 'done',
+  question: 'Any allergies?',
+  inputTranscript: null,
+  intent: null,
+  emotion: 'calm',
+  rapportBefore: 0,
+  rapportAfter: 0,
+  events: [],
+  matches: [],
+  permissions: [],
+  timings: {
+    gateMs: null,
+    speakMs: null,
+    latencyMs: null,
+    speechEnd: null,
+    heard: null,
+    delivered: null,
+  },
+  ...over,
+})
+
+test('a fact released as revealed and as clue under one id gets distinct keys', () => {
+  const tree = Turn({
+    n: 1,
+    t: turn({
+      permissions: [
+        { id: 'fam.father_mi', kind: 'revealed', meaning: 'a' },
+        { id: 'fam.father_mi', kind: 'clue', meaning: 'b' },
+      ],
+    }),
+  })
+  const keys: string[] = []
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) return node.forEach(walk)
+    if (!isValidElement(node)) return
+    const el = node as ReactElement<{ children?: unknown; className?: string }>
+    if (el.key !== null && String(el.props.className ?? '') !== '')
+      keys.push(String(el.key))
+    walk(el.props.children)
+  }
+  walk(tree)
+  const perm = keys.filter((k) => k.includes('fam.father_mi'))
+  assert.equal(perm.length, 2)
+  assert.equal(new Set(perm).size, 2)
+})
+
+test('a turn with an empty transcript shows the question, then the fallback', () => {
+  const show = (t: Partial<DebugTurn>) =>
+    renderToStaticMarkup(createElement(Turn, { n: 1, t: turn(t) }))
+  assert.match(show({ inputTranscript: '' }), /Any allergies\?/)
+  assert.match(show({ inputTranscript: '', question: '' }), /\(no question\)/)
+  assert.match(show({ inputTranscript: 'heard this' }), /heard this/)
+})
+
+test('live polling stops once the interview has ended', () => {
+  assert.equal(interviewEnded('active', null), false)
+  assert.equal(interviewEnded('ending', null), false)
+  assert.equal(interviewEnded('ended', null), true)
+  assert.equal(interviewEnded('active', 1700000000000), true)
+  assert.equal(interviewEnded('idle', undefined), false)
 })

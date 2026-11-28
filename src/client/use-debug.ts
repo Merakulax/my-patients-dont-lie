@@ -110,6 +110,12 @@ export function audioStats(reports: Row[]): Audio {
   }
 }
 
+// Live polling is pointless once the interview is over.
+export const interviewEnded = (
+  phase: string,
+  endedAt: number | null | undefined,
+) => phase === 'ended' || (endedAt !== null && endedAt !== undefined)
+
 export type DebugSource = {
   subscribe: (fn: (event: unknown) => void) => () => void
   stats: () => Promise<RTCStatsReport> | null
@@ -121,6 +127,7 @@ export function useDebug(
   sessionId: string | undefined,
   voice: boolean,
   open: boolean,
+  ended: boolean,
 ) {
   const [events, setEvents] = useState<DebugEvent[]>([])
   const [turns, setTurns] = useState<Turns>({ state: 'loading' })
@@ -135,6 +142,8 @@ export function useDebug(
   }, [source, sessionId])
   useEffect(() => {
     setTurns({ state: 'loading' })
+  }, [open, sessionId])
+  useEffect(() => {
     if (!open || !sessionId) return
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -155,18 +164,22 @@ export function useDebug(
           message: e instanceof Error ? e.message : 'Request failed',
         })
       }
-      timer = setTimeout(poll, 1000)
+      // After the end, this one read is the final state; no more polling.
+      if (!ended) timer = setTimeout(poll, 1000)
     }
     void poll()
     return () => {
       stopped = true
       clearTimeout(timer)
     }
-  }, [open, sessionId, source])
+  }, [open, sessionId, source, ended])
   useEffect(() => {
     setAudio(null)
     setConnection(null)
-    if (!open || !voice) return
+  }, [open, voice, sessionId, source])
+  useEffect(() => {
+    // Once ended, keep the last audio stats and connection state on screen.
+    if (!open || !voice || ended) return
     let stopped = false
     const read = async () => {
       setConnection(source.connectionState())
@@ -181,6 +194,6 @@ export function useDebug(
       stopped = true
       clearInterval(timer)
     }
-  }, [open, voice, sessionId, source])
+  }, [open, voice, sessionId, source, ended])
   return { events, turns, audio, connection }
 }
