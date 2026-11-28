@@ -1558,7 +1558,7 @@ details[open] > summary .chevron {
   position: absolute;
   z-index: 20;
   top: calc(100% + 6px);
-  left: -8px;
+  left: 0;
   width: max-content;
   max-width: min(280px, calc(100vw - 48px));
   padding: 10px 12px;
@@ -1632,4 +1632,164 @@ details[open] > summary .chevron {
   text-transform: uppercase;
   color: var(--accent);
   margin-left: 8px;
+}
+
+/* ===== Start screen: recommended lesson ===== */
+.start-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.start-legend {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sm-lesson {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.sm-lesson:has(input:checked) {
+  border: 2px solid var(--accent);
+}
+.sm-lesson:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sm-lesson > img {
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  object-fit: cover;
+  object-position: 50% 20%;
+  background: var(--line-soft);
+}
+.sm-lesson-body {
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.sm-lesson-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sm-lesson-head .chip {
+  align-self: flex-start;
+  color: var(--accent);
+  background: var(--accent-tint);
+  margin-bottom: 6px;
+}
+.sm-lesson-head .choice-row {
+  align-items: center;
+}
+.sm-lesson-head input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.sm-lesson-head strong {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.sm-lesson-head > span:last-child {
+  font-size: 15px;
+  color: var(--muted);
+}
+.sm-why {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sm-why-text {
+  font-size: 15px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.sm-why b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.sm-others {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+.sm-others .choice-patient {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.sm-others .choice-patient img {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+.sm-tips {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+.start-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.sm-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sm-panel-head h2 {
+  font-size: 18px;
+}
+.sm-panel-head span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.sm-reset {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 24px;
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: underline;
+}
+.sm-reset:hover:enabled {
+  color: var(--ink);
+}
+.sm-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.sm-confirm div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .sm-lesson {
+    grid-template-columns: 1fr;
+  }
+  .sm-lesson > img {
+    min-height: 0;
+    height: 200px;
+  }
+  .sm-lesson-body {
+    padding: 20px;
+  }
 }
