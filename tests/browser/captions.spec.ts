@@ -10,6 +10,7 @@ test('the live transcript replaces provisional words and merges early captions w
     id: 'caption-test',
     mode: 'voice',
     patient: { name: null, age: null },
+    transcriptSpeakerName: 'Maria Keller',
     startedAt: Date.now() - 10000,
     endedAt: null,
     report: null,
@@ -116,6 +117,7 @@ test('the live transcript replaces provisional words and merges early captions w
   })
   const question = newest.locator('.student-message')
   const reply = newest.locator('.patient-message')
+  await expect(reply.locator('b')).toHaveText('Maria Keller')
   await expect(question.locator('p')).toHaveText('Roughly how many a day?')
   await expect(reply.getByText('speaking', { exact: true })).toBeVisible()
   await expect(reply.locator('p')).toHaveText('About')
@@ -134,6 +136,7 @@ test('the live transcript replaces provisional words and merges early captions w
     },
   ]
   await expect(reply.locator('p')).toHaveText('About twenty.')
+  await expect(reply.locator('b')).toHaveText('Maria Keller')
   await expect(reply.getByText('speaking', { exact: true })).toHaveCount(0)
   await expect(
     log.getByText('Roughly how many a day?', { exact: true }),

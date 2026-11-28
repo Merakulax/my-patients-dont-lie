@@ -139,7 +139,7 @@ export function Room({ length }: { length: CaseLength }) {
               <aside className="side">
                 <TranscriptPanel
                   rows={transcript}
-                  name={name}
+                  name={session?.transcriptSpeakerName ?? name}
                   voice={voice}
                   phase={phase}
                   elapsedMs={
