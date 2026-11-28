@@ -33,8 +33,9 @@ export function playTestTone() {
   gain.gain.setValueAtTime(0.1, t + 0.35)
   gain.gain.linearRampToValueAtTime(0, t + 0.4)
   osc.connect(gain).connect(ctx.destination)
-  osc.onended = () => void ctx.close()
-  void ctx.resume()
+  osc.onended = () => void ctx.close().catch(() => {})
+  // If resume is refused the tone never ends, so close the context here.
+  ctx.resume().catch(() => void ctx.close().catch(() => {}))
   osc.start(t)
   osc.stop(t + 0.4)
 }
@@ -48,6 +49,7 @@ export function useMicLevel() {
     timer: number
   } | null>(null)
   const attempt = useRef(0)
+  const asking = useRef(false)
 
   const stop = useCallback(() => {
     attempt.current++
@@ -63,16 +65,20 @@ export function useMicLevel() {
   }, [])
 
   const start = useCallback(async () => {
+    if (asking.current) return
+    asking.current = true
     const mine = ++attempt.current
     let stream: MediaStream | null = null
+    let ctx: AudioContext | null = null
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('No devices')
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      asking.current = false
       if (mine !== attempt.current) {
         stream.getTracks().forEach((track) => track.stop())
         return
       }
-      const ctx = new AudioContext()
+      ctx = new AudioContext()
       void ctx.resume()
       const analyser = ctx.createAnalyser()
       analyser.fftSize = 1024
@@ -87,7 +93,9 @@ export function useMicLevel() {
       parts.current = { stream, ctx, timer }
       setState('testing')
     } catch {
+      asking.current = false
       stream?.getTracks().forEach((track) => track.stop())
+      void ctx?.close().catch(() => {})
       if (mine === attempt.current) {
         setLevel(0)
         setState('denied')

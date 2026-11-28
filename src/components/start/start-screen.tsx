@@ -12,6 +12,8 @@ type Props = {
   phase: string
   hasSession: boolean
   onStart: (mode: Mode) => void | Promise<void>
+  cancelling?: boolean
+  cancelFailed?: boolean
   onCancel: () => void
 }
 
@@ -21,6 +23,8 @@ export function StartScreen({
   phase,
   hasSession,
   onStart,
+  cancelling = false,
+  cancelFailed = false,
   onCancel,
 }: Props) {
   const [chosen, setChosen] = useState(cases[0]?.caseId)
@@ -123,9 +127,19 @@ export function StartScreen({
         <hr className="start-rule" />
         {connecting ? (
           <div className="start-connecting">
-            <span role="status">Connecting to your patient…</span>
-            <button className="outline" onClick={onCancel}>
-              Cancel connection
+            <span role="status">
+              {cancelling
+                ? 'Cancelling…'
+                : cancelFailed
+                  ? 'Could not cancel.'
+                  : 'Connecting to your patient…'}
+            </span>
+            <button
+              className="outline"
+              disabled={cancelling}
+              onClick={onCancel}
+            >
+              {cancelFailed ? 'Try again' : 'Cancel connection'}
             </button>
           </div>
         ) : (

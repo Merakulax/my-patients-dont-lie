@@ -64,13 +64,18 @@ export function Room({ length }: { length: CaseLength }) {
   useEffect(() => {
     if (!cancelling) return
     if (phase === 'ended') reset()
-    if (phase === 'active' || phase === 'idle') setCancelling(false)
+    if (phase === 'idle') setCancelling(false)
   }, [cancelling, phase, reset])
+  // A failed end puts the phase back to 'active'. Mid-cancel that must not
+  // open the interview, so it counts as a failed cancel instead.
+  const cancelFailed = cancelling && phase === 'active'
+  const cancelPending = cancelling && !cancelFailed
+  const cancel = () => {
+    setCancelling(true)
+    void end()
+  }
   // The start screen stays up while a connection is made or cancelled.
-  const starting =
-    phase === 'idle' ||
-    phase === 'connecting' ||
-    (cancelling && (phase === 'ending' || phase === 'ended'))
+  const starting = phase === 'idle' || phase === 'connecting' || cancelling
   return (
     <>
       <AppHeader
@@ -89,10 +94,9 @@ export function Room({ length }: { length: CaseLength }) {
             phase={phase}
             hasSession={!!session}
             onStart={start}
-            onCancel={() => {
-              setCancelling(true)
-              void end()
-            }}
+            cancelling={cancelPending}
+            cancelFailed={cancelFailed}
+            onCancel={cancel}
           />
         ) : report && session ? (
           // The dock (and its draft) unmounts while the debrief shows, so a
