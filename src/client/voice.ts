@@ -1,4 +1,5 @@
 import { captureCaption, type Caption } from './captions'
+import { hasWords } from '../shared/session'
 
 type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
 type Callbacks = {
@@ -138,7 +139,7 @@ export function createVoice(cb: Callbacks) {
       !response &&
       event.type === 'conversation.item.input_audio_transcription.completed' &&
       typeof event.transcript === 'string' &&
-      !event.transcript.trim()
+      !hasWords(event.transcript)
     ) {
       cb.activity('listening')
       cb.refresh()
@@ -231,7 +232,7 @@ export function createVoice(cb: Callbacks) {
     const answer = (await cb.post('connect', { sdp: offer.sdp })) as {
       sdp: string
     }
-    if (closed) throw new Error('Connection cancelled.')
+    if (closed || finishing) throw new Error('Connection cancelled.')
     await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp })
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
@@ -252,6 +253,7 @@ export function createVoice(cb: Callbacks) {
     } finally {
       clearTimeout(timer)
     }
+    if (closed || finishing) throw new Error('Connection cancelled.')
     await cb.post('ready', {})
     if (closed || finishing) return
     for (const t of stream.getAudioTracks()) t.enabled = true
