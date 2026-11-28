@@ -2,6 +2,7 @@ import { patientCase, rapportThreshold, type HistoryTurn } from '../engine'
 
 import { claimParts, type SpeechAudit } from './claims'
 import {
+  hasWords,
   transcriptWords,
   type DecisionQuestionSource,
   type InputTranscript,
@@ -44,8 +45,8 @@ function spokenWords(turn: GradingTurn): {
     }
   }
   const text =
-    transcript.status === 'completed' && transcript.text?.trim()
-      ? transcript.text
+    transcript.status === 'completed' && hasWords(transcript.text)
+      ? transcript.text!
       : ''
   const differs =
     turn.question.trim() &&
@@ -369,7 +370,11 @@ export function evaluate(
     .map((f) => ({ id: f.id, truth: f.truth, status: f.status, hint: f.hint }))
   const criticalMisses = facts
     .filter(
-      (f) => f.critical && ['missed', 'deflection_accepted'].includes(f.status),
+      (f) =>
+        f.critical &&
+        ['missed', 'deflection_accepted', 'smoking_acknowledged'].includes(
+          f.status,
+        ),
     )
     .map((f) => f.truth)
   const seen = new Set<string>()

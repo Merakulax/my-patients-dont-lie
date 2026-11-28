@@ -10,6 +10,7 @@ import {
   confirm,
   finish,
   readSession,
+  hasWords,
   RequestError,
   save,
   type Session,
@@ -286,7 +287,7 @@ function hasEmptyCaption(s: Session, item: string) {
     s.turns.find((turn) => turn.id === item)
   return (
     row?.inputTranscript?.status === 'completed' &&
-    !row.inputTranscript.text?.trim()
+    !hasWords(row.inputTranscript.text)
   )
 }
 function speak(link: Link, job: Job, s: Session, callId?: string) {
@@ -420,7 +421,7 @@ function advanceMicrophone(s: Session, link: Link, item: string) {
   )?.inputTranscript
   if (
     caption?.status === 'completed' &&
-    !/[\p{L}\p{N}]/u.test(caption.text ?? '')
+    !hasWords(caption.text)
   ) {
     pending.delete(item)
     link.seen.add(item)
@@ -497,7 +498,7 @@ function startGate(link: Link, job: Job) {
   if (
     job.input === 'voice' &&
     caption?.status === 'completed' &&
-    !caption.text?.trim()
+    !hasWords(caption.text)
   ) {
     abandon(session, link)
     return
@@ -643,7 +644,7 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
     if (
       job?.item === e.item_id &&
       completed &&
-      !e.transcript?.trim() &&
+      !hasWords(e.transcript) &&
       hasEmptyCaption(s, job.item)
     ) {
       const existing = s.turns.find((turn) => turn.id === job.item)
@@ -823,9 +824,9 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
           const caption = s.capturedInputs?.find(
             (row) => row.id === job.item,
           )?.inputTranscript
-          if (caption?.status === 'completed' && caption.text?.trim()) {
+          if (caption?.status === 'completed' && hasWords(caption.text)) {
             // No usable words from the audio gate after two attempts. Ask for a repeat.
-            job.question = caption.text.trim()
+            job.question = caption.text!.trim()
             job.usedInputTranscript = true
             job.intent = { question: job.question, mode: 'clarify', topics: [] }
           }
@@ -944,16 +945,13 @@ export async function endVoice(
     s = readSession(s.id)
   }
   closeVoice(s.id)
-  await Promise.all(
-    s.turns
-      .filter(
-        (t) =>
-          t.deliveredAt !== null &&
-          t.outputTranscript &&
-          t.audit?.status !== 'verified',
-      )
-      .map((t) => reviewTurn(s.id, t)),
+  const unverified = s.turns.filter(
+    (t) =>
+      t.deliveredAt !== null &&
+      t.outputTranscript &&
+      t.audit?.status !== 'verified',
   )
+  for (const t of unverified) await reviewTurn(s.id, t)
   s = readSession(s.id)
   finish(s)
   return s
