@@ -70,6 +70,15 @@ export function useInterview() {
   const displayed = useRef(new Set<string>())
   const acked = useRef(new Set<string>())
   const ackTasks = useRef(new Map<string, Promise<void>>())
+  const listeners = useRef(new Set<(event: unknown) => void>())
+  const debug = useRef({
+    subscribe: (fn: (event: unknown) => void) => {
+      listeners.current.add(fn)
+      return () => void listeners.current.delete(fn)
+    },
+    stats: () => voice.current?.stats() ?? null,
+    connectionState: () => voice.current?.connectionState() ?? null,
+  }).current
   const endpoint = (key: string, action: string) =>
     api + '/' + key + (action ? '/' + action : '')
   const refresh = useCallback(async () => {
@@ -223,6 +232,7 @@ export function useInterview() {
           },
           error: setError,
           refresh,
+          event: (e) => listeners.current.forEach((fn) => fn(e)),
           post: (action, data) => request(endpoint(target, action), data),
         })
         voice.current = connection
@@ -380,5 +390,6 @@ export function useInterview() {
     end,
     reset,
     toggleMute,
+    debug,
   }
 }

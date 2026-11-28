@@ -1,21 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { AudioLines, Keyboard, Mic, MicOff, Send, Square } from 'lucide-react'
-import type { Mode } from '@/shared/session'
+import { AudioLines, Mic, MicOff, Send, Square } from 'lucide-react'
 
 type Props = {
   phase: string
   voice: boolean
   muted: boolean
   busy: boolean
-  hasSession: boolean
   endFailed: boolean
   endRetryable: boolean
-  onStart: (mode: Mode) => void | Promise<void>
   onSend: (text: string) => void | Promise<void>
   onEnd: () => void | Promise<void>
-  onCancel: () => void
   onStartOver: () => void
   onToggleMute: () => void
 }
@@ -25,19 +21,15 @@ export function ControlDock({
   voice,
   muted,
   busy,
-  hasSession,
   endFailed,
   endRetryable,
-  onStart,
   onSend,
   onEnd,
-  onCancel,
   onStartOver,
   onToggleMute,
 }: Props) {
   const [draft, setDraft] = useState('')
   const active = phase === 'active'
-  const waiting = phase === 'idle'
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     const text = draft.trim()
@@ -57,7 +49,7 @@ export function ControlDock({
               ? voice
                 ? 'Voice interview'
                 : 'Text interview'
-              : 'Begin the interview'}
+              : 'Finishing the interview'}
           </h3>
           <p>
             {active
@@ -66,7 +58,7 @@ export function ControlDock({
                   ? 'Microphone muted'
                   : 'Microphone connected'
                 : 'Type a question for your patient.'
-              : 'Speak with the patient live, or practice by text with prewritten replies.'}
+              : 'Preparing your debrief.'}
           </p>
         </div>
       </div>
@@ -103,13 +95,6 @@ export function ControlDock({
             </button>
           </div>
         </>
-      ) : phase === 'connecting' && hasSession ? (
-        <div className="start-actions">
-          <span role="status">Connecting to your patient…</span>
-          <button className="secondary" onClick={onCancel}>
-            Cancel connection
-          </button>
-        </div>
       ) : phase === 'ending' && endFailed ? (
         <div className="start-actions">
           <span role="status">
@@ -126,25 +111,7 @@ export function ControlDock({
             Start over without saving
           </button>
         </div>
-      ) : (
-        <div className="start-actions">
-          <button
-            className="primary"
-            disabled={!waiting}
-            onClick={() => void onStart('voice')}
-          >
-            <Mic size={17} />
-            {phase === 'connecting' ? 'Connecting…' : 'Start voice interview'}
-          </button>
-          <button
-            className="secondary"
-            disabled={!waiting}
-            onClick={() => void onStart('text')}
-          >
-            <Keyboard size={17} /> Use text
-          </button>
-        </div>
-      )}
+      ) : null}
     </div>
   )
 }

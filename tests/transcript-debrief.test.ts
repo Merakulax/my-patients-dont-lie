@@ -28,17 +28,26 @@ function render(report: ReturnType<typeof evaluate>) {
 }
 
 test('a clear audio question earns inquiry credit when its patient reply is cut short', () => {
-  const question = 'Could you describe what the tightness in your chest feels like?'
+  const question =
+    'Could you describe what the tightness in your chest feels like?'
   const item = {
     ...turn,
     question,
-    inputTranscript: { status: 'completed' as const, text: 'Could you describe this test?' },
+    inputTranscript: {
+      status: 'completed' as const,
+      text: 'Could you describe this test?',
+    },
     decisionQuestionSource: 'realtime_audio' as const,
     decision: decide(createPatient('cut-short'), question, []),
     status: 'interrupted' as const,
     deliveredAt: null,
     say: '',
-    audit: { status: 'pending' as const, model: 'test', supported: [], deviations: [] },
+    audit: {
+      status: 'pending' as const,
+      model: 'test',
+      supported: [],
+      deviations: [],
+    },
   }
   const report = evaluate([item], 0, 3)
   const finding = report.facts.find((f) => f.id === 'hpi.character')!
@@ -209,4 +218,152 @@ test('the transcript identifies unanswered speech and distinguishes it from an i
   assert.match(html, /Patient reply interrupted/)
   assert.match(html, /Model interpretation/)
   assert.doesNotMatch(html, /Thomas understood/)
+})
+
+test('the evidence list never shows an interrupted or unverified reply as a confirmed quote', () => {
+  const report = evaluate([turn], 0, 3)
+  const found = report.facts.find((f) => f.id === 'allergy.penicillin')!
+  assert.ok(found.revealedAt !== null && found.patientWords)
+  const words = found.patientWords!
+  assert.ok(render(report).includes('“' + words + '”'))
+  for (const status of [
+    'interrupted',
+    'unverified',
+    'playback_unconfirmed',
+  ] as const) {
+    const sessionTurns: VisibleTurn[] = [
+      { ...turn, text: '', emotion: 'neutral', status },
+    ]
+    const html = renderToStaticMarkup(
+      createElement(Debrief, {
+        report,
+        id: 'example',
+        sessionTurns,
+        reset() {},
+      }),
+    )
+    assert.ok(!html.includes('“' + words + '”'), status)
+  }
+})
+
+test('the full transcript is available for a text interview', () => {
+  const html = render(evaluate([{ ...turn, input: 'typed' as const }], 0, 3))
+  assert.match(html, /Full transcript/)
+  assert.match(html, /Typed question/)
+  assert.match(html, /aria-label="Progress"/)
+})
+
+function audited(n: number, say: string, part: number, asked: string) {
+  const id = 'allergy.penicillin'
+  return {
+    ...turn,
+    id: 't' + n,
+    createdAt: n,
+    deliveredAt: n,
+    question: asked,
+    say,
+    audit: {
+      model: 'fixture',
+      status: 'verified' as const,
+      supported: [{ id, part, quote: say }],
+      deviations: [],
+    },
+  }
+}
+const section = (html: string, id: string) =>
+  html.slice(html.indexOf('id="' + id + '"'))
+
+test('a finding built from two turns shows each quote under its own turn', () => {
+  const first = 'Penicillin and I do not get along.'
+  const second = 'As a kid I came out in a rash.'
+  const report = evaluate(
+    [
+      audited(1, first, 0, 'Do you have any allergies?'),
+      audited(2, second, 1, 'What happened when you took it?'),
+    ],
+    0,
+    10,
+  )
+  const fact = report.facts.find((f) => f.id === 'allergy.penicillin')!
+  assert.equal(fact.sources?.length, 2)
+  const html = section(render(report), 'db-sources').split('</ol>')[0]
+  const groups = html.split('db-evidence-turn').slice(1)
+  const one = groups.find((g) => g.includes('Turn 1'))!
+  const two = groups.find((g) => g.includes('Turn 2'))!
+  assert.ok(one.includes('Do you have any allergies?'))
+  assert.ok(one.includes(first) && !one.includes(second))
+  assert.ok(one.includes(fact.sources![0].meaning))
+  assert.ok(two.includes('What happened when you took it?'))
+  assert.ok(two.includes(second) && !two.includes(first))
+  assert.ok(two.includes(fact.sources![1].meaning))
+})
+
+test('a partly disclosed finding shows what was heard and what is missing under Missed', () => {
+  const say = 'Penicillin and I do not get along.'
+  const report = evaluate(
+    [audited(1, say, 0, 'Do you have any allergies?')],
+    0,
+    10,
+  )
+  const fact = report.facts.find((f) => f.id === 'allergy.penicillin')!
+  assert.equal(fact.status, 'partially_disclosed')
+  const html = render(report)
+  const missed = html.slice(
+    html.indexOf('id="db-missed"'),
+    html.indexOf('id="db-sources"') > 0
+      ? html.indexOf('id="db-sources"')
+      : undefined,
+  )
+  assert.ok(missed.includes('Partially disclosed (1/2)'))
+  assert.ok(missed.includes('“' + say + '”'))
+  assert.ok(missed.includes('Turn 1'))
+  assert.ok(missed.includes(fact.sources![0].meaning))
+  assert.match(missed, /Still missing/)
+})
+
+test('an accepted deflection shows the patient’s words under Missed', () => {
+  const question = 'Do you smoke?'
+  const say = 'Now and then.'
+  const base = audited(1, say, 0, question)
+  const item = {
+    ...base,
+    decision: {
+      ...decide(createPatient('deflect'), question, []),
+      lines: [
+        {
+          id: 'soc.smoking',
+          kind: 'deflected' as const,
+          text: say,
+          volunteered: false,
+        },
+      ],
+    },
+    audit: { ...base.audit, supported: [] },
+  }
+  const report = evaluate([item], 0, 10)
+  const fact = report.facts.find((f) => f.id === 'soc.smoking')!
+  assert.equal(fact.status, 'smoking_acknowledged')
+  const html = render(report)
+  const missed = html.slice(html.indexOf('id="db-missed"'))
+  assert.ok(missed.includes('“' + say + '”'))
+  assert.ok(missed.includes(fact.label))
+  assert.match(missed, /You did not follow this up/)
+})
+
+test('the debrief uses the patient’s first name and only the steps that exist', () => {
+  const item = {
+    ...turn,
+    inputTranscript: { status: 'completed' as const, text: transcriptText },
+  }
+  const html = renderToStaticMarkup(
+    createElement(Debrief, {
+      report: evaluate([item], 0, 3),
+      id: 'example',
+      patient: { name: 'Maria Lopez', age: 40 },
+      reset() {},
+    }),
+  )
+  assert.match(html, /Maria understood/)
+  assert.doesNotMatch(html, /Thomas understood|Thomas’s|<b>Thomas/)
+  assert.doesNotMatch(html, /Your findings|Your conclusion/)
 })
