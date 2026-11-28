@@ -786,3 +786,15 @@ dialog ol,
 .start-actions .secondary {
   white-space: nowrap;
 }
+
+/* ===== Live captions ===== */
+.turn .provisional {
+  color: var(--muted);
+  font-style: italic;
+}
+.turn .speaking-tag {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

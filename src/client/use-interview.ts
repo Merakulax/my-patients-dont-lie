@@ -41,6 +41,7 @@ export function useInterview() {
   const [muted, setMuted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [captions, setCaptions] = useState(() => new Map<string, Caption>())
+  const [patientCaption, setPatientCaption] = useState<string | null>(null)
   const id = useRef<string | null>(null)
   const voice = useRef<Voice | null>(null)
   const generation = useRef(0)
@@ -159,6 +160,7 @@ export function useInterview() {
     locked.current = true
     const version = ++generation.current
     setCaptions(new Map())
+    setPatientCaption(null)
     setPhase('connecting')
     setActivity('listening')
     setError(null)
@@ -193,6 +195,10 @@ export function useInterview() {
                 new Map(previous).set(update.id, update),
               )
           },
+          patientCaption: (text) => {
+            if (generation.current === version && id.current === target)
+              setPatientCaption(text)
+          },
           error: setError,
           refresh,
           post: (action, data) => request(endpoint(target, action), data),
@@ -212,6 +218,7 @@ export function useInterview() {
       id.current = null
       setSession(null)
       setCaptions(new Map())
+      setPatientCaption(null)
       setPhase('idle')
       setError(
         e instanceof DOMException && e.name === 'NotAllowedError'
@@ -307,6 +314,7 @@ export function useInterview() {
     sessionStorage.removeItem(storageKey)
     setPhase('idle')
     setCaptions(new Map())
+    setPatientCaption(null)
     setSession(null)
     setError(null)
     setBusy(false)
@@ -320,6 +328,7 @@ export function useInterview() {
     phase,
     session,
     captions,
+    patientCaption,
     activity,
     error,
     muted,

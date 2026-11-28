@@ -109,3 +109,24 @@ test('a conflicting audio interpretation is available alongside the unaltered fi
   assert.equal(rows({ ...voiceTurn, inputTranscript: sameWords }).interpretation, undefined)
   assert.equal(rows({ ...voiceTurn, decisionQuestionSource: 'speech_transcript' }).interpretation, undefined)
 })
+
+test('a provisional patient line shows only while the latest turn waits for its confirmed reply', () => {
+  const rows = (t: VisibleTurn, provisional?: string | null) =>
+    transcriptRows([t], new Map(), provisional)[0]
+  assert.equal(rows(turn, 'Well, about').provisional, 'Well, about')
+  assert.equal(rows(turn).provisional, undefined)
+  assert.equal(rows(turn, '').provisional, undefined)
+  const delivered: VisibleTurn = {
+    ...turn,
+    status: 'delivered',
+    text: 'About five.',
+  }
+  assert.equal(rows(delivered, 'Well, about').provisional, undefined)
+  assert.equal(rows(delivered, 'Well, about').turn?.text, 'About five.')
+  for (const status of ['interrupted', 'unverified'] as const)
+    assert.equal(rows({ ...turn, status }, 'Well, about').provisional, undefined)
+  const earlier: VisibleTurn = { ...turn, id: 'z', createdAt: 5 }
+  const both = transcriptRows([earlier, turn], new Map(), 'Well')
+  assert.equal(both[0].provisional, undefined)
+  assert.equal(both[1].provisional, 'Well')
+})

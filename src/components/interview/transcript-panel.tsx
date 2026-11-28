@@ -31,9 +31,10 @@ export function TranscriptPanel({
   const last = rows.at(-1)
   const lastText = last?.turn?.text
   const lastQuestion = last?.question
+  const lastProvisional = last?.provisional
   useEffect(() => {
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight
-  }, [rows.length, lastText, lastQuestion])
+  }, [rows.length, lastText, lastQuestion, lastProvisional])
   return (
     <section className="transcript">
       <div className="panel-heading">
@@ -58,33 +59,42 @@ export function TranscriptPanel({
         ref={feed}
       >
         {rows.length ? (
-          rows.map(({ id, turn: t, label, question, interpretation }) => (
-            <div key={id} className="turn">
-              {label && (
-                <>
-                  <b>{label}</b>
-                  <p>{question}</p>
-                  {interpretation && (
-                    <details className="heard-reading">
-                      <summary>What Thomas heard</summary>
-                      <p>{interpretation}</p>
-                    </details>
-                  )}
-                </>
-              )}
-              {t?.text &&
-                (t.status === 'delivered' ||
-                  (!voice && t.status === 'pending')) && (
+          rows.map(
+            ({ id, turn: t, label, question, interpretation, provisional }) => (
+              <div key={id} className="turn">
+                {label && (
                   <>
-                    <b>{name}</b>
-                    <p>{t.text}</p>
+                    <b>{label}</b>
+                    <p>{question}</p>
+                    {interpretation && (
+                      <details className="heard-reading">
+                        <summary>What Thomas heard</summary>
+                        <p>{interpretation}</p>
+                      </details>
+                    )}
                   </>
                 )}
-              {t && playbackNote(t.status) && (
-                <small>{playbackNote(t.status)}</small>
-              )}
-            </div>
-          ))
+                {t?.text &&
+                  (t.status === 'delivered' ||
+                    (!voice && t.status === 'pending')) && (
+                    <>
+                      <b>{name}</b>
+                      <p>{t.text}</p>
+                    </>
+                  )}
+                {provisional && (
+                  <>
+                    <b>{name}</b>{' '}
+                    <small className="speaking-tag">speaking</small>
+                    <p className="provisional">{provisional}</p>
+                  </>
+                )}
+                {t && playbackNote(t.status) && (
+                  <small>{playbackNote(t.status)}</small>
+                )}
+              </div>
+            ),
+          )
         ) : (
           <div className="empty">
             <span className="empty-icon">

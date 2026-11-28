@@ -16,6 +16,7 @@ export default function Room() {
   const {
     session,
     captions,
+    patientCaption,
     phase,
     activity,
     error,
@@ -34,7 +35,7 @@ export default function Room() {
   const voice = session?.mode === 'voice'
   const report = phase === 'ended' && session?.report
   const turns = session?.turns ?? []
-  const transcript = transcriptRows(turns, captions)
+  const transcript = transcriptRows(turns, captions, patientCaption)
   const name = session?.patient.name ?? 'Thomas Berger'
   const age = session?.patient.age ?? 56
   const emotion = turns.at(-1)?.emotion ?? 'neutral'

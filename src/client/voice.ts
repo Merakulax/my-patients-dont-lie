@@ -1,10 +1,12 @@
 import { captureCaption, type Caption } from './captions'
+import { trackPatientCaption } from './patient-caption'
 
 type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
 type Callbacks = {
   activity: (activity: Activity) => void
   error: (message: string) => void
   caption: (caption: Caption) => void
+  patientCaption: (text: string | null) => void
   refresh: () => void
   post: (action: string, data: object) => Promise<unknown>
 }
@@ -32,6 +34,7 @@ export function createVoice(cb: Callbacks) {
   let replyToSpeechEnd: number | null = null
   let latency: number | null = null
   let rejectConnection: (error: Error) => void = () => {}
+  const patient = trackPatientCaption(cb.patientCaption)
   const opened = new Promise<void>((resolve, reject) => {
     rejectConnection = reject
     channel.onopen = () => resolve()
@@ -66,6 +69,7 @@ export function createVoice(cb: Callbacks) {
   function close() {
     if (closed) return
     closed = true
+    patient.stop()
     rejectConnection(new Error('Voice connection closed.'))
     stopMeter()
     local?.getTracks().forEach((t) => t.stop())
@@ -130,6 +134,7 @@ export function createVoice(cb: Callbacks) {
       }
     }
     handleCaption(event)
+    patient.handle(event)
     if (finishing) return
     if (
       latestInput &&
@@ -177,6 +182,7 @@ export function createVoice(cb: Callbacks) {
         meter()
         break
       case 'output_audio_buffer.stopped':
+        patient.finish(event.response_id)
         if (!response || response !== event.response_id) break
         if (heard) {
           playback = { responseId: response, latencyMs: latency }

@@ -68,6 +68,7 @@ type TranscriptRow = {
   label?: string
   question?: string
   interpretation?: string
+  provisional?: string
 }
 function transcriptRow(
   id: string,
@@ -111,6 +112,7 @@ function transcriptRow(
 export function transcriptRows(
   turns: VisibleTurn[],
   captions: ReadonlyMap<string, Caption>,
+  provisional?: string | null,
 ): TranscriptRow[] {
   const savedIds = new Set(turns.map((turn) => turn.id))
   const rows = turns.map((turn) =>
@@ -122,5 +124,10 @@ export function transcriptRows(
         transcriptRow(caption.id, caption.createdAt, undefined, caption),
       )
   }
-  return rows.sort((a, b) => a.createdAt - b.createdAt)
+  rows.sort((a, b) => a.createdAt - b.createdAt)
+  // Display only: shown for the latest turn while it waits for the confirmed reply.
+  const last = rows.at(-1)
+  if (provisional && last?.turn?.status === 'pending' && !last.turn.text)
+    last.provisional = provisional
+  return rows
 }
