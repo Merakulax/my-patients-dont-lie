@@ -111,6 +111,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   const meetNext = () => {
     setNextLessonId(pick.lesson.lessonId)
     setRevealId(null)
+    setQuizShownFor(null)
     reset()
   }
   const transcript = transcriptRows(turns, captions, patientCaption)
@@ -186,10 +187,21 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             quiz={quiz}
             patient={session.patient.name?.split(' ')[0] ?? 'the patient'}
             onAnswer={async (data) => {
-              setQuizShownFor(session.id)
-              await answerQuiz(data)
+              // Keeps the quiz on screen once its last answer closes it.
+              if (!('skip' in data)) setQuizShownFor(session.id)
+              try {
+                await answerQuiz(data)
+              } catch (e) {
+                setQuizShownFor(null)
+                throw e
+              }
             }}
-            onDone={() => setQuizShownFor(null)}
+            // The reveal follows the quiz, also when the page was reloaded
+            // half way through it.
+            onDone={() => {
+              setQuizShownFor(null)
+              setRevealId(session.id)
+            }}
           />
         ) : report && session && revealId === session.id ? (
           // The reveal follows the quiz, or comes straight after End when it was skipped.

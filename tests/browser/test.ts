@@ -7,7 +7,7 @@ export { expect, type Page } from '@playwright/test'
 // test.use({ passQuiz: false }), the reveal spec the second with
 // test.use({ passReveal: false }).
 export const skipQuiz = (page: Page) =>
-  page.getByRole('region', { name: 'Five quick questions before your score?' })
+  page.getByRole('region', { name: /quick questions before your score\?$/ })
 export const leaveReveal = (page: Page) =>
   page.getByRole('dialog').getByRole('button', { name: 'Skip', exact: true })
 

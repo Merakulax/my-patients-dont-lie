@@ -119,8 +119,19 @@ export function buildQuiz(
     .filter((f) => patientCase.byId.get(f.id)?.quiz)
     .sort(byImportance)
     .map((f) => {
-      const item = patientCase.byId.get(f.id)!.quiz!
-      const words = f.patientWords ?? patientCase.byId.get(f.id)!.patient_says
+      const fact = patientCase.byId.get(f.id)!
+      const item = fact.quiz!
+      // A voice answer can reach a finding over several turns. Quote every
+      // part, so "Once a day." does not stand in for the whole medication.
+      const parts = unique(
+        [...(f.sources ?? [])]
+          .sort((a, b) => a.part - b.part)
+          .map((c) => c.quote.trim())
+          .filter(Boolean),
+      )
+      const words = parts.length
+        ? parts.join(' … ')
+        : (f.patientWords ?? fact.complete_wording ?? fact.patient_says)
       return make(
         'symptoms:' + f.id,
         'symptoms',
@@ -140,8 +151,10 @@ export function buildQuiz(
         f.patientWords,
     )
     .sort(byImportance)[0]
+  // Only findings the student never reached. A question that was right but
+  // came too early for trust, or a half-told finding, is not "missed".
   const missed = report.facts
-    .filter((f) => f.revealedAt === null && f.id !== guarded?.id)
+    .filter((f) => f.status === 'missed' && f.id !== guarded?.id)
     .sort(byImportance)
   const filler = [
     'So it’s nothing serious, then?',
@@ -156,9 +169,11 @@ export function buildQuiz(
     return make(
       'next:' + f.id,
       'strategy',
-      n === 0
-        ? `Which question would most likely have told you something new about ${first}?`
-        : `Which other question would have opened something you did not hear from ${first}?`,
+      [
+        `Which question would most likely have told you something new about ${first}?`,
+        `Which other question would have opened something you did not hear from ${first}?`,
+        `One more: which question would have brought out yet another finding from ${first}?`,
+      ][n],
       f.hint,
       wrong,
       `This one opens a finding you did not reach: ${sentence(f.truth)} The others would only repeat what you had heard or close the conversation down.`,
@@ -182,6 +197,9 @@ export function buildQuiz(
       ),
     )
   const clue = clues[0]
+  const empathic = report.timeline.some((t) =>
+    t.events.some((e) => e.kind === 'empathy'),
+  )
   if (clue)
     strategy.push(
       make(
@@ -194,7 +212,10 @@ export function buildQuiz(
           'Okay. Do you have any allergies?',
           'Let’s focus on your symptoms first.',
         ],
-        'Naming the feeling and inviting more builds trust. Patients often share their real worry next, and quick reassurance closes that door.',
+        'Naming the feeling and inviting more builds trust. Patients often share their real worry next, and quick reassurance closes that door. ' +
+          (empathic
+            ? 'You picked up a feeling like this during the interview.'
+            : 'You did not pick up a feeling like this during the interview.'),
         clue.text,
       ),
     )
@@ -232,11 +253,11 @@ export function buildQuiz(
       ],
       'An introduction and an open question let the patient tell the story in their own words, which brings out more findings early. ' +
         (introduced
-          ? 'You introduced yourself this time.'
-          : 'You did not introduce yourself this time.'),
+          ? 'You introduced yourself and checked who you were speaking to this time.'
+          : 'You did not both introduce yourself and check who you were speaking to this time.'),
     ),
   )
-  for (const f of missed.slice(1, 3)) strategy.push(nextQuestion(f, 1))
+  missed.slice(1, 3).forEach((f, i) => strategy.push(nextQuestion(f, i + 1)))
 
   // Up to three about the patient, at least two about technique, five in all.
   // A short interview has little to recall, so technique fills the rest.

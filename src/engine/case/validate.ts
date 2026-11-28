@@ -234,7 +234,8 @@ export function validateCase(data: unknown): string[] {
         text(quiz.answer) &&
         texts(quiz.wrong) &&
         quiz.wrong.length === 3 &&
-        new Set([quiz.answer, ...quiz.wrong]).size === 4
+        new Set([quiz.answer, ...quiz.wrong].map((t) => t.trim().toLowerCase()))
+          .size === 4
       )
     )
       errors.push(

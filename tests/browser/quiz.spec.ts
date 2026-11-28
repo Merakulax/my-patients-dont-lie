@@ -30,7 +30,7 @@ test('the student takes the quiz, can reload half way, and sees how it counted',
   await interview(page)
   await expect(
     page.getByRole('heading', {
-      name: 'Five quick questions before your score?',
+      name: /quick questions before your score\?$/,
     }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Start quiz' }).click()
@@ -44,6 +44,7 @@ test('the student takes the quiz, can reload half way, and sees how it counted',
     if (n < 5) await page.getByRole('button', { name: 'Next question' }).click()
   }
   await page.getByRole('button', { name: 'Finish quiz' }).click()
+  await page.getByRole('button', { name: 'See your results' }).click()
   const card = page.locator('.quiz-result')
   await expect(card.getByRole('heading', { name: 'Quiz bonus' })).toBeVisible()
   await expect(card).toContainText(/\+\d+ quiz/)
@@ -53,6 +54,51 @@ test('the student takes the quiz, can reload half way, and sees how it counted',
   await page.reload()
   await expect(page.getByRole('link', { name: 'Export session' })).toBeVisible()
   await expect(card).toContainText(/\d of 5 right/)
+})
+
+test.describe('with the reveal', () => {
+  test.use({ passReveal: false })
+  test('after the quiz the student sees its result, then the reveal carries the bonus', async ({
+    page,
+  }) => {
+    await interview(page)
+    await page.getByRole('button', { name: 'Start quiz' }).click()
+    for (const n of [1, 2, 3, 4, 5]) {
+      await answer(page, n)
+      if (n < 5)
+        await page.getByRole('button', { name: 'Next question' }).click()
+    }
+    await page.getByRole('button', { name: 'Finish quiz' }).click()
+    const done = page.getByRole('heading', { name: /^\d of 5 right$/ })
+    await expect(done).toBeFocused()
+    await page.getByRole('button', { name: 'See your results' }).click()
+    // The reveal opens straight after, and its rings name the quiz bonus.
+    await expect(
+      page.getByRole('heading', { name: 'Interview complete' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('img', { name: /plus \d+ quiz bonus points/ }),
+    ).toBeVisible()
+  })
+
+  test('a reload half way through the quiz still ends in the reveal', async ({
+    page,
+  }) => {
+    await interview(page)
+    await page.getByRole('button', { name: 'Start quiz' }).click()
+    await answer(page, 1)
+    await page.reload()
+    for (const n of [2, 3, 4, 5]) {
+      await answer(page, n)
+      if (n < 5)
+        await page.getByRole('button', { name: 'Next question' }).click()
+    }
+    await page.getByRole('button', { name: 'Finish quiz' }).click()
+    await page.getByRole('button', { name: 'See your results' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Interview complete' }),
+    ).toBeVisible()
+  })
 })
 
 test('skipping part way through scores the interview alone', async ({

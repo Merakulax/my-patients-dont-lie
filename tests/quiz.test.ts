@@ -144,3 +144,20 @@ test('every patient in the waiting room has recall questions, and the check catc
   fact.quiz = { ...fact.quiz!, wrong: [fact.quiz!.answer, 'b', 'c'] }
   assert.match(validateCase(c).join('\n'), /three different "wrong" answers/)
 })
+
+test('every prompt is different, and a stored quiz of another length still works', () => {
+  const s = interview([])
+  const quiz = snapshot(s).quiz!
+  assert.equal(new Set(quiz.questions.map((q) => q.prompt)).size, 5)
+  // A "next question" quiz only offers findings the student never reached.
+  for (const q of quiz.questions.filter((q) => q.id.startsWith('next:'))) {
+    const fact = s.report!.facts.find((f) => f.id === q.id.slice(5))!
+    assert.equal(fact.status, 'missed')
+  }
+  s.quiz = { status: 'open', choices: [0, 0, 0, 0] }
+  answerQuiz(s, { index: 4, choice: 0 })
+  assert.equal(snapshot(s).quiz!.status, 'done')
+  s.quiz = { status: 'open', choices: [0] }
+  answerQuiz(s, { index: 1, choice: 0 })
+  assert.equal(snapshot(s).quiz!.status, 'open')
+})

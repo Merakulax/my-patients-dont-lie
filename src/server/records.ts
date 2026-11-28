@@ -403,8 +403,11 @@ export function quizQuestions(s: Session) {
   if (!s.report) return []
   return buildQuiz(s.report, sessionCase(s), s.id, heardClues(s), s.mode)
 }
-const quizState = (s: Session, length: number): QuizState =>
-  s.quiz ?? { status: 'open', choices: Array(length).fill(null) }
+// Always as many choices as questions, even if a stored quiz was shorter.
+const quizState = (s: Session, length: number): QuizState => ({
+  status: s.quiz?.status ?? 'open',
+  choices: Array.from({ length }, (_, i) => s.quiz?.choices[i] ?? null),
+})
 // Records one answer, or skips the rest. An answer is final once given.
 export function answerQuiz(
   s: Session,
@@ -514,5 +517,15 @@ export function exportRecord(s: Session) {
       ? 'inputTranscript contains speech recognition. question records the words used for the patient decision.'
       : 'Model interpretation of speech',
     audioStored: false,
+    // The questions as this student saw them, with their answers and the bonus.
+    ...(s.report && s.quiz
+      ? {
+          quizReview: quizView(
+            s.report,
+            quizQuestions(s),
+            quizState(s, quizQuestions(s).length),
+          ),
+        }
+      : {}),
   }
 }
