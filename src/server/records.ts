@@ -15,12 +15,15 @@ import {
 import { pendingAudit } from './speech-audit'
 import type { SpeechAudit } from '../scoring/claims'
 import { evaluate } from '../scoring'
-import type {
-  InputTranscript,
-  Mode,
-  Snapshot,
-  VisibleTurn,
+import {
+  hasWords,
+  type InputTranscript,
+  type Mode,
+  type Snapshot,
+  type VisibleTurn,
 } from '../shared/session'
+
+export { hasWords }
 
 type CapturedInput = {
   unanswered?: true
@@ -157,7 +160,7 @@ export function captureInput(
 }
 
 function emptyTranscript(caption?: InputTranscript) {
-  return caption?.status === 'completed' && !caption.text?.trim()
+  return caption?.status === 'completed' && !hasWords(caption.text)
 }
 
 function markEmptyInput(turn: Turn) {

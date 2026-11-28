@@ -32,30 +32,62 @@ export function reviewTurn(
     t.audit.status === 'verified'
   )
     return Promise.resolve()
-  const transcript = t.outputTranscript,
+  const release = t.release,
+    transcript = t.outputTranscript,
     model = t.audit.model
-  const before = readSession(id)
-  if (before.endedAt !== null) return Promise.resolve()
-  const index = before.turns.findIndex((p) => p.id === t.id)
-  if (index < 0) return Promise.resolve()
-  const established = before.turns
-    .slice(0, index)
-    .filter(
-      (p) =>
-        p.deliveredAt !== null &&
-        p.audit?.status === 'verified' &&
-        !p.audit.deviations.length,
+  const first = readSession(id)
+  if (first.endedAt !== null) return Promise.resolve()
+  const position = first.turns.findIndex((p) => p.id === t.id)
+  if (position < 0) return Promise.resolve()
+  // The caller's copy can be older than the ledger: another review may have finished meanwhile.
+  const settled = (stored: Turn) =>
+    stored.audit?.status === 'verified' &&
+    stored.outputTranscript === transcript
+  if (settled(first.turns[position])) return Promise.resolve()
+  // Only earlier turns are awaited, so a review can never wait on itself or on a later turn.
+  const earlier = first.turns
+    .slice(0, position)
+    .map((p) => inFlight.get(id + '/' + p.id))
+    .filter((p): p is Promise<void> => !!p)
+  const run = (): Promise<Awaited<ReturnType<Reviewer>> | null> | null => {
+    const before = readSession(id)
+    if (before.endedAt !== null) return null
+    const index = before.turns.findIndex((p) => p.id === t.id)
+    if (index < 0) return null
+    const now = before.turns[index]
+    // Interrupted or verified while waiting for an earlier review: nothing left to check.
+    if (
+      !(now.status === 'pending' || now.status === 'delivered') ||
+      settled(now)
     )
-    .flatMap((p) => [
-      ...p.decision.lines.map((l) => l.text),
-      ...p.audit!.supported.map((v) => v.quote),
-    ])
-  const task = reviewer(
-    t.release,
-    t.question,
-    transcript,
-    [...new Set(established)].slice(-50),
-    model,
+      return null
+    const established = before.turns
+      .slice(0, index)
+      .filter(
+        (p) =>
+          p.deliveredAt !== null &&
+          p.audit?.status === 'verified' &&
+          !p.audit.deviations.length,
+      )
+      .flatMap((p) => [
+        ...p.decision.lines.map((l) => l.text),
+        ...p.audit!.supported.map((v) => v.quote),
+      ])
+    return reviewer(
+      release,
+      t.question,
+      transcript,
+      [...new Set(established)].slice(-50),
+      model,
+    )
+  }
+  // Start at once when nothing earlier is running, so the reviewer is called synchronously.
+  const task = (
+    earlier.length
+      ? Promise.allSettled(earlier).then(run)
+      : new Promise<Awaited<ReturnType<typeof run>>>((resolve) =>
+          resolve(run()),
+        )
   )
     .catch(() => ({
       audit: {
@@ -67,13 +99,15 @@ export function reviewTurn(
       lines: [] as Line[],
     }))
     .then((result) => {
+      if (!result) return
       const s = readSession(id)
       const turn = s.turns.find((v) => v.id === t.id)
       if (
         s.endedAt !== null ||
         !turn ||
         !(turn.status === 'pending' || turn.status === 'delivered') ||
-        turn.outputTranscript !== transcript
+        turn.outputTranscript !== transcript ||
+        (settled(turn) && result.audit.status !== 'verified')
       )
         return
       turn.audit = result.audit
