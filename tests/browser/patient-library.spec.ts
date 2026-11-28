@@ -41,7 +41,7 @@ const encounters = [
 
 for (const visit of encounters) {
   test(`interview and debrief with ${visit.name}`, async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?text')
     await page.getByRole('radio', { name: new RegExp(visit.manner) }).check()
     await expect(
       page.getByText(

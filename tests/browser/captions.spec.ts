@@ -69,7 +69,7 @@ test('the live transcript replaces provisional words and merges early captions w
     }
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Start voice interview' }).click()
+  await page.getByRole('button', { name: 'Start interview' }).click()
   await expect(
     page.getByRole('button', { name: 'End interview' }),
   ).toBeEnabled()

@@ -17,6 +17,8 @@ type Props = {
   cancelling?: boolean
   cancelFailed?: boolean
   onCancel: () => void
+  // Scripted practice without the LLM. Only reachable with ?text, for tests.
+  scriptedText?: boolean
 }
 
 export function StartScreen({
@@ -28,6 +30,7 @@ export function StartScreen({
   cancelling = false,
   cancelFailed = false,
   onCancel,
+  scriptedText = false,
 }: Props) {
   const [chosen, setChosen] = useState(cases[0].caseId)
   const selected = cases.find((c) => c.caseId === chosen) ?? cases[0]
@@ -54,8 +57,9 @@ export function StartScreen({
           </span>
           <h1>Your next patient is in the room.</h1>
           <p>
-            Choose a patient and take their history by voice or text.
-            Afterwards the debrief shows what you found and what you missed.
+            Choose a patient and take their history by voice, or type if you
+            prefer. Afterwards the debrief shows what you found and what you
+            missed.
           </p>
         </div>
         <fieldset className="start-group">
@@ -178,17 +182,19 @@ export function StartScreen({
                 'Connecting…'
               ) : (
                 <>
-                  <Mic size={18} /> Start voice interview
+                  <Mic size={18} /> Start interview
                 </>
               )}
             </button>
-            <button
-              className="outline"
-              disabled={!waiting}
-              onClick={() => begin('text')}
-            >
-              <Keyboard size={16} /> Use text
-            </button>
+            {scriptedText && (
+              <button
+                className="outline"
+                disabled={!waiting}
+                onClick={() => begin('text')}
+              >
+                <Keyboard size={16} /> Use text
+              </button>
+            )}
           </div>
         )}
         <p className="start-fine">

@@ -5,7 +5,7 @@ for (const width of [1280, 390]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 })
-    await page.goto('/')
+    await page.goto('/?text')
     await page.getByRole('button', { name: 'Use text' }).click()
 
     const log = page.getByRole('log', { name: 'Interview transcript' })

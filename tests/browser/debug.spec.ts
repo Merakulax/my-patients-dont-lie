@@ -5,7 +5,7 @@ test('without ?debug=1 there is no drawer and no debug request', async ({
 }) => {
   const requests: string[] = []
   page.on('request', (r) => requests.push(r.url()))
-  await page.goto('/')
+  await page.goto('/?text')
   await page.getByRole('button', { name: 'Use text' }).click()
   await expect(page.getByRole('log')).toContainText('My wife made me come')
   await page.waitForTimeout(2500)
@@ -16,7 +16,7 @@ test('without ?debug=1 there is no drawer and no debug request', async ({
 })
 
 test('with ?debug=1 the Turns section shows the question', async ({ page }) => {
-  await page.goto('/?debug=1')
+  await page.goto('/?debug=1&text')
   await page.getByRole('button', { name: 'Use text' }).click()
   const feed = page.getByRole('log')
   await expect(feed).toContainText('My wife made me come')
@@ -49,7 +49,7 @@ test('with ?debug=1 the Turns section shows the question', async ({ page }) => {
 test('the drawer stops polling once the interview has ended', async ({
   page,
 }) => {
-  await page.goto('/?debug=1')
+  await page.goto('/?debug=1&text')
   await page.getByRole('button', { name: 'Use text' }).click()
   await expect(page.getByRole('log')).toContainText('My wife made me come')
   await page.getByRole('button', { name: 'Debug', exact: true }).click()
