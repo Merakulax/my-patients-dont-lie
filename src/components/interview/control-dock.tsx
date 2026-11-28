@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { HoldToSpeak } from './hold-to-speak'
-import { AudioLines, Mic, MicOff, Send, Square } from 'lucide-react'
+import { AudioLines, Keyboard, Mic, MicOff, Send, Square } from 'lucide-react'
 
 type Props = {
   phase: string
@@ -44,7 +44,7 @@ export function ControlDock({
     <div className="dock">
       <div className="dock-intro">
         <span className="audio-tile">
-          <AudioLines size={24} />
+          {voice ? <AudioLines size={24} /> : <Keyboard size={24} />}
         </span>
         <div>
           <h3>

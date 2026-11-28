@@ -439,7 +439,7 @@ test('Rudi responds to a work reflection and a goodbye, and leaves a filler alon
   expect(frozen.turns.at(-2).status).toBe('listening')
 })
 
-test('the first reply names the patient and the name plate waits for an introduction', async ({
+test('the bubbles and the name plate say Patient until the patient gives their name', async ({
   page,
 }) => {
   await page.goto('/?text&lesson=gp-001-full')
@@ -447,11 +447,13 @@ test('the first reply names the patient and the name plate waits for an introduc
   const log = page.getByRole('log')
   await expect(log).toContainText('My wife made me come')
   const speaker = log.locator('.patient-message b').first()
-  await expect(speaker).toHaveText('Rudi Kappel')
+  await expect(speaker).toHaveText('Patient')
   await page.reload()
-  await expect(speaker).toHaveText('Rudi Kappel')
+  await expect(speaker).toHaveText('Patient')
   await expect(page.getByRole('heading', { name: 'Patient', exact: true })).toBeVisible()
+  await expect(page.locator('body')).not.toContainText('Rudi')
   await expect(page.locator('body')).not.toContainText('56')
+  await expect(page.locator('footer')).toContainText('Ready for your question')
   await page
     .getByLabel('Your question')
     .fill('Can you confirm your name and date of birth?')
@@ -459,6 +461,7 @@ test('the first reply names the patient and the name plate waits for an introduc
   await expect(
     page.getByRole('heading', { name: 'Rudi Kappel' }),
   ).toBeVisible()
+  await expect(speaker).toHaveText('Rudi Kappel')
   await expect(page.locator('.identity')).toContainText('56 years old')
   await page.getByRole('button', { name: 'End interview' }).click()
 })
