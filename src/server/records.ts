@@ -15,12 +15,15 @@ import {
 import { pendingAudit } from './speech-audit'
 import type { SpeechAudit } from '../scoring/claims'
 import { evaluate } from '../scoring'
-import type {
-  InputTranscript,
-  Mode,
-  Snapshot,
-  VisibleTurn,
+import {
+  hasWords,
+  type InputTranscript,
+  type Mode,
+  type Snapshot,
+  type VisibleTurn,
 } from '../shared/session'
+
+export { hasWords }
 
 type CapturedInput = {
   unanswered?: true
@@ -157,7 +160,7 @@ export function captureInput(
 }
 
 function emptyTranscript(caption?: InputTranscript) {
-  return caption?.status === 'completed' && !caption.text?.trim()
+  return caption?.status === 'completed' && !hasWords(caption.text)
 }
 
 function markEmptyInput(turn: Turn) {
@@ -314,11 +317,37 @@ export function finish(s: Session) {
   s.report = evaluate(s.turns, s.startedAt, s.endedAt)
   save(s)
 }
+// The name plate fills in only once a delivered turn has actually said the name or the age.
+function disclosedIdentity(s: Session): Snapshot['patient'] {
+  const full = { name: 'Thomas Berger', age: 56 }
+  if (s.endedAt !== null) return full
+  let name = false
+  let age = false
+  for (const t of s.turns) {
+    if (t.deliveredAt === null) continue
+    if (s.mode === 'text') {
+      if (
+        t.decision.lines.some(
+          (l) => l.id === 'id.name_age' && l.kind === 'revealed',
+        )
+      )
+        name = age = true
+    } else if (t.audit?.status === 'verified' && !t.audit.deviations.length) {
+      for (const hit of t.audit.supported) {
+        if (hit.id !== 'id.name_age' || !hit.quote.trim()) continue
+        if (!t.say.includes(hit.quote)) continue
+        if (hit.part === 0) name = true
+        if (hit.part === 1) age = true
+      }
+    }
+  }
+  return { name: name ? full.name : null, age: age ? full.age : null }
+}
 export function snapshot(s: Session): Snapshot {
   return {
     id: s.id,
     mode: s.mode,
-    patient: { name: 'Thomas Berger', age: 56 },
+    patient: disclosedIdentity(s),
     startedAt: s.startedAt,
     endedAt: s.endedAt,
     report: s.report,

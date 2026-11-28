@@ -1,4 +1,5 @@
 import {
+  hasWords,
   transcriptWords,
   type InputTranscript,
   type VisibleTurn,
@@ -98,11 +99,13 @@ function transcriptRow(
   return {
     ...row,
     label: 'You · speech transcript',
-    question: caption.text?.trim() || 'No speech recognized.',
+    question: hasWords(caption.text)
+      ? caption.text!.trim()
+      : 'No speech recognized.',
     ...(turn?.decisionQuestionSource === 'realtime_audio' &&
-      caption.text?.trim() &&
+      hasWords(caption.text) &&
       turn.question.trim() &&
-      transcriptWords(turn.question) !== transcriptWords(caption.text) && {
+      transcriptWords(turn.question) !== transcriptWords(caption.text!) && {
         interpretation: turn.question,
       }),
   }

@@ -18,7 +18,8 @@ If you work with an AI coding agent, give it the issue number and tell it to sta
 ## While you work
 
 - **Stay in your files.** Each issue has a "Files you own" list. Tracks that run in parallel have separate folders, see [code ownership](docs/design/architecture.md#code-ownership). If you need a change in someone else's file, comment on their issue or ask them. Don't edit it yourself.
-- **The contract is frozen.** `src/contract/` and `fixtures/` only change through a PR labelled `contract change` that both developers approve.
+- **Checks run on every pull request.** CI runs `npm test`, `npm run typecheck`, `npm run build` and the browser tests. Run them locally before you push.
+- **Voice changes need ears.** Live voice cannot be tested in CI. If a PR changes what is heard or when, say in the PR what you listened for and what you found.
 - **Branch name:** issue number and short name, e.g. `12-patient-tool`.
 - **Pull request:** write `Closes #12` in the description so the issue closes on merge. Keep PRs small. Another team member takes a short look and merges. Don't wait more than 30 minutes for a review: if nobody is free and checks are green, merge it yourself.
 - **Markdown** (everything in `docs/`) goes straight to `main` without a PR.
@@ -50,7 +51,6 @@ If you are stuck or switch to something else: remove yourself as assignee and le
 | `area: engine` `area: voice` `area: ui` `area: scoring` `area: sim` `area: docs` | Which folder family the task lives in |
 | `track: design` | Written for the design track: self-contained, with exact files, states and sample data |
 | `stretch` | Only when everything else in the phase is done |
-| `contract change` | PR touches `src/contract/` or `fixtures/` |
 
 ## New tasks
 

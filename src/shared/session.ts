@@ -7,6 +7,11 @@ export type InputTranscript = {
 export type Mode = 'voice' | 'text'
 export type DecisionQuestionSource = 'realtime_audio' | 'speech_transcript'
 
+// A caption without a letter or digit, such as "..." from a breath, carries no words.
+export function hasWords(text?: string | null) {
+  return /[\p{L}\p{N}]/u.test(text ?? '')
+}
+
 export function transcriptWords(text: string): string {
   return (
     text
@@ -44,7 +49,7 @@ export type VisibleTurn = {
 }
 export type Snapshot = {
   id: string
-  patient: { name: string; age: number }
+  patient: { name: string | null; age: number | null }
   mode: Mode
   startedAt: number
   endedAt: number | null

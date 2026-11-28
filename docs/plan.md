@@ -1,23 +1,26 @@
 # Build plan
 
-The first milestone is one spoken conversation with Berger using `gpt-realtime-2.1` and the server-side patient tool.
-Use the scope below for existing issue numbers whose original descriptions assumed separate speech services. [Architecture](design/architecture.md) · [GitHub issues](https://github.com/Merakulax/my-patients-dont-lie/issues)
+The Realtime app "Rounds" is on `main`: one spoken or typed interview with Thomas Berger, a server-side gate that decides what he may reveal, and a debrief with transcript evidence.
+The work below improves it in small steps. Each step is one issue, one branch and one small pull request. [Architecture](design/architecture.md) · [GitHub issues](https://github.com/Merakulax/my-patients-dont-lie/issues)
 
-1. **Talk to Berger.**
-   Scaffold the app (#1), agree on the tool and session evidence (#2), and load the case (#3).
-   Match the question to case cues and apply rapport and reveal rules (#5, #6).
-   Connect the mic to Realtime (#7), play the returned audio (#8), and wire the patient tool into that session (#12).
-   The first demo passes when a guarded smoking answer gives way to the authored quantity after a specific follow-up with enough rapport.
-2. **Finish an interview.**
-   Add push-to-talk and interruption (#9), the start and interview screens (#4, #13, #16), and scoring and debrief (#10, #14, #15).
-   Check that a student can type, end mid-answer and see which disclosures reached them.
-3. **Prove reliability.**
-   Run simulated interviews (#17), measure voice latency (#18), report disclosure and scoring errors (#20), compare two personas (#22), and rehearse the demo (#23).
-   Include an unknown condition, a duplicate tool call and an interrupted reply.
-4. **Present.**
-   Prepare the Devpost entry (#11) and video (#24).
-   Add the avatar (#19), results page (#21) and written findings (#25) as time allows.
+1. **Foundation.**
+   Run tests, type check, build and browser checks on every pull request (#27), and split the interview page into components so later tasks touch one file each (#28).
+2. **See and hear what happens.**
+   Serve per-turn decisions and timings (#29) and show them in a debug drawer (#30).
+   Put the status indicator on the stage (#31), show the patient's words as he speaks (#32), smooth the start of each reply (#33), and hide name and age until he has said them (#34).
+   Add push-to-talk (#9) and measure and tune voice latency with the new debug data (#18).
+   Fix the confirmed findings from the code review: small correctness bugs (#46), lost credit when playback is not detected (#47), recovery from a stuck response or a failed End (#48), and the turn's permissions reaching the browser (#49).
+3. **Finish the session.**
+   Add the written findings step after the interview (#25) and check it against the case (#37).
+   Explain in the debrief why each missed item matters, from checked sources (#38).
+4. **Redesign.**
+   Design tokens (#4), interview stage (#13), debrief (#14) and start screen (#16) follow the design mock once it is approved.
+   Give the portrait more expressions (#35) and try video portraits (#36, #19).
+5. **Demo cases.**
+   Drive the engine from the case file instead of Berger-specific code (#3), add a quick case of about 10 findings in 3 minutes (#39), add two more patients who talk more or less freely (#22), and reconcile the engine with the design document (#40).
+6. **Prove and present.**
+   Run simulated interviews and compare the text and voice paths (#17), report disclosure and scoring errors (#20), add the results page (#21), rehearse a short scripted demo (#23), and prepare the Devpost entry (#11) and video (#24).
 
-After the shared contract (#2), the case and rules can be tested with a fixed seed while the browser uses a stub returning the same tool result.
-The first live test joins those paths and measures the delay introduced by the tool call.
+Issues #1, #2, #5, #6, #7, #8, #10, #12 and #15 are closed: the merged app covers them, and #2 (a frozen contract) no longer applies.
+Live voice needs an OpenAI key and a microphone, so voice changes are checked by a person before they merge.
 Use the [contribution guide](../CONTRIBUTING.md) to claim work.

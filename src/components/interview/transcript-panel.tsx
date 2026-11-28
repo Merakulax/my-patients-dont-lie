@@ -14,7 +14,7 @@ function duration(ms: number) {
 
 type Props = {
   rows: ReturnType<typeof transcriptRows>
-  name: string
+  name: string | null
   voice: boolean
   phase: string
   elapsedMs: number
@@ -66,7 +66,7 @@ export function TranscriptPanel({
                   <p>{question}</p>
                   {interpretation && (
                     <details className="heard-reading">
-                      <summary>What Thomas heard</summary>
+                      <summary>What the patient heard</summary>
                       <p>{interpretation}</p>
                     </details>
                   )}
@@ -76,7 +76,7 @@ export function TranscriptPanel({
                 (t.status === 'delivered' ||
                   (!voice && t.status === 'pending')) && (
                   <>
-                    <b>{name}</b>
+                    <b>{name ?? 'Patient'}</b>
                     <p>{t.text}</p>
                   </>
                 )}
