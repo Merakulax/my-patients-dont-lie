@@ -345,7 +345,8 @@ function speak(link: Link, job: Job, s: Session, callId?: string) {
       ...spokenResponse(s, t),
       output_modalities: ['audio'],
       tool_choice: 'none',
-      metadata: { key: job.key, stage: 'answer' },
+      // The item lets the browser put its live caption under the right turn.
+      metadata: { key: job.key, stage: 'answer', item: job.item },
     },
   })
 }

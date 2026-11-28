@@ -19,6 +19,7 @@ export function Room({ length }: { length: CaseLength }) {
   const {
     session,
     captions,
+    patientCaption,
     phase,
     micCheck,
     manualMic,
@@ -43,7 +44,7 @@ export function Room({ length }: { length: CaseLength }) {
   const voice = session?.mode === 'voice'
   const report = phase === 'ended' && session?.report
   const turns = session?.turns ?? []
-  const transcript = transcriptRows(turns, captions)
+  const transcript = transcriptRows(turns, captions, patientCaption)
   const name = session?.patient.name ?? null
   const age = session?.patient.age ?? null
   const emotion = turns.at(-1)?.emotion ?? 'neutral'
