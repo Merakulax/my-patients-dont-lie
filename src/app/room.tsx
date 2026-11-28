@@ -50,17 +50,17 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   // so a reload or a return to a finished session lands on the debrief.
   const [revealId, setRevealId] = useState<string | null>(null)
   const [nextLessonId, setNextLessonId] = useState<string | undefined>()
-  const lastPhase = useRef(phase)
-  useEffect(() => {
-    const before = lastPhase.current
-    lastPhase.current = phase
+  // Decided during render, so the debrief never flashes before the reveal.
+  const [seenPhase, setSeenPhase] = useState(phase)
+  if (phase !== seenPhase) {
+    setSeenPhase(phase)
     if (
       phase === 'ended' &&
-      (before === 'active' || before === 'ending') &&
+      (seenPhase === 'active' || seenPhase === 'ending') &&
       session?.id
     )
       setRevealId(session.id)
-  }, [phase, session?.id])
+  }
   const [now, setNow] = useState(0)
   const [scriptedText, setScriptedText] = useState(false)
   useEffect(() => {
