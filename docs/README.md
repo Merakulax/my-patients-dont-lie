@@ -21,6 +21,7 @@ Shared information base for the team. If you know something the others need, it 
 - [Plan and order of work](plan.md)
 - [Realtime session, patient tool and disclosure evidence](design/architecture.md)
 - [Patient data, scoring and debrief](design/patient-data-and-scoring.md): fact ledger, difficulty levels, reveal model, case schema, scoring, debrief, validation.
+- [Student model and tailored lessons](design/student-model.md): six skill levels, how a session updates them, lesson recommendation, start and results screens, with mocks in `design/student-model/`.
 - [Disclosure difficulty evidence](design/disclosure-difficulty-evidence.md): the studies behind the difficulty levels and reveal probabilities.
 - [Decision log](decisions/README.md)
 - [Avelios challenge slides (PDF)](sponsor/avelios-presentation.pdf) and [briefing transcript](sponsor/briefing-transcript.md)

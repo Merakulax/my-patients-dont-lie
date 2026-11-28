@@ -7,9 +7,11 @@ test('the live transcript replaces provisional words and merges early captions w
 }) => {
   let turns: VisibleTurn[] = []
   const snapshot = (): Snapshot => ({
+    caseId: 'gp-001',
     id: 'caption-test',
     mode: 'voice',
     patient: { name: null, age: null },
+    transcriptSpeakerName: 'Maria Keller',
     startedAt: Date.now() - 10000,
     endedAt: null,
     report: null,
@@ -97,12 +99,30 @@ test('the live transcript replaces provisional words and merges early captions w
     item_id: 'first',
     delta: 'Roughly how many',
   })
-  await expect(log).toContainText('Roughly how many')
+  const newest = log.locator('.turn').last()
+  await expect(newest).toContainText('Roughly how many')
   await emit({
     type: 'conversation.item.input_audio_transcription.completed',
     item_id: 'first',
     transcript: 'Roughly how many a day?',
   })
+  await emit({
+    type: 'response.created',
+    response: { id: 'reply', metadata: { item: 'first' } },
+  })
+  await emit({ type: 'output_audio_buffer.started', response_id: 'reply' })
+  await emit({
+    type: 'response.output_audio_transcript.delta',
+    response_id: 'reply',
+    delta: 'About',
+  })
+  const question = newest.locator('.student-message')
+  const reply = newest.locator('.patient-message')
+  await expect(reply.locator('b')).toHaveText('Maria Keller')
+  await expect(question.locator('p')).toHaveText('Roughly how many a day?')
+  await expect(reply.getByText('speaking', { exact: true })).toBeVisible()
+  await expect(reply.locator('p')).toHaveText('About')
+  await emit({ type: 'output_audio_buffer.stopped', response_id: 'reply' })
   turns = [
     {
       id: 'first',
@@ -116,7 +136,9 @@ test('the live transcript replaces provisional words and merges early captions w
       text: 'About twenty.',
     },
   ]
-  await expect(log).toContainText('About twenty.')
+  await expect(reply.locator('p')).toHaveText('About twenty.')
+  await expect(reply.locator('b')).toHaveText('Maria Keller')
+  await expect(reply.getByText('speaking', { exact: true })).toHaveCount(0)
   await expect(
     log.getByText('Roughly how many a day?', { exact: true }),
   ).toHaveCount(1)
@@ -171,9 +193,9 @@ test('the live transcript replaces provisional words and merges early captions w
     await emit({
       type: 'conversation.item.input_audio_transcription.completed',
       item_id: 'last',
-      transcript: 'Thanks, Thomas.',
+      transcript: 'Thanks, Rudi.',
     })
-    await expect(log).toContainText('Thanks, Thomas.')
+    await expect(log).toContainText('Thanks, Rudi.')
   } finally {
     finishReview()
   }

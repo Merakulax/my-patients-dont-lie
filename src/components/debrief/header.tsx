@@ -32,7 +32,7 @@ export function PatientLine({
   id,
   reset,
 }: {
-  patient: { name: string; age: number }
+  patient: { name: string; age: number | null; portrait: string }
   report: Grade
   id: string
   reset: () => void
@@ -40,11 +40,12 @@ export function PatientLine({
   const questions = report.metrics.questions
   return (
     <div className="db-patient">
-      <img src="/patient/neutral.webp" alt="" />
+      <img src={patient.portrait} alt="" />
       <div className="db-patient-text">
         <span className="eyebrow">Your patient was</span>
         <h1>
-          {patient.name}, {patient.age}
+          {patient.name}
+          {patient.age !== null && ', ' + patient.age}
         </h1>
         <p>
           <span className="mono">{clock(report.metrics.durationSeconds)}</span>{' '}

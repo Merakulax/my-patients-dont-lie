@@ -11,10 +11,10 @@ import { PatientStage } from '@/components/interview/patient-stage'
 import { StatusBar } from '@/components/interview/status-bar'
 import { TranscriptPanel } from '@/components/interview/transcript-panel'
 import { SessionGuide } from '@/components/session-guide'
-import type { CaseLength } from '@/components/start/cases'
+import type { CaseChoice } from '@/components/start/cases'
 import { StartScreen } from '@/components/start/start-screen'
 
-export function Room({ length }: { length: CaseLength }) {
+export function Room({ cases }: { cases: CaseChoice[] }) {
   const {
     session,
     captions,
@@ -101,7 +101,7 @@ export function Room({ length }: { length: CaseLength }) {
         )}
         {starting ? (
           <StartScreen
-            length={length}
+            cases={cases}
             phase={phase}
             hasSession={!!session}
             micCheck={micCheck}
@@ -118,6 +118,7 @@ export function Room({ length }: { length: CaseLength }) {
             id={session.id}
             report={report}
             patient={session.patient}
+            caseId={session.caseId}
             sessionTurns={turns}
             reset={reset}
           />
@@ -126,7 +127,12 @@ export function Room({ length }: { length: CaseLength }) {
             <h1 className="sr">Patient interview</h1>
             <div className="workstation">
               <section className="patient-card" aria-label="Patient interview">
-                <PatientStage name={name} age={age} emotion={emotion} />
+                <PatientStage
+                  caseId={session?.caseId}
+                  name={name}
+                  age={age}
+                  emotion={emotion}
+                />
                 <ControlDock
                   phase={phase}
                   voice={voice}
@@ -144,7 +150,7 @@ export function Room({ length }: { length: CaseLength }) {
               <aside className="side">
                 <TranscriptPanel
                   rows={transcript}
-                  name={name}
+                  name={session?.transcriptSpeakerName ?? name}
                   voice={voice}
                   phase={phase}
                   elapsedMs={

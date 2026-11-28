@@ -1,8 +1,13 @@
 # Cases
 
-Each JSON file in this folder is one patient. The engine, the scoring, the voice prompts and the name plate all read from the file, so a new patient is a new file and no code change.
+Each JSON file holds a version of a fictional patient.
+The engine, scoring, voice prompts and name plate read from that file.
+To offer a patient in the waiting room, add a public catalog entry in `src/components/start/cases.ts` and four expression portraits in `public/patient/`.
 
-A session picks its case by `case_id`. `POST /api/sessions` takes an optional `caseId` and uses `cardio-001-berger` when it is missing. Set `DEFAULT_CASE_ID` to change the default and `CASES_DIR` to read cases from another folder.
+A session picks its case by `case_id`.
+`POST /api/sessions` takes an optional `caseId` and defaults to Rudi Kappel (`gp-001`).
+The earlier `cardio-001-berger` version remains available for saved interviews and grading replays.
+Set `DEFAULT_CASE_ID` to change the default and `CASES_DIR` to read cases from another folder.
 
 Check every file before you commit:
 
@@ -10,7 +15,8 @@ Check every file before you commit:
 npm run validate:cases
 ```
 
-CI runs the same check. The loader also refuses a case with errors, so a broken file cannot start a session.
+CI runs the same check.
+The loader refuses a case with errors.
 
 ## Top level
 
@@ -62,3 +68,16 @@ A rule names a behaviour that lives in code. A fact opts in with `"rule": "<name
 | `lifestyle_habits` | Voice evidence for diet and exercise is checked passage by passage: fast food on shifts, and no regular exercise. |
 
 The evidence checks of `smoking_quantity_gate` and `lifestyle_habits` still contain the values of the first case. A case with different numbers needs those checks extended first.
+
+## One opening, three histories
+
+Ask each patient “What brought you in today?”
+These excerpts from the typed answers offer different next questions.
+
+| Patient | What the student hears | A follow-up to try |
+| --- | --- | --- |
+| Iman Addo, 24 | “We'd barely got through the first tune at rehearsal when I had to put my fiddle down.” | “What were you doing just before the wheeze?” |
+| Helga Martens, 74 | “I reached up to peg out a sheet and the whole yard went round.” | “Do you get it when you turn over in bed?” |
+| Leon Imai, 37 | “I was reading to my daughter when the words slipped out of view. The headache came after.” | “Is the change visible with either eye covered?” |
+
+The histories draw on patient information for [asthma](https://www.nhs.uk/conditions/asthma/), [positional vertigo](https://www.stgeorges.nhs.uk/service/therapies/neurology-vestibular-physiotherapy-outpatients/benign-paroxysmal-positional-vertigo-bppv/) and [migraine](https://www.nhs.uk/conditions/migraine/).

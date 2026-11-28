@@ -6,10 +6,10 @@ import { CASES, lengthLine } from '../src/components/start/cases'
 import { StartScreen } from '../src/components/start/start-screen'
 import { rmsLevel, smoothLevel } from '../src/components/start/use-mic-level'
 
-const render = (cases = CASES) =>
+const choices = CASES.map((choice) => ({ ...choice, length: { minutes: 8, findings: 28 } }))
+const render = (cases = choices) =>
   renderToStaticMarkup(
     createElement(StartScreen, {
-      length: { minutes: 8, findings: 28 },
       cases,
       phase: 'idle',
       hasSession: false,
@@ -19,12 +19,12 @@ const render = (cases = CASES) =>
   )
 
 test('the start screen renders one card per case, selected when alone', () => {
-  const one = render()
+  const one = render(choices.slice(0, 1))
   assert.equal(one.match(/name="patient"/g)?.length, 1)
   assert.match(one, /name="patient"[^>]*checked/)
   const two = render([
-    ...CASES,
-    { ...CASES[0], caseId: 'second', manner: 'Reserved', note: 'Opens up' },
+    choices[0],
+    { ...choices[1], manner: 'Reserved' },
   ])
   assert.equal(two.match(/name="patient"/g)?.length, 2)
   assert.match(two, /Reserved/)
@@ -32,7 +32,7 @@ test('the start screen renders one card per case, selected when alone', () => {
 })
 
 test('the start screen names no patient, diagnosis or symptom', () => {
-  assert.doesNotMatch(render(), /Thomas|Berger|angina|chest/i)
+  assert.doesNotMatch(render(), /Rudi|Kappel|Addo|Martens|Imai|angina|chest|asthma|vertigo|migraine/i)
 })
 
 test('lengthLine reads the numbers it is given', () => {

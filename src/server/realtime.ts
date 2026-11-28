@@ -403,7 +403,7 @@ function microphoneItem(link: Link, item: string) {
 }
 const interruptionWord = /^(wait|stop|no|sorry|actually)$/i
 // A lone acknowledgement or misheard fragment such as "yeah" or "One." is not a question.
-// While Thomas is answering, only a phrase, an explicit interruption or a one-word question stops him.
+// During a reply, only a phrase, an explicit interruption or a one-word question stops playback.
 function canInterrupt(text: string, final: boolean) {
   const words = text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? []
   if (words.length !== 1) return words.length > 1

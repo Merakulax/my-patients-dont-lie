@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { AudioLines, Clock3, MessageSquareText } from 'lucide-react'
 import type { transcriptRows } from '@/client/captions'
 import { playbackNote } from '@/shared/session'
@@ -28,13 +28,13 @@ export function TranscriptPanel({
   elapsedMs,
 }: Props) {
   const feed = useRef<HTMLDivElement>(null)
-  const last = rows.at(-1)
-  const lastText = last?.turn?.text
-  const lastQuestion = last?.question
-  const lastProvisional = last?.provisional
-  useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight
-  }, [rows.length, lastText, lastQuestion, lastProvisional])
+  const followingLatest = useRef(true)
+
+  useLayoutEffect(() => {
+    const log = feed.current
+    if (log && followingLatest.current) log.scrollTop = log.scrollHeight
+  }, [rows])
+
   return (
     <section className="transcript">
       <div className="panel-heading">
@@ -56,44 +56,50 @@ export function TranscriptPanel({
         role="log"
         aria-label="Interview transcript"
         aria-live="polite"
+        tabIndex={0}
         ref={feed}
+        onScroll={({ currentTarget: log }) => {
+          // scrollTop can be fractional while scrollHeight and clientHeight are rounded.
+          followingLatest.current =
+            log.scrollHeight - log.clientHeight - log.scrollTop <= 1
+        }}
       >
         {rows.length ? (
           rows.map(
-            ({ id, turn: t, label, question, interpretation, provisional }) => (
-              <div key={id} className="turn">
-                {label && (
-                  <>
-                    <b>{label}</b>
-                    <p>{question}</p>
-                    {interpretation && (
-                      <details className="heard-reading">
-                        <summary>What the patient heard</summary>
-                        <p>{interpretation}</p>
-                      </details>
-                    )}
-                  </>
-                )}
-                {t?.text &&
-                  (t.status === 'delivered' ||
-                    (!voice && t.status === 'pending')) && (
-                    <>
-                      <b>{name ?? 'Patient'}</b>
-                      <p>{t.text}</p>
-                    </>
+            ({ id, turn, label, question, interpretation, provisional }) => {
+              const showReply =
+                turn?.status === 'delivered' || (!voice && turn?.status === 'pending')
+              const reply = provisional || (showReply ? turn.text : '')
+              const note = turn && playbackNote(turn.status)
+              return (
+                <div key={id} className="turn">
+                  {label && (
+                    <div className="transcript-message student-message">
+                      <b>{label}</b>
+                      <p>{question}</p>
+                      {interpretation && (
+                        <details className="heard-reading">
+                          <summary>What the patient heard</summary>
+                          <p>{interpretation}</p>
+                        </details>
+                      )}
+                    </div>
                   )}
-                {provisional && (
-                  <>
-                    <b>{name ?? 'Patient'}</b>{' '}
-                    <small className="speaking-tag">speaking</small>
-                    <p className="provisional">{provisional}</p>
-                  </>
-                )}
-                {t && playbackNote(t.status) && (
-                  <small>{playbackNote(t.status)}</small>
-                )}
-              </div>
-            ),
+                  {reply && (
+                    <div className="transcript-message patient-message">
+                      <b>{name ?? 'Patient'}</b>{' '}
+                      {provisional && (
+                        <small className="speaking-tag">speaking</small>
+                      )}
+                      <p className={provisional ? 'provisional' : undefined}>
+                        {reply}
+                      </p>
+                    </div>
+                  )}
+                  {note && <small>{note}</small>}
+                </div>
+              )
+            },
           )
         ) : (
           <div className="empty">

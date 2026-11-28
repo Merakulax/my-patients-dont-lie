@@ -1,18 +1,18 @@
 # My Patients Don't Lie
 
-A voice patient for medical students practising history-taking at HackaTUM 2026.
+A patient interview simulator for medical students practising history-taking at HackaTUM 2026.
 Students interview a simulated patient, follow up on what they hear, and get feedback against a fixed case.
 
-**Voice.** One OpenAI `gpt-realtime-2.1` session listens to the student and speaks as Thomas in its own words.
+**Voice.** One OpenAI `gpt-realtime-2.1` session listens to the student and speaks as the selected patient in its own words.
 
 **Patient information.** Before the patient answers, a server tool checks the case, rapport and disclosure rules.
-Realtime identifies what the student is asking about, and the tool releases the facts or cues Thomas can share on that turn.
-For example, he can admit to smoking while keeping the amount private.
+Realtime identifies what the student is asking about, and the tool releases the facts or cues the patient can share on that turn.
+For example, Rudi can admit to smoking while keeping the amount private.
 
 **Feedback.** The debrief shows which facts the student elicited, which clues they followed, and what they could ask next.
 
 Start with the [architecture](docs/design/architecture.md) and [build plan](docs/plan.md).
-The [case and scoring design](docs/design/patient-data-and-scoring.md) contains the Berger case, reveal rules and scoring weights.
+The [case and scoring design](docs/design/patient-data-and-scoring.md) describes Rudi Kappel’s cardiology case, reveal rules and scoring weights.
 
 ## Run the prototype
 
@@ -21,7 +21,7 @@ Set `OPENAI_API_KEY` in `.env.local` or the server environment to enable live vo
 An existing `.env` also works.
 Run `npm run dev` and open [the consultation room](http://127.0.0.1:3000).
 
-Choose **Start interview** and allow microphone access.
+Select a patient, then choose **Start interview** and allow microphone access.
 Every new voice interview starts in **Hold Space to speak** mode, with the microphone closed.
 Hold Space to ask a question or interrupt the patient, then release it as soon as you finish.
 On a touch screen, press and hold **Hold to speak**.
@@ -35,19 +35,19 @@ For hands-free use on a laptop in a busy room, choose **Hands-free with room che
 Let nearby conversation continue during the room check, then say the displayed phrase at your normal distance and volume.
 The check runs locally before connecting and falls back to hold-to-speak when your voice and the surrounding voices have similar levels.
 Both hands-free modes offer **Switch to hold to speak** during the call, and **Switch to hands-free** opens the microphone again.
-While Thomas is answering, a phrase, a one-word question such as “Why?” or an explicit “wait”, “stop”, “no”, “sorry” or “actually” interrupts him.
-A lone acknowledgement such as “yeah” or a misheard fragment stays in the transcript without stopping or repeating his answer.
+While the patient is answering, a phrase, a one-word question such as “Why?” or an explicit “wait”, “stop”, “no”, “sorry” or “actually” interrupts the reply.
+A lone acknowledgement such as “yeah” or a misheard fragment stays in the transcript without stopping or repeating the answer.
 While the microphone is open, another person speaking as loudly into it can still be picked up.
 You can also type a question during any call.
 After a pause, captions appear as the transcriber processes your speech and settle into a final transcript.
-Thomas listens to the microphone audio directly.
-If his reading differs from a final caption, expand **What Thomas heard** to see which words guided the reply.
+The patient listens to the microphone audio directly.
+If the interpretation differs from a final caption, expand **What the patient heard** to see which words guided the reply.
 Opening the app with `?text` adds a **Use text** button that starts local practice with the same case and authored replies.
 It works without an API key or microphone.
 **End interview** closes the call and opens the debrief.
 
-The prototype assigns the documented Thomas Berger case to every interview and creates a fresh disclosure seed.
-Four portraits of the same fictional patient express concern, guardedness, relief and a neutral listening posture.
+The waiting room has four fictional patients, each with a distinct history, voice and four portrait expressions.
+Each interview starts with a fresh disclosure seed.
 Speech goes over WebRTC to OpenAI and the private case engine runs on the Next.js server.
 The default model is `gpt-realtime-2.1`.
 Set `OPENAI_REALTIME_MODEL` to select another compatible Realtime model available to your project.
@@ -57,7 +57,7 @@ Set `OPENAI_EVIDENCE_MODEL` to select an alternative that supports structured ou
 
 ## Session evidence
 
-**Export session** downloads the frozen JSON record, including the case identifier, seed, student transcripts, the questions Thomas understood, permitted facts, patient transcript, delivery results, timings and grades.
+**Export session** downloads the frozen JSON record, including the case identifier, seed, student transcripts, the questions the patient understood, permitted facts, patient transcript, delivery results, timings and grades.
 Voice records also include the evidence reviewer’s model, review status and supporting quotes.
 To replay the grading offline, run `npm run --silent evaluate -- /path/to/session.json`.
 It recomputes the report from the frozen turns and their saved evidence without making another model call.
@@ -70,13 +70,13 @@ The app stores text evidence without saving raw audio.
 Clinical coverage uses the case weights and documented partial credit for inquiry.
 The debrief separately shows confirmed disclosure, missed critical findings, efficiency, communication and topical continuity.
 Communication and coherence are English-language training heuristics.
-The debrief quotes the final automatic speech transcript and shows what Thomas understood when the wording differs.
+The debrief quotes the final automatic speech transcript and shows what the patient understood when the wording differs.
 If a transcript is missing, the debrief labels the gap and identifies any available interpretation separately.
 Earlier interviews only saved model interpretations for student speech.
 Their original microphone audio is unavailable for transcription.
-For a completed voice reply, the reviewer identifies the claims Thomas actually made and cites his words from the audio transcript.
+For a completed voice reply, the reviewer identifies the claims the patient made and cites their words from the audio transcript.
 The server verifies that each quote appears in the transcript and ties it to a case objective.
-For example, “twenty a day” supports the amount he smokes, while the duration needs its own evidence.
+For example, “twenty a day” supports the amount Rudi smokes, while the duration needs its own evidence.
 An interrupted reply stays in the record and earns no disclosure credit.
 A provisional debrief flags unresolved evidence, including unavailable reviews or speech that departed from the permitted case details.
 In local text practice the browser confirms display of the authored reply.
@@ -96,6 +96,6 @@ It plays the question in quiet and repeats it over simulated fan noise and key t
 Set `ROUNDS_BACKGROUND_WAV` as well to run the crowded-room replay with your own recording of background voices.
 This replay sets the foreground question 12 dB above the background and checks that the patient finishes through chatter before the spoken interruption.
 For the Chrome capture regression, set `ROUNDS_NATIVE_REPLAY_WAV` to a mono 48 kHz PCM WAV with room chatter from 0 to 5.7 seconds, a calibration phrase at 2.65 seconds, and nearby conversation from 8 to 19 seconds.
-Mix “Hello Mr. Berger, are you allergic to any medicines?” over the conversation at 12 seconds with the foreground and calibration voices about 12 dB louder than the background, then leave silence through 22 seconds.
+Mix “Hello Mr. Kappel, are you allergic to any medicines?” over the conversation at 12 seconds with the foreground and calibration voices about 12 dB louder than the background, then leave silence through 22 seconds.
 Set `ROUNDS_EXPECTED_QUESTION` if using different words in this timed replay.
 Set `ROUNDS_TEST_URL` to test a running instance.

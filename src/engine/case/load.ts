@@ -33,7 +33,7 @@ export type PatientCase = CaseFile & {
 
 export class CaseError extends Error {}
 export const defaultCaseId = () =>
-  process.env.DEFAULT_CASE_ID || 'cardio-001-berger'
+  process.env.DEFAULT_CASE_ID || 'gp-001'
 export const casesDirectory = () =>
   process.env.CASES_DIR || path.join(process.cwd(), 'cases')
 
@@ -76,7 +76,7 @@ export function compileCase(file: CaseFile): PatientCase {
 
 const loaded = new Map<string, PatientCase>()
 // Finds the case by its "case_id", whatever the file is called. The id never becomes a path.
-export function loadCase(caseId: string = defaultCaseId()): PatientCase {
+export function findCase(caseId: string): PatientCase | undefined {
   const directory = casesDirectory()
   const key = directory + '\n' + caseId
   const known = loaded.get(key)
@@ -106,5 +106,10 @@ export function loadCase(caseId: string = defaultCaseId()): PatientCase {
     loaded.set(key, compiled)
     return compiled
   }
-  throw new CaseError(`There is no case "${caseId}" in "${directory}".`)
+}
+
+export function loadCase(caseId: string = defaultCaseId()): PatientCase {
+  const patient = findCase(caseId)
+  if (patient) return patient
+  throw new CaseError(`There is no case "${caseId}" in "${casesDirectory()}".`)
 }

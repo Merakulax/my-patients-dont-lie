@@ -1,6 +1,8 @@
-import { caseLength } from '@/components/start/case-length'
+import { caseChoices } from '@/components/start/case-catalog'
 import { Room } from './room'
 
+export const dynamic = 'force-dynamic'
+
 export default function Page() {
-  return <Room length={caseLength()} />
+  return <Room cases={caseChoices()} />
 }

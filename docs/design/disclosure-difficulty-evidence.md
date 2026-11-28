@@ -61,7 +61,7 @@ Paired numbers "x / y" are the younger (MTurk) and older (SSI) samples of the Le
 
 **Field:** `patient_relevance`: `low` | `medium` | `high` per fact, set by the case author.
 
-| Value | Patient's view | Example (Berger case) |
+| Value | Patient's view | Example (Kappel case) |
 |---|---|---|
 | high | "This is why I'm here" | Chest tightness, triggers |
 | medium | "Might matter" | Radiation into the arm, father's heart attack |

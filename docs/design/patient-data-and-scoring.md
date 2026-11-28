@@ -2,7 +2,7 @@
 
 The server keeps a ledger of case facts and tracks what reached the student.
 Each fact records its clinical importance, its disclosure difficulty and how much the patient cares about sharing it.
-The Berger case and scoring weights below are the inputs to the [realtime interview](architecture.md).
+The Kappel case and scoring weights below are the inputs to the [realtime interview](architecture.md).
 
 Legend: **[guess]** = our assumption. **[study]** = taken from a cited source. **[extrapolated]** = design choice inspired by, but not measured in, a source. Full evidence and links: [disclosure-difficulty-evidence.md](disclosure-difficulty-evidence.md).
 
@@ -24,11 +24,11 @@ The three are set independently. Examples:
 
 | Fact | Clinical weight | Difficulty | Patient relevance | What happens |
 |---|---|---|---|---|
-| Chest tightness on the stairs (Berger) | 3 | 1 | high | Told in the opening story. Missing it costs in full |
+| Chest tightness on the stairs (Kappel) | 3 | 1 | high | Told in the opening story. Missing it costs in full |
 | Heavy daily drinking (generic example, e.g. a palpitations case) | 3 | 3–4 | low | Never volunteered, played down when asked. **Missing it still costs in full** |
-| Two or three beers at the weekend (Berger) | 1 | 2 | low | Not volunteered, answered honestly when asked. Missing it costs little |
-| 20 cigarettes a day for 30 years (Berger) | 3 | 3 | low | First answer "now and then". Missing the real amount costs in full |
-| Fear of losing his licence (Berger) | 2 | 4 | high | It matters most to him, and he still hides it. Missing it costs little |
+| Two or three beers at the weekend (Kappel) | 1 | 2 | low | Not volunteered, answered honestly when asked. Missing it costs little |
+| 20 cigarettes a day for 30 years (Kappel) | 3 | 3 | low | First answer "now and then". Missing the real amount costs in full |
+| Fear of losing his licence (Kappel) | 2 | 4 | high | It matters most to him, and he still hides it. Missing it costs little |
 | Herbal sleep tea (generic example) | 1 | 2 | low | Only comes out when asked |
 
 So "the patient doesn't think it matters" and "the patient hides it" never make a fact cheaper to miss on their own. Only the clinical weight decides how much a fact is worth.
@@ -82,7 +82,7 @@ Unmatched facts have ask level `none`.
 
 **Rule 2, the right question always works.** If the ask level is `specific` **and** rapport ≥ the persona's threshold, the fact is revealed, no dice roll. A student who does everything right can always find it, and the debrief can fairly say what to ask. For level 1–2 facts a `direct` ask is already enough, at any rapport [extrapolated, follows the "direct asking is the strongest lever" finding: Rodriguez 2001, Foley 2019].
 
-**Rule 2b, red-flag screening can't be lost to a roll.** Facts with `red_flag: true` are always answered on a `direct` ask, whatever their difficulty [extrapolated]. This used to cover all facts with weight 3 as well. That contradicted the model: Berger's smoking (critical, level 3) would have come out on "do you smoke?" and the "now and then" deflection could never happen. Critical facts can be hidden; Rule 2 keeps them findable and the score makes missing them expensive.
+**Rule 2b, red-flag screening can't be lost to a roll.** Facts with `red_flag: true` are always answered on a `direct` ask, whatever their difficulty [extrapolated]. This used to cover all facts with weight 3 as well. That contradicted the model: Kappel's smoking (critical, level 3) would have come out on "do you smoke?" and the "now and then" deflection could never happen. Critical facts can be hidden; Rule 2 keeps them findable and the score makes missing them expensive.
 
 **Rule 2c, some patients open up on a question in the general direction [tentative, to be confirmed in play-testing].** For facts with clinical weight 3, the persona decides whether a `direct` question is already enough, with no roll:
 
@@ -92,7 +92,7 @@ Unmatched facts have ask level `none`.
 | Anxious | Answered once rapport ≥ threshold. An anxious patient who feels safe says things quickly |
 | Neutral, proud, timid | Normal roll; needs a `specific` ask and rapport (Rule 2) |
 
-Berger's main persona is proud, so his smoking deflection stays. The same case played with an open persona would give the amount on "do you smoke?".
+Kappel's main persona is proud, so his smoking deflection stays. The same case played with an open persona would give the amount on "do you smoke?".
 
 **Rule 3, otherwise roll.**
 
@@ -133,7 +133,7 @@ Level 1–2 facts are always answered on `direct` and `specific` (modifier 1.0 f
 
 Other details:
 - **Rapport** 0..1, kept by code, classified per student turn by the gate. Start: open 0.4, neutral / anxious / proud 0.3, timid 0.2 [guess]. Raises: greeting + introduce self + confirm name +0.05 (once); open question +0.02 (max +0.10); empathic reply to an emotional clue +0.10 (once per clue); asking ideas / concerns / expectations +0.05 each (once each); normalising or permission statement before a sensitive question +0.05 (max +0.10); confidentiality statement +0.05 (once); summarising +0.03 (max +0.06). Lowers: judgemental or lecturing phrasing −0.15; ignoring an emotional clue −0.05; unexplained jargon −0.05; interrupting the opening story −0.05; asking for the same fact a fourth time or more with no rapport gain since the last ask −0.05 each time. Clamped 0..1, no drift. A good neutral-persona student reaches the 0.5 threshold in about 5–6 turns. The rapport event log is given to the communication judge (3.8), so a rapport approach is rewarded even when a roll fails. Evidence and worked example: [disclosure-difficulty-evidence.md §4](disclosure-difficulty-evidence.md).
-- **Emotional clues before hidden facts.** A fact can have an `emotional_cue`: a short line plus the fact whose reveal makes the patient say it (`fires_on`). Pointing `fires_on` at an earlier, easier fact turns the clue into a hint. Berger says "I need to be fit for work, you know" when his job comes up, long before the hidden fear. Each clue fires once. Doctors respond well to only 21–38% of such clues [study: Levinson 2000], so this is a strong teaching point and an easy rapport lever.
+- **Emotional clues before hidden facts.** A fact can have an `emotional_cue`: a short line plus the fact whose reveal makes the patient say it (`fires_on`). Pointing `fires_on` at an earlier, easier fact turns the clue into a hint. Kappel says "I need to be fit for work, you know" when his job comes up, long before the hidden fear. Each clue fires once. Doctors respond well to only 21–38% of such clues [study: Levinson 2000], so this is a strong teaching point and an easy rapport lever.
 - `reprobe_mod = 1 + 0.3 × (min(times_asked, 3) − 1)`, where `times_asked` counts `direct` and `specific` asks of this fact. Asking again helps twice (× 1.3, × 1.6). From the fourth ask on there is no further boost and each ask costs 0.05 rapport, unless the student gained rapport since the last ask: it starts to feel like an interrogation [guess].
 - If a `direct` or `specific` ask fails the roll and the fact has a `deflection`, the patient gives the deflection ("now and then"). Otherwise it stays vague ("hm, not that I know of"). A failed `open` roll says nothing about the fact. Deflections only make sense on level 3–4 facts, because level 1–2 facts are always answered when asked.
 - If several traits apply, take the persona with the **lowest** level 3–4 modifier as the main one [guess].
@@ -175,7 +175,7 @@ The log keeps the triggering question, patient words and delivery status for the
 
 ### 1.5 Medical datapoints
 
-Difficulty shows the value in the Berger case, with the category default in brackets where the case differs.
+Difficulty shows the value in the Kappel case, with the category default in brackets where the case differs.
 
 | Field | Type | Example (case below) | Clinical weight | Difficulty | Patient relevance |
 |---|---|---|---|---|---|
@@ -202,7 +202,7 @@ Some are **scorable facts**; others are **behaviour config** that only steers th
 
 | Field | Type | Example | Scored? (clinical weight) | Difficulty | Patient relevance |
 |---|---|---|---|---|---|
-| Name, age | string, int | Thomas Berger, 56 | Yes, 1 (identification step; also +0.05 rapport when the student greets and confirms the name) | 1 | low |
+| Name, age | string, int | Rudi Kappel, 56 | Yes, 1 (identification step; also +0.05 rapport when the student greets and confirms the name) | 1 | low |
 | Sex | enum | male | No (shown on screen with the setting) | – | – |
 | Occupation | string | Bus driver, early shifts | Yes, 2 | 1 (default 2) | low |
 | Smoking | {per_day, years, pack_years} | 20/day for 30 years | Yes, 3 | 3 (deflection "now and then") | low |
@@ -262,17 +262,17 @@ Some are **scorable facts**; others are **behaviour config** that only steers th
 }
 ```
 
-### 2.2 Worked example: Thomas Berger, exertional chest tightness
+### 2.2 Worked example: Rudi Kappel, exertional chest tightness
 
 New-onset stable angina in a 56-year-old male smoker with hypertension. It matches the Avelios slide example and can be checked without medical training. Persona: proud/stoic with anxiety underneath (rapport threshold 0.6), so the smoking amount, adherence and the hidden job fear need rapport and a specific question.
 
 ```json
 {
-  "case_id": "cardio-001-berger",
+  "case_id": "gp-001",
   "area": "cardiology",
   "true_diagnosis": "New-onset stable angina pectoris",
   "differentials": ["Unstable angina", "Musculoskeletal chest pain", "GERD"],
-  "demographics": { "name": "Thomas Berger", "age": 56, "sex": "male", "occupation": "Bus driver" },
+  "demographics": { "name": "Rudi Kappel", "age": 56, "sex": "male", "occupation": "Bus driver" },
   "setting": "General practice, unscheduled appointment booked this morning.",
   "persona": {
     "traits": ["proud", "anxious"],
@@ -288,7 +288,7 @@ New-onset stable angina in a 56-year-old male smoker with hypertension. It match
   "opening_line": "Honestly, it's probably nothing. My wife made me come.",
   "facts": [
     { "id": "id.name_age", "category": "identification", "clinical_weight": 1, "difficulty": 1, "patient_relevance": "low", "red_flag": false,
-      "truth": "Thomas Berger, 56", "patient_says": "Berger, Thomas. Fifty-six.",
+      "truth": "Rudi Kappel, 56", "patient_says": "Kappel, Rudi. Fifty-six.",
       "cue": "name / age", "specific_cue": "can you confirm your name and date of birth",
       "deflection": null, "emotional_cue": null, "debrief_hint": "Introduce yourself and confirm the patient's name and age." },
     { "id": "cc.chest_tightness", "category": "chief_complaint", "clinical_weight": 3, "difficulty": 1, "patient_relevance": "high", "red_flag": false,
@@ -536,7 +536,7 @@ Overall = 0.70·Coverage + 0.20·Communication + 0.10·Efficiency       [weights
 
 Lead with coverage and missed critical facts.
 For each fact, show its outcome, the triggering question and delivered patient words, or an authored follow-up hint.
-Highlight deflections the student could have explored, such as Berger's “Now and then.”
+Highlight deflections the student could have explored, such as Kappel's “Now and then.”
 After End, show the real case, timeline and efficiency.
 Communication feedback and written recall appear when available.
 
