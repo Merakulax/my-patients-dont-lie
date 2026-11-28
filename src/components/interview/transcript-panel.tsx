@@ -1,5 +1,6 @@
 'use client'
 
+import { useLayoutEffect, useRef } from 'react'
 import { AudioLines, Clock3, MessageSquareText } from 'lucide-react'
 import type { transcriptRows } from '@/client/captions'
 import { playbackNote } from '@/shared/session'
@@ -26,6 +27,14 @@ export function TranscriptPanel({
   phase,
   elapsedMs,
 }: Props) {
+  const feed = useRef<HTMLDivElement>(null)
+  const followingLatest = useRef(true)
+
+  useLayoutEffect(() => {
+    const log = feed.current
+    if (log && followingLatest.current) log.scrollTop = log.scrollHeight
+  }, [rows])
+
   return (
     <section className="transcript">
       <div className="panel-heading">
@@ -48,9 +57,15 @@ export function TranscriptPanel({
         aria-label="Interview transcript"
         aria-live="polite"
         tabIndex={0}
+        ref={feed}
+        onScroll={({ currentTarget: log }) => {
+          // scrollTop can be fractional while scrollHeight and clientHeight are rounded.
+          followingLatest.current =
+            log.scrollHeight - log.clientHeight - log.scrollTop <= 1
+        }}
       >
         {rows.length ? (
-          rows.toReversed().map(
+          rows.map(
             ({ id, turn: t, label, question, interpretation, provisional }) => (
               <div key={id} className="turn">
                 {label && (

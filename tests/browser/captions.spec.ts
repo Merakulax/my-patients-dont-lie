@@ -97,7 +97,7 @@ test('the live transcript replaces provisional words and merges early captions w
     item_id: 'first',
     delta: 'Roughly how many',
   })
-  const newest = log.locator('.turn').first()
+  const newest = log.locator('.turn').last()
   await expect(newest).toContainText('Roughly how many')
   await emit({
     type: 'conversation.item.input_audio_transcription.completed',

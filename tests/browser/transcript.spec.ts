@@ -15,6 +15,13 @@ for (const width of [1280, 390]) {
     await expect(opening).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Case brief' })).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready)
+    const newest = log.locator('.turn').last()
+    const bottomGap = () =>
+      log.evaluate(el => {
+        const lastRow = el.lastElementChild!.getBoundingClientRect()
+        return Math.abs(el.getBoundingClientRect().bottom - lastRow.bottom)
+      })
+    await expect.poll(bottomGap).toBeLessThanOrEqual(1)
     const panelHeight = await panel.evaluate(el => el.clientHeight)
     const inputTop = () =>
       input.evaluate(el => el.getBoundingClientRect().top + window.scrollY)
@@ -28,25 +35,35 @@ for (const width of [1280, 390]) {
       'Do you smoke?',
       'Are you allergic to any medicines?',
     ]
-    for (const question of questions) {
+    async function ask(question: string) {
       await input.fill(question)
       await page.getByLabel('Send question').click()
       await expect(log.getByText(question, { exact: true })).toBeVisible()
     }
+    for (const question of questions) await ask(question)
 
     await expect(log).toContainText('Penicillin')
     expect(await panel.evaluate(el => el.clientHeight)).toBe(panelHeight)
     expect(await inputTop()).toBe(initialInputTop)
     await log.scrollIntoViewIfNeeded()
-    const newest = log.locator('.turn').first()
     await expect(newest.locator('p')).toHaveText([
       'Are you allergic to any medicines?',
       /Penicillin/,
     ])
-    await expect(newest).toBeInViewport({ ratio: 1 })
+    await expect(newest.locator('p').last()).toBeInViewport({ ratio: 1 })
+    await expect.poll(bottomGap).toBeLessThanOrEqual(1)
     await expect(opening).not.toBeInViewport()
-    await log.focus()
-    await log.press('End')
+    await log.press('Home')
     await expect(opening).toBeInViewport({ ratio: 1 })
+    await ask('Do you take any medicines?')
+    await log.scrollIntoViewIfNeeded()
+    await expect(opening).toBeInViewport({ ratio: 1 })
+    await expect(newest).not.toBeInViewport()
+
+    await log.press('End')
+    await expect.poll(bottomGap).toBeLessThanOrEqual(1)
+    await ask('Is there anything else you would like to tell me?')
+    await log.scrollIntoViewIfNeeded()
+    await expect.poll(bottomGap).toBeLessThanOrEqual(1)
   })
 }

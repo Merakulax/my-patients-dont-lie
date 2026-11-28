@@ -412,6 +412,9 @@ footer span {
   padding: 8px 24px;
   font-size: 16px;
 }
+.turn:first-child {
+  margin-block-start: auto;
+}
 .turn b {
   font-size: 14px;
   font-weight: 600;
