@@ -9,6 +9,7 @@ import '@fontsource/ibm-plex-mono/500.css'
 import '@fontsource/ibm-plex-mono/600.css'
 import './globals.css'
 import './quiz.css'
+import './results.css'
 
 export const metadata: Metadata = {
   title: 'Consultation room | Rounds',

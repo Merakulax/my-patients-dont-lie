@@ -46,10 +46,13 @@ The same goes for the three rings and for status chips such as "Deflection accep
 Each skill has a level from 0 to 100. A new student starts at 30 everywhere. Starting low is deliberate: in the demo almost any reasonable interview makes the bars go up.
 
 ```
-after = round(before + 0.3 * (evidence - before))
+rate  = evidence > before ? up(sessions) : down(sessions)
+after = round(before + rate * (evidence - before))
 ```
 
-One session moves a level 30% of the way towards what the student just showed. Good sessions pull it up, weak ones pull it down, and no single session decides everything.
+One session moves a level part of the way towards what the student just showed. Good sessions pull it up, weak ones pull it down, and no single session decides everything.
+
+The rate depends on how many sessions the student has done. A new student gains fast and loses slowly (up 0.45, down 0.15), so early progress is visible and one weak first case does not sink them. Over the first ten sessions this shifts linearly to the reverse (up 0.25, down 0.35), so an established level is harder to inflate and a real slip shows. The mean of the two rates stays 0.3 throughout. Example: a new student at 30 who shows 50 moves to 39; a student after ten sessions would move to 35.
 
 Level names for display: below 40 "Starting", 40 to 59 "Developing", 60 to 79 "Solid", 80 and above "Strong".
 

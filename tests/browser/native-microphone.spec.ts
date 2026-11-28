@@ -71,7 +71,9 @@ test('Chrome capture rejects the bystander and transcribes the complete foregrou
     }
   })
   await page.goto('/?mic=crowded&lesson=gp-001-full')
-  await page.getByRole('combobox', { name: 'Voice control' }).selectOption('crowded')
+  await page
+    .getByRole('combobox', { name: 'Voice control' })
+    .selectOption('crowded')
   await page.getByRole('button', { name: 'Start interview' }).click()
   try {
     await page.waitForFunction(
@@ -102,6 +104,9 @@ test('Chrome capture rejects the bystander and transcribes the complete foregrou
       await end.click()
       await page
         .getByRole('button', { name: 'Skip to score' })
+        .click({ timeout: 35000 })
+      await page
+        .getByRole('button', { name: 'Skip', exact: true })
         .click({ timeout: 35000 })
       await page
         .getByRole('link', { name: 'Export session' })

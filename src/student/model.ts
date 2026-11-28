@@ -88,7 +88,22 @@ const DIMENSION_NAMES: Partial<Record<SkillId, string[]>> = {
   structure: ['Open to focused questions', 'Closing summary'],
 }
 
-const LEARNING_RATE = 0.3
+// How far one session moves a level towards what the student just showed.
+// Early on gains count more than drops, so a new student sees progress and a
+// weak first case does not sink them. Over the first RAMP_SESSIONS sessions
+// this shifts the other way, so an established level is harder to inflate and
+// a slip shows. The mean of the two rates stays at 0.3 throughout.
+const RATE_EARLY = { up: 0.45, down: 0.15 }
+const RATE_LATE = { up: 0.25, down: 0.35 }
+const RAMP_SESSIONS = 10
+
+export function learningRate(sessions: number, rising: boolean) {
+  const t = Math.min(1, Math.max(0, sessions) / RAMP_SESSIONS)
+  const [early, late] = rising
+    ? [RATE_EARLY.up, RATE_LATE.up]
+    : [RATE_EARLY.down, RATE_LATE.down]
+  return early + (late - early) * t
+}
 const MIN_QUESTIONS = 3
 const MAX_HISTORY = 10
 
@@ -249,7 +264,8 @@ export function applySession(
     const e = evidence[id]
     if (e === null)
       return { skill: id, before, after: before, evidence: null, reasons: [] }
-    const after = Math.round(before + LEARNING_RATE * (e - before))
+    const rate = learningRate(model.sessions, e > before)
+    const after = Math.round(before + rate * (e - before))
     levels[id] = after
     return {
       skill: id,

@@ -6,6 +6,7 @@ import { useStudent } from '@/client/use-student'
 import { transcriptRows } from '@/client/captions'
 import { AppHeader } from '@/components/app-header'
 import { Debrief } from '@/components/debrief'
+import { Reveal } from '@/components/debrief/reveal'
 import { DebugMount } from '@/components/debug/debug-mount'
 import { ControlDock } from '@/components/interview/control-dock'
 import { PatientStage } from '@/components/interview/patient-stage'
@@ -13,7 +14,15 @@ import { Quiz } from '@/components/quiz/quiz'
 import { StatusBar } from '@/components/interview/status-bar'
 import { TranscriptPanel } from '@/components/interview/transcript-panel'
 import { SessionGuide } from '@/components/session-guide'
-import { LESSONS, type CaseChoice } from '@/components/start/cases'
+import {
+  casePortrait,
+  difficultyName,
+  LESSONS,
+  lessonChoices,
+  type CaseChoice,
+} from '@/components/start/cases'
+import { recommend } from '@/student/recommend'
+import { SKILLS } from '@/student/model'
 import { StartScreen } from '@/components/start/start-screen'
 
 export function Room({ cases }: { cases: CaseChoice[] }) {
@@ -39,7 +48,22 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     busy,
     debug,
   } = useInterview()
-  const { record } = useStudent()
+  const { model, record } = useStudent()
+  // The reveal plays only for a session that ends while this page is open,
+  // so a reload or a return to a finished session lands on the debrief.
+  const [revealId, setRevealId] = useState<string | null>(null)
+  const [nextLessonId, setNextLessonId] = useState<string | undefined>()
+  // Decided during render, so the debrief never flashes before the reveal.
+  const [seenPhase, setSeenPhase] = useState(phase)
+  if (phase !== seenPhase) {
+    setSeenPhase(phase)
+    if (
+      phase === 'ended' &&
+      (seenPhase === 'active' || seenPhase === 'ending') &&
+      session?.id
+    )
+      setRevealId(session.id)
+  }
   // The quiz stays on screen after its last answer until "Finish quiz".
   const [quizShownFor, setQuizShownFor] = useState<string | null>(null)
   const [now, setNow] = useState(0)
@@ -69,6 +93,26 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   const quiz = session?.quiz
   const quizOpen =
     !!quiz && (quiz.status === 'open' || quizShownFor === sessionId)
+  const change = model.history.find((h) => h.sessionId === sessionId)
+  // Same choices as the start screen, so the debrief names the lesson it opens.
+  const pick = recommend(model, lessonChoices(cases))
+  const nextCase = cases.find((c) => c.caseId === pick.lesson.caseId)
+  const minutes =
+    pick.lesson.length === 'full' && nextCase
+      ? ` · ${nextCase.length.minutes} minutes`
+      : ''
+  const weakest = Math.min(...Object.values(model.levels))
+  const next = {
+    portrait: casePortrait(pick.lesson.caseId, 'neutral'),
+    title: `${pick.lesson.room} · ${difficultyName(pick.lesson.challenge)}${minutes}`,
+    skill: SKILLS.find((s) => s.id === pick.focus[0])!.name,
+    weakest: model.levels[pick.focus[0]] === weakest,
+  }
+  const meetNext = () => {
+    setNextLessonId(pick.lesson.lessonId)
+    setRevealId(null)
+    reset()
+  }
   const transcript = transcriptRows(turns, captions, patientCaption)
   const name = session?.patient.name ?? null
   const age = session?.patient.age ?? null
@@ -123,9 +167,9 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
         )}
         {starting ? (
           <StartScreen
-            key={lessonParam}
+            key={nextLessonId ?? lessonParam}
             cases={cases}
-            initialLessonId={lessonParam}
+            initialLessonId={nextLessonId ?? lessonParam}
             phase={phase}
             hasSession={!!session}
             micCheck={micCheck}
@@ -147,6 +191,20 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             }}
             onDone={() => setQuizShownFor(null)}
           />
+        ) : report && session && revealId === session.id ? (
+          // The reveal follows the quiz, or comes straight after End when it was skipped.
+          <Reveal
+            report={report}
+            patient={{
+              name: session.patient.name ?? 'Your patient',
+              age: session.patient.age ?? null,
+            }}
+            change={change}
+            levels={model.levels}
+            next={next}
+            onNext={meetNext}
+            onDone={() => setRevealId(null)}
+          />
         ) : report && session ? (
           // The dock (and its draft) unmounts while the debrief shows, so a
           // new interview always starts with an empty draft.
@@ -158,6 +216,10 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             sessionTurns={turns}
             reset={reset}
             quiz={quiz}
+            change={change}
+            levels={model.levels}
+            next={next}
+            onNext={meetNext}
           />
         ) : (
           <>

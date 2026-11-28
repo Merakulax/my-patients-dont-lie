@@ -40,8 +40,8 @@ export function QuizResult({
       </div>
       <p>
         The interview ({result.conversation}) counts {100 - share}% and the quiz
-        ({result.quiz}) counts {share}%. Coverage, communication and efficiency
-        below are from the interview alone.
+        ({result.quiz}) counts {share}%. The rings above show the interview
+        alone.
       </p>
       <details>
         <summary>
