@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { Mode, Snapshot } from '../shared/session'
+import type { Length, Mode, Snapshot } from '../shared/session'
 import { createVoice, type MicMode, type Voice } from './voice'
 import type { MicCheck } from './crowded-room'
 import type { Caption, PatientSpeech } from './captions'
@@ -179,7 +179,12 @@ export function useInterview() {
       ackTasks.current.set(t.id, task)
     }
   }, [phase, session])
-  async function start(mode: Mode, micMode: MicMode, caseId: string) {
+  async function start(
+    mode: Mode,
+    micMode: MicMode,
+    caseId: string,
+    length: Length = 'full',
+  ) {
     if (locked.current || id.current) return
     locked.current = true
     const version = ++generation.current
@@ -193,7 +198,7 @@ export function useInterview() {
     setManualMic(false)
     let key: string | undefined
     try {
-      const first = await request<Snapshot>(api, { mode, caseId })
+      const first = await request<Snapshot>(api, { mode, caseId, length })
       key = first.id
       if (generation.current !== version) {
         await request(endpoint(key, 'end'), {})

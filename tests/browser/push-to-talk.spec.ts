@@ -11,7 +11,7 @@ test('new voice interviews transmit only while Space or the talk button is held'
     route.fulfill({ json: { sdp: 'mock' } }),
   )
   await page.route('**/ready', (route) => route.fulfill({ json: {} }))
-  await page.goto('/')
+  await page.goto('/?lesson=gp-001-full')
   await page.getByRole('button', { name: 'Start interview' }).click()
   await expect(
     page.getByRole('button', { name: 'End interview' }),

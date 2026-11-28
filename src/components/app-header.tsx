@@ -16,8 +16,15 @@ export function AppHeader({
           <img src="/icon.svg" alt="" />
           Rounds
         </div>
-        <button className="guide-link" onClick={onOpenGuide}>
-          <CircleHelp size={17} /> {guideLabel}
+        <button
+          className="guide-link"
+          aria-label={guideLabel}
+          onClick={onOpenGuide}
+        >
+          <CircleHelp size={20} aria-hidden="true" />
+          <span className="guide-tip" aria-hidden="true">
+            Guide
+          </span>
         </button>
       </div>
     </header>
