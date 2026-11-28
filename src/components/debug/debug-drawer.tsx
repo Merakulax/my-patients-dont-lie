@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import {
   interviewEnded,
@@ -7,7 +7,10 @@ import {
   type DebugSource,
   type DebugTurn,
 } from '@/client/use-debug'
+import { useStudent } from '@/client/use-student'
 import type { Snapshot } from '@/shared/session'
+import { SKILLS } from '@/student/model'
+import { PROFILES } from '@/student/profiles'
 
 export type DebugProps = {
   debug: DebugSource
@@ -79,6 +82,7 @@ export default function DebugDrawer({
     open,
     interviewEnded(phase, session?.endedAt),
   )
+  const { model, reset, load } = useStudent()
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -138,6 +142,27 @@ export default function DebugDrawer({
           <dt>webrtc</dt>
           <dd>{voice ? (connection ?? dash) : 'no call'}</dd>
         </dl>
+      </section>
+      <section aria-label="Student">
+        <h2>Student</h2>
+        <dl>
+          {SKILLS.map((s) => (
+            <Fragment key={s.id}>
+              <dt>{s.name}</dt>
+              <dd>{model.levels[s.id]}</dd>
+            </Fragment>
+          ))}
+          <dt>Sessions</dt>
+          <dd>{model.sessions}</dd>
+        </dl>
+        <div className="dbg-actions">
+          <button onClick={reset}>Reset</button>
+          {PROFILES.map((p) => (
+            <button key={p.id} onClick={() => load(p)}>
+              {p.name}
+            </button>
+          ))}
+        </div>
       </section>
       <section aria-label="Events">
         <h2>Events ({events.length})</h2>

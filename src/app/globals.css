@@ -1197,6 +1197,12 @@ details[open] > summary .chevron {
 .dbg-times {
   color: var(--stage-muted);
 }
+.dbg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
 .dbg-times {
   margin-top: 4px;
   color: var(--stage-listen);

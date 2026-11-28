@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { hydrated } from './hydrated'
 import { readFileSync } from 'node:fs'
 import { mockVoicePeer } from './mock-voice-peer'
 import { installRoomMicrophone } from './room-microphone'
@@ -14,6 +15,7 @@ test('an inconclusive microphone check starts muted and only transmits while hel
   )
   await page.route('**/ready', (route) => route.fulfill({ json: {} }))
   await page.goto('/')
+  await hydrated(page)
   await page
     .getByRole('combobox', { name: 'Voice control' })
     .selectOption('crowded')
@@ -102,6 +104,7 @@ test('a stalled crowded room filter falls back to a closed microphone', async ({
   )
   await page.route('**/ready', (route) => route.fulfill({ json: {} }))
   await page.goto('/?mic=crowded')
+  await hydrated(page)
   await page
     .getByRole('combobox', { name: 'Voice control' })
     .selectOption('crowded')
@@ -172,6 +175,7 @@ for (const mode of ['hold', 'crowded'] as const) {
         (window as unknown as { askOverCrowd(): Promise<void> }).askOverCrowd(),
       )
     await page.goto('/')
+    await hydrated(page)
     if (mode === 'crowded')
       await page
         .getByRole('combobox', { name: 'Voice control' })
