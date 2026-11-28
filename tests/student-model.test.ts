@@ -67,6 +67,29 @@ test('base model starts at 50 everywhere', () => {
   assert.deepEqual(model.history, [])
 })
 
+test('skills carry shown names and explanations', () => {
+  assert.deepEqual(
+    SKILLS.map((s) => s.name),
+    [
+      'Exploring the complaint',
+      'Warning signs',
+      'Background and risks',
+      "Patient's perspective",
+      'Building trust',
+      'Structure and focus',
+    ],
+  )
+  for (const s of SKILLS) assert.ok(s.explanation.endsWith('.'))
+})
+
+test('reasons never show a skill id', () => {
+  const next = applySession(baseModel(), fullReport, 's1', 'l')
+  const text = next.history[0].changes
+    .flatMap((c) => c.reasons.map((r) => r.text))
+    .join(' ')
+  for (const { id } of SKILLS) assert.ok(!text.includes(id))
+})
+
 test('level names follow the bands', () => {
   assert.deepEqual([0, 39, 40, 59, 60, 79, 80, 100].map(levelName), [
     'Starting',

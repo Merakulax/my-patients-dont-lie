@@ -31,13 +31,43 @@ export type StudentModel = {
   history: SessionChange[] // newest first, at most 10
 }
 
-export const SKILLS: { id: SkillId; name: string }[] = [
-  { id: 'complaint', name: 'Exploring the complaint' },
-  { id: 'red_flags', name: 'Red flags' },
-  { id: 'background', name: 'Background and risks' },
-  { id: 'perspective', name: "Patient's perspective" },
-  { id: 'rapport', name: 'Rapport and empathy' },
-  { id: 'structure', name: 'Structure and focus' },
+export const SKILLS: { id: SkillId; name: string; explanation: string }[] = [
+  {
+    id: 'complaint',
+    name: 'Exploring the complaint',
+    explanation:
+      'How fully you worked out the main problem: when it started, what brings it on, how it feels.',
+  },
+  {
+    id: 'red_flags',
+    name: 'Warning signs',
+    explanation:
+      'Whether you asked about the signs that would make this urgent.',
+  },
+  {
+    id: 'background',
+    name: 'Background and risks',
+    explanation:
+      'Past illnesses, medicines, allergies, family, work and habits.',
+  },
+  {
+    id: 'perspective',
+    name: "Patient's perspective",
+    explanation:
+      'What the patient thinks is wrong, what worries them and what they hope for.',
+  },
+  {
+    id: 'rapport',
+    name: 'Building trust',
+    explanation:
+      'How you opened, the words you chose and how you reacted when the patient showed emotion.',
+  },
+  {
+    id: 'structure',
+    name: 'Structure and focus',
+    explanation:
+      'Going from open to focused questions, avoiding repeats and closing with a summary.',
+  },
 ]
 
 const FACT_CATEGORIES: Partial<Record<SkillId, string[]>> = {
