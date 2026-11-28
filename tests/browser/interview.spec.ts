@@ -450,7 +450,7 @@ test('the name plate stays neutral until the patient has introduced himself', as
   const log = page.getByRole('log')
   await expect(log).toContainText('My wife made me come')
   const body = page.locator('body')
-  await expect(page.getByRole('heading', { name: 'Patient' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Patient', exact: true })).toBeVisible()
   for (const word of ['Thomas', 'Berger', '56'])
     await expect(body).not.toContainText(word)
   await page
