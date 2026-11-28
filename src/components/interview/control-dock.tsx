@@ -15,6 +15,7 @@ type Props = {
   manualMic: boolean
   onHold: (pressed: boolean) => void
   onSwitchToHold: () => void
+  onSwitchToHandsFree: () => void
 }
 
 export function ControlDock({
@@ -28,6 +29,7 @@ export function ControlDock({
   manualMic,
   onHold,
   onSwitchToHold,
+  onSwitchToHandsFree,
 }: Props) {
   const [draft, setDraft] = useState('')
   const active = phase === 'active'
@@ -96,6 +98,11 @@ export function ControlDock({
             )}
             {voice && manualMic && (
               <HoldToSpeak muted={muted} onHold={onHold} />
+            )}
+            {voice && manualMic && (
+              <button className="secondary" onClick={onSwitchToHandsFree}>
+                Switch to hands-free
+              </button>
             )}
             {voice && !manualMic && (
               <button className="secondary" onClick={onToggleMute}>

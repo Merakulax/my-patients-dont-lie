@@ -351,8 +351,7 @@ export function useInterview() {
     setMuted(next)
   }
   const holdMic = useCallback((held: boolean) => {
-    voice.current?.hold(held)
-    setMuted(!held)
+    if (voice.current?.hold(held)) setMuted(!held)
   }, [])
   return {
     phase,
@@ -360,6 +359,13 @@ export function useInterview() {
     manualMic,
     holdMic,
     switchToHoldToSpeak: () => voice.current?.switchToHoldToSpeak(),
+    switchToHandsFree: async () => {
+      const connection = voice.current
+      if (!(await connection?.switchToHandsFree())) return
+      if (voice.current !== connection) return
+      setManualMic(false)
+      setMuted(false)
+    },
     session,
     captions,
     activity,

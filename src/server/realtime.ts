@@ -400,6 +400,14 @@ function microphoneItem(link: Link, item: string) {
   }
   return pending
 }
+const interruptionWord = /^(wait|stop|no|sorry|actually)$/i
+// A lone acknowledgement or misheard fragment such as "yeah" or "One." is not a question.
+// While Thomas is answering, only a phrase, an explicit interruption or a one-word question stops him.
+function canInterrupt(text: string, final: boolean) {
+  const words = text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? []
+  if (words.length !== 1) return words.length > 1
+  return interruptionWord.test(words[0]) || (final && text.trim().endsWith('?'))
+}
 function retireEarlierInputs(s: Session, link: Link, current?: string) {
   const pending = link.microphone
   if (!pending) return
@@ -423,6 +431,16 @@ function advanceMicrophone(s: Session, link: Link, item: string) {
   if (
     caption?.status === 'completed' &&
     !hasWords(caption.text)
+  ) {
+    pending.delete(item)
+    link.seen.add(item)
+    if (markUnansweredCapture(s, item)) save(s)
+    return
+  }
+  if (
+    caption?.status === 'completed' &&
+    link.current &&
+    !canInterrupt(caption.text ?? '', true)
   ) {
     pending.delete(item)
     link.seen.add(item)
@@ -595,18 +613,10 @@ export function handleVoiceEvent(id: string, link: Link, e: Event) {
     const mic = link.microphone?.get(e.item_id)
     if (!mic || mic.recognized) return
     mic.partial += e.delta
-    const words = mic.partial.match(
-      /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu,
-    )
-    if (!words) return
+    if (!/[\p{L}\p{N}]/u.test(mic.partial)) return
     // A first guess such as "the" can disappear from the final caption.
     // Stop promptly for explicit interruptions or when a phrase takes shape.
-    if (
-      link.current &&
-      words.length === 1 &&
-      !/^(wait|stop|no|sorry|actually)$/i.test(words[0])
-    )
-      return
+    if (link.current && !canInterrupt(mic.partial, false)) return
     const session = readSession(id)
     if (session.endedAt === null && !session.closingAt) {
       mic.recognized = true

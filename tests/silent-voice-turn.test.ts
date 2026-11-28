@@ -164,6 +164,26 @@ test('a final one-word question can interrupt on its own', () => {
   assert(c.sent.some((event) => event.type === 'output_audio_buffer.clear'))
 })
 
+test('a final one-word acknowledgement or fragment leaves the answer playing', () => {
+  for (const transcript of ['One.', 'Yeah.', 'okay']) {
+    const c = speakingCall()
+    c.receive({ type: 'input_audio_buffer.speech_started', item_id: 'mic' })
+    c.receive(c.commit)
+    c.receive({ ...c.empty, transcript })
+    assert.equal(c.link.current?.item, 'previous', transcript)
+    assert(!c.sent.some((event) => event.type === 'output_audio_buffer.clear'))
+    c.receive({ type: 'output_audio_buffer.stopped', response_id: 'patient' })
+    assert.notEqual(c.link.current?.item, 'mic', transcript)
+  }
+})
+
+test('a final explicit interruption word stops the answer', () => {
+  const c = speakingCall()
+  c.receive({ type: 'input_audio_buffer.speech_started', item_id: 'mic' })
+  c.receive({ ...c.empty, transcript: 'Sorry.' })
+  assert(c.sent.some((event) => event.type === 'output_audio_buffer.clear'))
+})
+
 test('a failed recognition can use committed audio, and a newer typed interruption takes priority', () => {
   for (const typed of [false, true]) {
     const c = speakingCall()

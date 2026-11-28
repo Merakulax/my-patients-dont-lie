@@ -1,4 +1,12 @@
 // The room and voice checks stay on the device. Only gated audio leaves this node.
+// Below the knee the signal passes unchanged. Louder peaks bend toward 1 instead of clipping.
+const KNEE = 0.7
+function limit(x) {
+  const magnitude = Math.abs(x)
+  if (magnitude <= KNEE) return x
+  const over = (magnitude - KNEE) / (1 - KNEE)
+  return Math.sign(x) * (KNEE + (1 - KNEE) * Math.tanh(over))
+}
 class CrowdedRoomMicrophone extends AudioWorkletProcessor {
   constructor() {
     super()
@@ -68,7 +76,7 @@ class CrowdedRoomMicrophone extends AudioWorkletProcessor {
       return true
     if (this.stage === 'held') {
       for (let i = 0; i < input.length; i++)
-        output[i] = Math.max(-1, Math.min(1, input[i] * this.makeup))
+        output[i] = limit(input[i] * this.makeup)
       return true
     }
     for (let i = 0; i < input.length; i++) {
@@ -87,7 +95,7 @@ class CrowdedRoomMicrophone extends AudioWorkletProcessor {
         this.hold > 0
           ? Math.min(1, this.gain + this.ramp)
           : Math.max(0, this.gain - this.ramp)
-      output[i] = Math.max(-1, Math.min(1, delayed * this.gain * this.makeup))
+      output[i] = limit(delayed * this.gain * this.makeup)
     }
     return true
   }
