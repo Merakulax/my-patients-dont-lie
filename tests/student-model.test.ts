@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { loadCase } from '../src/engine'
+import { evaluate, quickScope } from '../src/scoring'
+import type { Grade } from '../src/shared/session'
+import {
+  SKILLS,
+  applySession,
+  baseModel,
+  levelName,
+  skillEvidence,
+} from '../src/student/model'
+
+type Fact = Grade['facts'][number]
+
+function fact(
+  category: string,
+  weight: number,
+  credit: number,
+  truth = `${category} finding`,
+  status = credit === 1 ? 'found' : 'missed',
+): Fact {
+  return {
+    category,
+    weight,
+    credit,
+    points: weight * credit,
+    truth,
+    status,
+    label: 'Deflection accepted',
+  } as unknown as Fact
+}
+
+function report(overrides: Partial<Grade> = {}): Grade {
+  return {
+    ...evaluate([], 0, 0),
+    facts: [],
+    efficiency: 50,
+    dimensions: [],
+    metrics: { ...evaluate([], 0, 0).metrics, questions: 10 },
+    ...overrides,
+  } as Grade
+}
+
+const fullReport = report({
+  facts: [
+    fact('hpi', 2, 1, 'Pain started on Monday'),
+    fact('associated', 2, 0, 'No sweating'),
+    fact('red_flag', 3, 0, 'Pain at rest'),
+    fact('pmh', 1, 1, 'Hypertension'),
+    fact('ice', 2, 0.25, 'Worried about his job', 'deflection_accepted'),
+  ],
+  efficiency: 100,
+  dimensions: [
+    { name: 'Opening', score: 5, evidence: [] },
+    { name: 'Lay language', score: 3, evidence: [] },
+    { name: 'Open to focused questions', score: 5, evidence: [] },
+    { name: 'Closing summary', score: 1, evidence: [] },
+  ],
+})
+
+test('base model starts at 50 everywhere', () => {
+  const model = baseModel()
+  assert.equal(SKILLS.length, 6)
+  for (const { id } of SKILLS) assert.equal(model.levels[id], 50)
+  assert.equal(model.sessions, 0)
+  assert.deepEqual(model.history, [])
+})
+
+test('level names follow the bands', () => {
+  assert.deepEqual([0, 39, 40, 59, 60, 79, 80, 100].map(levelName), [
+    'Starting',
+    'Starting',
+    'Developing',
+    'Developing',
+    'Solid',
+    'Solid',
+    'Strong',
+    'Strong',
+  ])
+})
+
+test('a full report gives evidence per skill', () => {
+  const e = skillEvidence(fullReport)
+  assert.equal(e.complaint, 50)
+  assert.equal(e.red_flags, 0)
+  assert.equal(e.background, 100)
+  assert.equal(e.perspective, 25)
+  assert.equal(e.rapport, 75) // opening 100, lay language 50
+  assert.equal(e.structure, (100 + 0 + 100) / 3)
+})
+
+test('applySession moves levels, records reasons and does not mutate', () => {
+  const model = baseModel()
+  const next = applySession(model, fullReport, 's1', 'berger-full', 1000)
+  assert.deepEqual(model, baseModel())
+  assert.equal(next.sessions, 1)
+  assert.equal(next.lastLessonId, 'berger-full')
+  assert.equal(next.levels.complaint, 50)
+  assert.equal(next.levels.red_flags, 35) // 50 + 0.3 * (0 - 50)
+  assert.equal(next.levels.background, 65)
+  assert.equal(next.history.length, 1)
+  const change = next.history[0].changes.find((c) => c.skill === 'red_flags')!
+  assert.deepEqual(change.reasons, [
+    { sign: '-', text: 'Missed: Pain at rest.' },
+  ])
+  const ice = next.history[0].changes.find((c) => c.skill === 'perspective')!
+  assert.match(ice.reasons[0].text, /^Deflection accepted: Worried/)
+  const structure = next.history[0].changes.find(
+    (c) => c.skill === 'structure',
+  )!
+  assert.deepEqual(
+    structure.reasons.map((r) => r.text),
+    ['No closing summary (1/5).', 'Efficient questioning (5/5).'],
+  )
+  for (const c of next.history[0].changes) assert.ok(c.reasons.length <= 2)
+})
+
+test('worked example: before 48, evidence 73 gives 56', () => {
+  const model = baseModel()
+  model.levels.background = 48
+  const r = report({ facts: [fact('pmh', 1, 0.73)] })
+  assert.equal(applySession(model, r, 's', 'l').levels.background, 56)
+})
+
+test('a quick case with no facts for a skill leaves it unchanged', () => {
+  const quick = evaluate([], 0, 0, quickScope(loadCase()))
+  const r = { ...quick, metrics: { ...quick.metrics, questions: 5 } } as Grade
+  for (const [skill, value] of Object.entries(skillEvidence(r))) {
+    const hasFacts = r.facts.length > 0
+    if (
+      !hasFacts &&
+      ['complaint', 'red_flags', 'background', 'perspective'].includes(skill)
+    )
+      assert.equal(value, null)
+  }
+  const partial = report({
+    facts: [fact('hpi', 2, 1), fact('pmh', 1, 0)],
+    dimensions: [{ name: 'Opening', score: 5, evidence: [] }],
+  })
+  assert.equal(skillEvidence(partial).perspective, null)
+  const next = applySession(baseModel(), partial, 's', 'l')
+  const change = next.history[0].changes.find((c) => c.skill === 'perspective')!
+  assert.equal(change.before, change.after)
+  assert.equal(change.evidence, null)
+  assert.deepEqual(change.reasons, [])
+})
+
+test('applying the same session twice changes nothing', () => {
+  const once = applySession(baseModel(), fullReport, 's1', 'l')
+  assert.equal(applySession(once, fullReport, 's1', 'l'), once)
+})
+
+test('a session with fewer than 3 questions moves nothing', () => {
+  const short = report({
+    ...fullReport,
+    metrics: { ...fullReport.metrics, questions: 2 },
+  })
+  const model = baseModel()
+  const next = applySession(model, short, 's1', 'l')
+  assert.deepEqual(next, model)
+  assert.equal(next.history.length, 0)
+})
+
+test('history keeps the newest 10 sessions', () => {
+  let model = baseModel()
+  for (let i = 0; i < 12; i++)
+    model = applySession(model, fullReport, `s${i}`, 'l')
+  assert.equal(model.history.length, 10)
+  assert.equal(model.history[0].sessionId, 's11')
+  assert.equal(model.sessions, 12)
+})
