@@ -22,7 +22,7 @@ import {
 import { pendingAudit } from './speech-audit'
 import type { SpeechAudit } from '../scoring/claims'
 import { evaluate, quickScope } from '../scoring'
-import { coachProgress } from '../student/hint'
+import { coachState } from '../student/hint'
 import {
   buildQuiz,
   quizView,
@@ -465,7 +465,13 @@ export function snapshot(s: Session): Snapshot {
       : {}),
     voiceError: s.voiceError,
     ...(s.endedAt === null && {
-      coach: coachProgress(s.turns, (id) => patientCase.byId.get(id)?.category),
+      coach: coachState(
+        s.turns,
+        [...patientCase.byId.values()],
+        s.length === 'quick'
+          ? Set.prototype.has.bind(new Set(quickScope(patientCase).factIds))
+          : undefined,
+      ),
     }),
     turns: capturedTurns(s).map((t) => ({
       ...(t.inputTranscript && { inputTranscript: t.inputTranscript }),

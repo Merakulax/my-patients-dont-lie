@@ -36,10 +36,12 @@ test('a hint for an untouched focus skill appears after the third question', asy
   await ask(page, QUESTIONS.slice(0, 2))
   await expect(hint).toHaveCount(0)
   await ask(page, QUESTIONS.slice(2))
-  // gp-001-full trains background and rapport; neither was touched.
-  await expect(hint).toContainText('New to this? Try this')
-  await expect(hint).toContainText('past illnesses, medicines and allergies')
-  await page.getByRole('button', { name: 'Dismiss hint' }).click()
+  // gp-001-full trains background and rapport; neither was touched. The
+  // hint names the most important background question not asked yet.
+  await expect(hint).toContainText('Not asked yet')
+  await expect(hint).toContainText('How many cigarettes do you smoke a day')
+  // Asking it is acting on the hint, so the hint leaves by itself.
+  await ask(page, ['How many cigarettes do you smoke a day?'])
   await expect(hint).toHaveCount(0)
   // At most one hint per interview.
   await ask(page, ['Is there anything else?'])

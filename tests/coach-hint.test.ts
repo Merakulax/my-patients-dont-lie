@@ -1,84 +1,102 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chooseHint, coachProgress } from '../src/student/hint'
+import { chooseHint, coachState } from '../src/student/hint'
 import { baseModel } from '../src/student/model'
-import { TIPS } from '../src/student/tips'
+import { loadCase } from '../src/engine/case/load'
 
+type Line = { id: string; kind: string }
 const turn = (
   matches: { id: string; ask: string }[],
   events: string[] = [],
   input = 'typed',
+  lines: Line[] = [],
 ) => ({
   input,
   decision: {
     isQuestion: true,
     matches,
+    lines,
     events: events.map((kind) => ({ kind })),
   },
 })
-const categories: Record<string, string> = {
-  onset: 'hpi',
-  meds: 'meds',
-  worry: 'ice',
-  chest: 'red_flag',
-}
-const categoryOf = (id: string) => categories[id]
+const fact = (
+  id: string,
+  category: string,
+  clinical_weight: number,
+  difficulty = 1,
+) => ({ id, category, clinical_weight, difficulty, debrief_hint: `Q ${id}?` })
+const FACTS = [
+  fact('onset', 'hpi', 2),
+  fact('meds', 'meds', 2),
+  fact('family', 'family', 3, 2),
+  fact('smoke', 'social', 3, 1),
+  fact('worry', 'ice', 3),
+  fact('goal', 'ice', 2),
+  fact('rest', 'red_flag', 3),
+]
 
-test('coach progress counts questions and the skills they touched', () => {
-  const p = coachProgress(
+test('coach state counts questions, skills touched and what is still open', () => {
+  const s = coachState(
     [
-      turn([], ['introduction'], 'opening'),
-      turn([{ id: 'onset', ask: 'open' }], ['open_question']),
-      turn([{ id: 'meds', ask: 'direct' }]),
+      turn([], [], 'opening', [{ id: 'onset', kind: 'revealed' }]),
+      turn([{ id: 'meds', ask: 'direct' }], ['open_question']),
+      turn([{ id: 'smoke', ask: 'direct' }]),
       turn([{ id: 'worry', ask: 'none' }]),
     ],
-    categoryOf,
+    FACTS,
   )
-  assert.equal(p.questions, 3)
-  assert.deepEqual(p.practised, ['complaint', 'background', 'structure'])
+  assert.equal(s.questions, 3)
+  assert.deepEqual(s.practised, ['background', 'structure'])
+  // Smoking was asked, so family (same weight, harder) is next.
+  assert.deepEqual(s.gaps.background, { kind: 'ask', text: 'Q family?' })
+  assert.deepEqual(s.gaps.perspective, { kind: 'ask', text: 'Q worry?' })
+  // Onset came in the opening, so the complaint has nothing left.
+  assert.equal(s.gaps.complaint, undefined)
+  assert.equal(s.gaps.rapport?.kind, 'tip')
+  assert.equal(s.gaps.structure, undefined)
 })
 
-test('empty-caption turns and the opening do not count', () => {
-  const ignored = {
-    ...turn([{ id: 'chest', ask: 'direct' }]),
-    ignoredInput: 'empty_transcript',
+test('a deflected question still counts as asked; quick scope limits gaps', () => {
+  const s = coachState(
+    [turn([{ id: 'rest', ask: 'specific' }], ['introduction'])],
+    FACTS,
+    (id) => id !== 'worry',
+  )
+  assert.equal(s.gaps.red_flags, undefined)
+  assert.deepEqual(s.gaps.perspective, { kind: 'ask', text: 'Q goal?' })
+  assert.equal(s.gaps.rapport, undefined)
+})
+
+test('rapport asks for empathy only after an ignored emotional clue', () => {
+  const s = coachState([turn([], ['introduction', 'ignored_clue'])], FACTS)
+  assert.match(s.gaps.rapport!.text, /Name it/)
+})
+
+test('the hint never repeats a question already asked', () => {
+  const asked = [
+    turn([{ id: 'goal', ask: 'direct' }]),
+    turn([{ id: 'worry', ask: 'direct' }]),
+  ]
+  const s = coachState(asked, FACTS)
+  assert.equal(s.gaps.perspective, undefined)
+  const hint = chooseHint(baseModel(), ['perspective', 'red_flags'], s)
+  assert.equal(hint?.skill, 'red_flags')
+  assert.equal(hint?.text, 'Q rest?')
+  assert.equal(hint?.lead, 'Not asked yet')
+  // Nothing open in either focus skill: no hint, unless forced.
+  const done = { practised: s.practised, gaps: {} }
+  assert.equal(chooseHint(baseModel(), ['perspective'], done), null)
+  assert.equal(
+    chooseHint(baseModel(), ['perspective'], s, true)?.skill !== 'perspective',
+    true,
+  )
+})
+
+test('an untouched skill comes first, then one that dropped, then the weakest', () => {
+  const gaps = {
+    red_flags: { kind: 'ask' as const, text: 'Q rest?' },
+    perspective: { kind: 'ask' as const, text: 'Q worry?' },
   }
-  const p = coachProgress(
-    [ignored, turn([], ['introduction'], 'opening')],
-    categoryOf,
-  )
-  assert.equal(p.questions, 0)
-  assert.deepEqual(p.practised, [])
-})
-
-test('a new student gets a beginner tip for an untouched focus skill', () => {
-  const hint = chooseHint(
-    baseModel(),
-    ['complaint', 'perspective'],
-    ['complaint'],
-  )
-  assert.deepEqual(hint, {
-    skill: 'perspective',
-    lead: 'New to this? Try this',
-    tip: TIPS.perspective[0],
-  })
-})
-
-test('no hint once every focus skill is touched, unless forced', () => {
-  const model = baseModel()
-  assert.equal(
-    chooseHint(model, ['complaint', 'rapport'], ['complaint', 'rapport']),
-    null,
-  )
-  assert.equal(
-    chooseHint(model, ['complaint', 'rapport'], ['complaint', 'rapport'], true)
-      ?.skill,
-    'complaint',
-  )
-  assert.equal(chooseHint(model, [], [], true), null)
-})
-
-test('a skill that dropped last session comes before the weakest', () => {
   const model = {
     ...baseModel(),
     sessions: 3,
@@ -100,14 +118,50 @@ test('a skill that dropped last session comes before the weakest', () => {
       },
     ],
   }
-  const hint = chooseHint(model, ['red_flags', 'perspective'], [])
+  const focus = ['red_flags', 'perspective'] as const
+  const hint = chooseHint(model, [...focus], { practised: [], gaps })
   assert.equal(hint?.skill, 'perspective')
-  assert.equal(hint?.lead, 'Last time this slipped')
-  assert.equal(hint?.tip, TIPS.perspective[1])
-  // Without the drop the weakest focus skill wins, named by its skill.
-  const steady = { ...model, history: [] }
+  assert.equal(hint?.lead, "Last time patient's perspective slipped")
   assert.equal(
-    chooseHint(steady, ['red_flags', 'perspective'], [])?.lead,
+    chooseHint({ ...model, history: [] }, [...focus], { practised: [], gaps })
+      ?.lead,
     'Warning signs',
   )
+  assert.equal(
+    chooseHint(model, [...focus], { practised: ['perspective'], gaps })?.skill,
+    'red_flags',
+  )
+})
+
+test('hidden facts and follow-ups are never suggested', () => {
+  const s = coachState(
+    [],
+    [
+      {
+        ...fact('secret', 'ice', 3, 4),
+        debrief_hint: 'What worries you about the band?',
+      },
+      {
+        ...fact('smoke', 'social', 3, 3),
+        debrief_hint: "Follow up 'now and then': how many?",
+      },
+      fact('job', 'social', 1),
+    ],
+  )
+  assert.equal(s.gaps.perspective, undefined)
+  assert.deepEqual(s.gaps.background, { kind: 'ask', text: 'Q job?' })
+})
+
+test('every fact in every case has a debrief question the hint can use', () => {
+  for (const id of ['gp-001', 'gp-002', 'gp-003', 'gp-004']) {
+    const c = loadCase(id)
+    const s = coachState([], [...c.byId.values()])
+    for (const skill of [
+      'complaint',
+      'red_flags',
+      'background',
+      'perspective',
+    ] as const)
+      assert.equal(s.gaps[skill]?.kind, 'ask', `${id} ${skill}`)
+  }
 })

@@ -78,19 +78,25 @@ export function CoachHint({ session, focus, model, exam }: Props) {
   useEffect(() => {
     if (!id || !coach || exam || shownFor(id)) return
     if (coach.questions < (debug ? 1 : HINT_AFTER_QUESTIONS)) return
-    show(chooseHint(model, focus, coach.practised, debug))
+    show(chooseHint(model, focus, coach, debug))
   }, [id, coach, exam, debug, model, focus, show])
   useEffect(() => {
     const force = () =>
-      show(chooseHint(model, focus, coach?.practised ?? [], true))
+      show(chooseHint(model, focus, coach ?? { practised: [], gaps: {} }, true))
     window.addEventListener(FORCE_HINT_EVENT, force)
     return () => window.removeEventListener(FORCE_HINT_EVENT, force)
   }, [model, focus, coach, show])
-  const dismiss = () => {
+  const dismiss = useCallback(() => {
     clearTimeout(timer.current)
     setState('out')
     timer.current = setTimeout(() => setHint(null), FADE_MS)
-  }
+  }, [])
+  // Once the student acts on the hint, it has done its job and leaves.
+  const gap = hint && coach?.gaps[hint.skill]
+  const done = !!hint && state === 'in' && gap?.text !== hint.text
+  useEffect(() => {
+    if (done) dismiss()
+  }, [done, dismiss])
   return (
     <div className="coach-slot">
       {hint && (
@@ -105,7 +111,8 @@ export function CoachHint({ session, focus, model, exam }: Props) {
           <Lightbulb size={13} aria-hidden="true" className="coach-icon" />
           <span className="coach-text">
             <span className="coach-lead">{hint.lead}</span>{' '}
-            <span aria-hidden="true">·</span> {hint.tip}
+            <span aria-hidden="true">·</span>{' '}
+            {hint.kind === 'ask' ? `“${hint.text}”` : hint.text}
           </span>
           <button
             type="button"
