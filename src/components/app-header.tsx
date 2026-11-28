@@ -10,8 +10,6 @@ export function AppHeader({ onOpenGuide }: { onOpenGuide: () => void }) {
           <img src="/icon.svg" alt="" />
           Rounds
         </div>
-        <span className="mast-divider" />
-        <span className="mast-label">Clinical simulation</span>
         <button className="guide-link" onClick={onOpenGuide}>
           <CircleHelp size={17} /> Session guide
         </button>

@@ -18,10 +18,6 @@ export function PatientStage({
         src={'/patient/' + emotion + '.webp'}
         alt={'Simulated patient ' + name}
       />
-      <span className="stage-label">
-        <span />
-        PATIENT VIEW
-      </span>
       <div className="identity">
         <div className="stage-overline">AI SIMULATED PATIENT</div>
         <h2>{name}</h2>
