@@ -1682,7 +1682,7 @@ details[open] > summary .chevron {
   text-align: center;
 }
 .sm-delta.up {
-  color: var(--accent-hover);
+  color: var(--accent-ink);
   background: var(--accent-tint);
 }
 .sm-delta.down {
@@ -2290,7 +2290,7 @@ details[open] > summary .chevron {
   color: var(--warn);
 }
 .rv-card.strength .rv-card-kind {
-  color: var(--accent-hover);
+  color: var(--accent-ink);
 }
 .rv-card strong {
   font-size: 18px;
