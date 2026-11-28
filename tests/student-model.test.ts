@@ -59,10 +59,10 @@ const fullReport = report({
   ],
 })
 
-test('base model starts at 50 everywhere', () => {
+test('base model starts at 30 everywhere', () => {
   const model = baseModel()
   assert.equal(SKILLS.length, 6)
-  for (const { id } of SKILLS) assert.equal(model.levels[id], 50)
+  for (const { id } of SKILLS) assert.equal(model.levels[id], 30)
   assert.equal(model.sessions, 0)
   assert.deepEqual(model.history, [])
 })
@@ -119,9 +119,9 @@ test('applySession moves levels, records reasons and does not mutate', () => {
   assert.deepEqual(model, baseModel())
   assert.equal(next.sessions, 1)
   assert.equal(next.lastLessonId, 'berger-full')
-  assert.equal(next.levels.complaint, 50)
-  assert.equal(next.levels.red_flags, 35) // 50 + 0.3 * (0 - 50)
-  assert.equal(next.levels.background, 65)
+  assert.equal(next.levels.complaint, 36)
+  assert.equal(next.levels.red_flags, 21) // 30 + 0.3 * (0 - 30)
+  assert.equal(next.levels.background, 51)
   assert.equal(next.history.length, 1)
   const change = next.history[0].changes.find((c) => c.skill === 'red_flags')!
   assert.deepEqual(change.reasons, [
