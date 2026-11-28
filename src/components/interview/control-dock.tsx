@@ -60,7 +60,7 @@ export function ControlDock({
                   ? 'Microphone muted'
                   : 'Microphone connected'
                 : 'Type a question for your patient.'
-              : 'Speak with Thomas live, or practice by text with prewritten replies.'}
+              : 'Speak with the patient live, or practice by text with prewritten replies.'}
           </p>
         </div>
       </div>

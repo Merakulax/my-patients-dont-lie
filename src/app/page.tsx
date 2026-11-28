@@ -35,8 +35,8 @@ export default function Room() {
   const report = phase === 'ended' && session?.report
   const turns = session?.turns ?? []
   const transcript = transcriptRows(turns, captions)
-  const name = session?.patient.name ?? 'Thomas Berger'
-  const age = session?.patient.age ?? 56
+  const name = session?.patient.name ?? null
+  const age = session?.patient.age ?? null
   const emotion = turns.at(-1)?.emotion ?? 'neutral'
   const status = active
     ? {

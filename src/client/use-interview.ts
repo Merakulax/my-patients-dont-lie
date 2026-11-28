@@ -141,9 +141,19 @@ export function useInterview() {
         ackTasks.current.has(t.id)
       )
         continue
-      const task = request(endpoint(key, 'display'), { id: t.id })
-        .then(() => {
+      const version = generation.current
+      const task = request<Snapshot>(endpoint(key, 'display'), { id: t.id })
+        .then((confirmed) => {
           acked.current.add(t.id)
+          // The answer carries the session after the confirmation, so the name plate can follow at once.
+          if (
+            id.current === key &&
+            version === generation.current &&
+            !endPending.current
+          ) {
+            latestRendered.current = ++refreshVersion.current
+            setSession(confirmed)
+          }
         })
         .catch((e) => {
           setError(message(e))
