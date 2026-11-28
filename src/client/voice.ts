@@ -4,6 +4,7 @@ import { captureConstraints, loadMicrophoneFilter } from './microphone'
 import { calibrateRoomMicrophone, type MicCheck } from './crowded-room'
 
 type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
+export type MicMode = 'hold' | 'hands-free' | 'crowded'
 type Callbacks = {
   micCheck: (step: MicCheck) => void
   manualMic: () => void
@@ -253,29 +254,31 @@ export function createVoice(cb: Callbacks) {
         break
     }
   }
-  async function start(crowdedRoom: boolean) {
+  async function start(micMode: MicMode = 'hold') {
     if (!navigator.mediaDevices?.getUserMedia)
       throw new Error(
         'Microphone access needs localhost or HTTPS. You can also start a text session.',
       )
     await ctx.resume()
-    if (!crowdedRoom) filter = await loadMicrophoneFilter()
+    if (micMode === 'hands-free') filter = await loadMicrophoneFilter()
     if (closed || finishing) {
       filter?.close()
       throw new Error('Connection cancelled.')
     }
     const stream = await navigator.mediaDevices.getUserMedia({
       // Some capture devices only honor noiseSuppression when the track is opened.
-      audio: crowdedRoom
-        ? { ...captureConstraints(true), autoGainControl: false }
-        : captureConstraints(!filter?.available),
+      audio:
+        micMode === 'hands-free'
+          ? captureConstraints(!filter?.available)
+          : { ...captureConstraints(true), autoGainControl: false },
     })
     if (closed || finishing) {
       stream.getTracks().forEach((t) => t.stop())
       throw new Error('Connection cancelled.')
     }
     local = stream
-    if (crowdedRoom) {
+    manualMic = micMode === 'hold'
+    if (micMode === 'crowded') {
       roomMic = await calibrateRoomMicrophone(
         ctx,
         stream,
@@ -288,9 +291,9 @@ export function createVoice(cb: Callbacks) {
         throw new Error('Connection cancelled.')
       }
       manualMic = !roomMic
-      if (manualMic) cb.manualMic()
       cb.micCheck(null)
     }
+    if (manualMic) cb.manualMic()
     outgoing = roomMic?.stream ?? filter?.connect(stream) ?? stream
     enableMicrophone(false)
     for (const track of outgoing.getAudioTracks())
@@ -360,7 +363,7 @@ export function createVoice(cb: Callbacks) {
     },
     mute: (muted: boolean) => enableMicrophone(!muted && !finishing && !closed),
     switchToHoldToSpeak: () => {
-      if (!roomMic || manualMic || closed || finishing) return
+      if (manualMic || closed || finishing) return
       manualMic = true
       enableMicrophone(false)
       cb.manualMic()

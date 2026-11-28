@@ -1,8 +1,9 @@
 'use client'
 
 import { Keyboard, Mic, Play } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { MicCheck } from '@/client/crowded-room'
+import type { MicMode } from '@/client/voice'
 import type { Mode } from '@/shared/session'
 import { CASES, lengthLine, type CaseChoice, type CaseLength } from './cases'
 import { playTestTone, useMicLevel } from './use-mic-level'
@@ -12,7 +13,7 @@ type Props = {
   cases?: CaseChoice[]
   phase: string
   hasSession: boolean
-  onStart: (mode: Mode, crowded: boolean) => void | Promise<void>
+  onStart: (mode: Mode, micMode: MicMode) => void | Promise<void>
   micCheck?: MicCheck
   cancelling?: boolean
   cancelFailed?: boolean
@@ -32,18 +33,12 @@ export function StartScreen({
 }: Props) {
   const [chosen, setChosen] = useState(cases[0]?.caseId)
   const mic = useMicLevel()
-  const [crowded, setCrowded] = useState(false)
-  useEffect(() => {
-    setCrowded(
-      new URLSearchParams(window.location.search).get('mic') === 'crowded' ||
-        localStorage.getItem('rounds.crowdedRoom') === 'true',
-    )
-  }, [])
+  const [micMode, setMicMode] = useState<MicMode>('hold')
   const waiting = phase === 'idle'
   const connecting = phase !== 'idle' && hasSession
   const begin = (mode: Mode) => {
     mic.stop()
-    void onStart(mode, crowded)
+    void onStart(mode, micMode)
   }
   const stateText =
     mic.state === 'testing'
@@ -139,19 +134,16 @@ export function StartScreen({
             </button>
           </div>
           <label className="mic-mode">
-            <input
-              type="checkbox"
-              checked={crowded}
+            Voice control
+            <select
+              value={micMode}
               disabled={!waiting}
-              onChange={(event) => {
-                setCrowded(event.target.checked)
-                localStorage.setItem(
-                  'rounds.crowdedRoom',
-                  String(event.target.checked),
-                )
-              }}
-            />
-            Crowded room
+              onChange={(event) => setMicMode(event.target.value as MicMode)}
+            >
+              <option value="hold">Hold Space to speak</option>
+              <option value="hands-free">Hands-free</option>
+              <option value="crowded">Hands-free with room check</option>
+            </select>
           </label>
         </section>
         <hr className="start-rule" />

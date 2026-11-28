@@ -21,21 +21,22 @@ Set `OPENAI_API_KEY` in `.env.local` or the server environment to enable live vo
 An existing `.env` also works.
 Run `npm run dev` and open [the consultation room](http://127.0.0.1:3000).
 
-Choose **Start voice interview**, allow microphone access, and speak when Thomas finishes or interrupt him naturally.
-For a laptop microphone at a busy event, select **Crowded room** before starting.
-Let nearby conversation continue during the room check, then say the displayed phrase at your normal distance and volume.
-The check runs locally before the call connects.
-Chrome uses echo cancellation and native noise suppression with automatic gain disabled so the app can compare the levels of your voice and the room.
-When the levels are distinct, speak normally to interrupt Thomas.
-If a louder group arrives during the call, choose **Switch to hold to speak**.
-If the check cannot distinguish the levels, hold **Hold to speak** while asking a question and release it when finished.
-The button also works with Space or Enter while focused.
-Another person speaking as loudly into the same microphone can still be picked up while it is open.
+Choose **Start voice interview** and allow microphone access.
+Every new voice interview starts in **Hold Space to speak** mode, with the microphone closed.
+Hold Space to ask a question or interrupt the patient, then release it as soon as you finish.
+On a touch screen, press and hold **Hold to speak**.
+Space types normally in the question field and keeps its usual action on other buttons.
+The microphone closes if the interview tab loses focus.
 
-Standard voice mode runs RNNoise in the browser to reduce fan noise and keyboard sounds before sending microphone audio to Realtime.
-It keeps echo cancellation and automatic microphone gain enabled where supported, and streams continuously so quiet words and the start of an interruption can reach the transcriber.
-The filter loads from the app and falls back to the browser’s microphone processing if unavailable.
-You can mute the microphone or type a question during a voice call.
+To speak without holding a key, choose **Hands-free** under **Voice control** before starting.
+This mode runs RNNoise in the browser to reduce fan noise and keyboard sounds while keeping echo cancellation and automatic gain where supported.
+If the filter is unavailable, the app uses the browser’s microphone processing.
+For hands-free use on a laptop in a busy room, choose **Hands-free with room check**.
+Let nearby conversation continue during the room check, then say the displayed phrase at your normal distance and volume.
+The check runs locally before connecting and falls back to hold-to-speak when your voice and the surrounding voices have similar levels.
+Both hands-free modes offer **Switch to hold to speak** during the call.
+While the microphone is open, another person speaking as loudly into it can still be picked up.
+You can also type a question during any call.
 After a pause, captions appear as the transcriber processes your speech and settle into a final transcript.
 Thomas listens to the microphone audio directly.
 If his reading differs from a final caption, expand **What Thomas heard** to see which words guided the reply.

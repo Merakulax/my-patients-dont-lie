@@ -112,6 +112,7 @@ test('live Realtime receives a synthetic spoken question and returns audible cas
   })
   try {
     await page.goto('/')
+    await page.getByRole('combobox', { name: 'Voice control' }).selectOption('hands-free')
     await page.getByRole('button', { name: 'Start voice interview' }).click()
     await expect
       .poll(

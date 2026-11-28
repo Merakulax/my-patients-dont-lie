@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react'
 import type { Mode, Snapshot } from '../shared/session'
-import { createVoice, type Voice } from './voice'
+import { createVoice, type MicMode, type Voice } from './voice'
 import type { MicCheck } from './crowded-room'
 import type { Caption } from './captions'
 
@@ -176,7 +176,7 @@ export function useInterview() {
       ackTasks.current.set(t.id, task)
     }
   }, [phase, session])
-  async function start(mode: Mode, crowdedRoom = false) {
+  async function start(mode: Mode, micMode: MicMode = 'hold') {
     if (locked.current || id.current) return
     locked.current = true
     const version = ++generation.current
@@ -232,7 +232,7 @@ export function useInterview() {
           post: (action, data) => request(endpoint(target, action), data),
         })
         voice.current = connection
-        await connection.start(crowdedRoom)
+        await connection.start(micMode)
       }
       if (generation.current !== version) return
       sessionStorage.setItem(storageKey, key)
@@ -354,19 +354,6 @@ export function useInterview() {
     voice.current?.hold(held)
     setMuted(!held)
   }, [])
-  useEffect(() => {
-    if (!manualMic || phase !== 'active') return
-    const release = () => holdMic(false)
-    const onVisibility = () => {
-      if (document.hidden) release()
-    }
-    window.addEventListener('blur', release)
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => {
-      window.removeEventListener('blur', release)
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
-  }, [manualMic, phase, holdMic])
   return {
     phase,
     micCheck,
