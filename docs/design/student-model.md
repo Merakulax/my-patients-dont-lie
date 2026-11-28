@@ -14,7 +14,8 @@ It is a demo. Everything here is computed from the report the scoring code alrea
 2. **Sound check pop-up.** Opens after "Start this lesson". Shows the tips (if chosen), the microphone test, and the voice or text start buttons. [Mock, desktop](student-model/sound-check-1280.png) · [phone](student-model/sound-check-390.png)
 3. **Interview.** Unchanged.
 4. **Quiz.** Optional, built in #62. Not part of this plan.
-5. **Results.** Three rings for this session, six skill bars with the change and its reasons, the next lesson, then the findings grouped by skill instead of one long list. [Mock, desktop](student-model/results-1280.png) · [phone](student-model/results-390.png)
+5. **Results reveal.** Two short animated steps: the three rings fill one after another ([mock](student-model/reveal-rings-1280.png) · [phone](student-model/reveal-rings-390.png)), then the six skill bars rise one by one ([mock](student-model/reveal-skills-1280.png)). The student can skip at any point.
+6. **Debrief.** The same rings and skills at rest, the next lesson, then the findings grouped by skill instead of one long list. [Mock, desktop](student-model/results-1280.png) · [phone](student-model/results-390.png)
 
 The mocks are static HTML in [`student-model/mock/`](student-model/mock/). They load the real `src/app/globals.css`, so the existing classes look exactly like the app. New classes start with `sm-` and live in `mock/mock.css`. Copy them into `globals.css` when you build a component.
 
@@ -42,7 +43,7 @@ The same goes for the three rings and for status chips such as "Deflection accep
 
 ## Levels and the update rule
 
-Each skill has a level from 0 to 100. A new student starts at 50 everywhere.
+Each skill has a level from 0 to 100. A new student starts at 30 everywhere. Starting low is deliberate: in the demo almost any reasonable interview makes the bars go up.
 
 ```
 after = round(before + 0.3 * (evidence - before))
@@ -93,23 +94,48 @@ type StudentModel = {
 ```
 
 - `applySession(model, report, sessionId, lessonId)` returns a new model. If `history` already has that `sessionId` it returns the model unchanged, so a reload never counts a session twice.
-- **Reset** replaces the model with the base model (all 50, no history).
-- **Demo profiles** let us show tailoring without playing five sessions first: "New student" (all 50), "Knows the facts, rushes the patient" (`complaint` 72, `red_flags` 65, `background` 70, `perspective` 35, `rapport` 30, `structure` 55), "Good listener, misses red flags" (`complaint` 48, `red_flags` 32, `background` 55, `perspective` 41, `rapport` 62, `structure` 58). They sit in the debug drawer, not in the student's view.
+- **Reset** replaces the model with the base model (all 30, no history).
+- **Demo profiles** let us show tailoring without playing five sessions first. They sit in the debug drawer, not in the student's view.
+
+| Profile | complaint | red_flags | background | perspective | rapport | structure | Recommended lesson |
+|---|---|---|---|---|---|---|---|
+| New student | 30 | 30 | 30 | 30 | 30 | 30 | Room 2 |
+| Knows the facts, rushes the patient | 62 | 55 | 60 | 30 | 25 | 45 | Room 1, short visit |
+| Good listener, misses warning signs | 50 | 22 | 45 | 41 | 62 | 50 | Room 3 |
 
 ## Lessons and the recommendation
 
-A lesson is a patient at a length. The catalog in `src/components/start/cases.ts` gains three fields per entry:
+A lesson is a patient at a length. The catalog in `src/components/start/cases.ts` has four patients today. Each lesson adds a room label, a length, a challenge and two focus skills:
 
 ```ts
-type Lesson = CaseChoice & {
-  lessonId: string        // e.g. 'berger-quick'
+type Lesson = {
+  lessonId: string        // e.g. 'gp-001-quick'
+  caseId: string
+  room: string            // what the student sees, e.g. 'Room 3'
   length: 'quick' | 'full'
-  challenge: 1 | 2 | 3    // 1 easy, 3 hard
+  challenge: 1 | 2 | 3    // shown as Easy, Medium, Hard
   focus: SkillId[]        // the two skills this lesson trains most
 }
 ```
 
-Today that gives two lessons from the one case: Berger quick (`challenge` 1, focus `complaint` and `red_flags`) and Berger full (`challenge` 2, focus `red_flags` and `perspective`). Each patient from #70 adds one or two more. The rule that the start screen never shows a name, a diagnosis or a symptom stays.
+| lessonId | caseId | Shown as | length | challenge | focus |
+|---|---|---|---|---|---|
+| `gp-002-full` | gp-002 | Room 2 | full | 1 Easy | `complaint`, `perspective` |
+| `gp-004-full` | gp-004 | Room 4 | full | 1 Easy | `complaint`, `structure` |
+| `gp-003-full` | gp-003 | Room 3 | full | 2 Medium | `red_flags`, `perspective` |
+| `gp-001-quick` | gp-001 | Room 1 · short visit | quick | 2 Medium | `red_flags`, `rapport` |
+| `gp-001-full` | gp-001 | Room 1 | full | 3 Hard | `background`, `rapport` |
+
+### What a lesson card says
+
+The current labels ("Matter of fact", "Answers what you ask", "Keeps a timeline") describe the patient's personality. They mean little to a student and give away how the patient will behave, which is part of what the student should find out. A lesson card therefore shows only things a student would know before walking into a consultation room:
+
+- the portrait,
+- the room ("Room 3"),
+- difficulty and time ("Medium · 5 minutes · 14 findings"),
+- on the recommended card, which of the student's skills it trains.
+
+No name, no diagnosis, no symptom, no personality. `manner` and `note` are no longer shown.
 
 `recommend(model, lessons)` is a pure function:
 
@@ -130,6 +156,17 @@ Two short tips per skill, hand-written, in `src/student/tips.ts`. They are about
 
 ## Results page
 
+### The reveal
+
+Straight after the interview (or the quiz), before the debrief, the student sees two short steps. This is the satisfying finish of the lesson.
+
+1. **Rings.** A dark stage panel with the heading "Here is how it went." The three rings start empty and fill one after another, outer to inner (History, Communication, Efficiency), about 700 ms each with a short pause between. Each percentage counts up while its ring fills. When the third ring stops, the overall number appears in the middle. Buttons: "Next: your skills" and "Skip to the debrief".
+2. **Skills.** The six skill rows appear at their old level. One after another, about 450 ms each, the bar moves to the new level and the change chip pops in. The heading sums it up from the data ("Four skills went up.", "Your skills held steady."). Button: "See the full debrief".
+
+Rules: the reveal plays once per session. A reload or a return to a finished session goes straight to the debrief. Skip always works, also mid-animation. With `prefers-reduced-motion` both steps show their final state at once. If the session was too short to update the skills, step 2 is left out.
+
+### The debrief page
+
 Top to bottom, replacing the three summary cards and the "Overall / Coverage / Communication / Efficiency" line:
 
 1. **This session:** three rings on the dark stage. History is `report.coverage`, Communication is `report.communication`, Efficiency is `report.efficiency`. The number in the middle is `report.overall`. One line explains the 70 / 20 / 10 weighting.
@@ -138,7 +175,7 @@ Top to bottom, replacing the three summary cards and the "Overall / Coverage / C
 4. **Your findings by skill:** six collapsible sections in skill order, the one with unresolved critical findings open first. Inside a fact skill: "Found" as compact lines with the turn number, "Missed" as the existing cards. Inside a communication skill: the existing dimension rows with their evidence. The evidence components in `src/components/debrief/` are reused as they are.
 5. **Full transcript**, unchanged.
 
-Motion: bars and rings fill once on load over about 600 ms. With `prefers-reduced-motion` they appear filled.
+On the debrief page the rings and bars are at rest. The motion belongs to the reveal.
 
 ## What we leave out
 
@@ -154,8 +191,8 @@ Motion: bars and rings fill once on load over about 600 ms. With `prefers-reduce
 | #69 patient draw and interactive finish | Parent of this plan. The random draw becomes the recommendation. The portrait reveal animation stays in #69 as polish on top of the lesson card. |
 | #62 optional quiz | Sits between interview and results. No overlap. The results page must work with and without a quiz result. |
 | #71 scoring page redesign and rubric | Its layout part is delivered by #79 and #81. #71 keeps the research rubric and the quiz weighting. The six skills here are the starting point for that rubric. |
-| #63 one interview mode | Changes the start buttons. The sound check pop-up (#78) shows whatever start buttons exist then. |
-| #70 more patients | Each new case file needs `challenge` and `focus` in the catalog. Until then the two Berger lessons carry the demo. |
+| #63 one interview mode | Merged. There is one "Start interview" button; the sound check pop-up (#78) carries it. |
+| #70 more patients | Merged: four patients. Their lessons are in the table above. A further patient needs one more row. |
 
 ## Build order
 
@@ -168,7 +205,7 @@ Each step is one issue and one small pull request.
 | 3 | #76 Keep the student model in the browser, with reset and demo profiles | step 1 |
 | 4 | #77 Start screen offers the recommended lesson | steps 2 and 3 |
 | 5 | #78 Sound check moves into a pop-up with tips | step 4 |
-| 6 | #79 Results page shows session rings and skill progress | step 3 |
+| 6 | #79 Results reveal (rings, then skills) and the top of the debrief | step 3 |
 | 7 | #81 Results page groups findings by skill | step 1 |
 
 Steps 1 and 2 can run in parallel with step 7's layout work. Steps 4 to 7 each touch different files.
