@@ -12,7 +12,7 @@ import { PatientStage } from '@/components/interview/patient-stage'
 import { StatusBar } from '@/components/interview/status-bar'
 import { TranscriptPanel } from '@/components/interview/transcript-panel'
 import { SessionGuide } from '@/components/session-guide'
-import type { CaseChoice } from '@/components/start/cases'
+import { LESSONS, type CaseChoice } from '@/components/start/cases'
 import { StartScreen } from '@/components/start/start-screen'
 
 export function Room({ cases }: { cases: CaseChoice[] }) {
@@ -51,7 +51,10 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   const turns = session?.turns ?? []
   // Once per finished session; a reload of the same session is a no-op in the model.
   const sessionId = session?.id
-  const lessonId = session?.length === 'quick' ? 'berger-quick' : 'berger-full'
+  const length = session?.length ?? 'full'
+  const lessonId =
+    LESSONS.find((l) => l.caseId === session?.caseId && l.length === length)
+      ?.lessonId ?? `${session?.caseId}-${length}`
   useEffect(() => {
     if (report && sessionId) record(report, sessionId, lessonId)
   }, [report, sessionId, lessonId, record])
