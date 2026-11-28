@@ -156,8 +156,13 @@ export function captureInput(
   return true
 }
 
+// A caption without a letter or digit, such as "..." from a breath, carries no words.
+export function hasWords(text?: string | null) {
+  return /[\p{L}\p{N}]/u.test(text ?? '')
+}
+
 function emptyTranscript(caption?: InputTranscript) {
-  return caption?.status === 'completed' && !caption.text?.trim()
+  return caption?.status === 'completed' && !hasWords(caption.text)
 }
 
 function markEmptyInput(turn: Turn) {

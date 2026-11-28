@@ -229,7 +229,7 @@ export function createVoice(cb: Callbacks) {
     const answer = (await cb.post('connect', { sdp: offer.sdp })) as {
       sdp: string
     }
-    if (closed) throw new Error('Connection cancelled.')
+    if (closed || finishing) throw new Error('Connection cancelled.')
     await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp })
     let timer: ReturnType<typeof setTimeout> | undefined
     try {

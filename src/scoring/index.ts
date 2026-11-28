@@ -369,7 +369,11 @@ export function evaluate(
     .map((f) => ({ id: f.id, truth: f.truth, status: f.status, hint: f.hint }))
   const criticalMisses = facts
     .filter(
-      (f) => f.critical && ['missed', 'deflection_accepted'].includes(f.status),
+      (f) =>
+        f.critical &&
+        ['missed', 'deflection_accepted', 'smoking_acknowledged'].includes(
+          f.status,
+        ),
     )
     .map((f) => f.truth)
   const seen = new Set<string>()

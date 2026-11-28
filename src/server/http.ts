@@ -25,12 +25,20 @@ export function failure(error: unknown) {
 }
 export async function body(req: Request): Promise<Record<string, unknown>> {
   const origin = req.headers.get('origin')
-  if (
-    origin &&
-    new URL(req.url).host !== new URL(origin).host &&
-    req.headers.get('host') !== new URL(origin).host
-  )
-    throw new RequestError(403, 'Use the interview page to make this request.')
+  if (origin) {
+    let host: string | undefined
+    try {
+      host = new URL(origin).host
+    } catch {}
+    if (
+      host === undefined ||
+      (new URL(req.url).host !== host && req.headers.get('host') !== host)
+    )
+      throw new RequestError(
+        403,
+        'Use the interview page to make this request.',
+      )
+  }
   if (!req.headers.get('content-type')?.includes('application/json'))
     throw new RequestError(415, 'Expected JSON.')
   const raw = await req.text()
