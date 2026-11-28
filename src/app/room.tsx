@@ -145,7 +145,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
               <aside className="side">
                 <TranscriptPanel
                   rows={transcript}
-                  name={name}
+                  name={session?.transcriptSpeakerName ?? name}
                   voice={voice}
                   phase={phase}
                   elapsedMs={

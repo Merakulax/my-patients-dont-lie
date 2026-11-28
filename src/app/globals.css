@@ -369,7 +369,9 @@ h1 {
 .feed {
   flex: 1;
   min-height: 185px;
-  height: 0;
+  background: var(--field);
+  /* Size the panel from the workstation, independently of the transcript length. */
+  contain: size;
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -408,31 +410,79 @@ footer span {
   color: var(--ink);
 }
 .turn {
-  padding: 8px 24px;
-  font-size: 16px;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 14px;
 }
-.turn b {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--accent);
+.turn:first-child {
+  margin-block-start: auto;
 }
-.turn p {
-  margin: 0 0 8px;
-  color: var(--ink-2);
+.transcript-message {
+  position: relative;
+  max-inline-size: 90%;
+  padding: 7px 14px 9px;
+  background: var(--bubble-fill);
+  border-radius: 18px;
   overflow-wrap: anywhere;
+  line-height: 1.4;
 }
-.turn small {
+.transcript-message::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 11px;
+  height: 12px;
+  background: radial-gradient(
+    ellipse 8px 12px at top left,
+    transparent 93%,
+    var(--bubble-fill) 100%
+  );
+  pointer-events: none;
+}
+.patient-message {
+  --bubble-fill: #e9e9ed;
+  align-self: flex-start;
+  border-bottom-left-radius: 6px;
+}
+.patient-message::after {
+  left: -5px;
+}
+.student-message {
+  --bubble-fill: #006cde;
+  align-self: flex-end;
+  border-bottom-right-radius: 6px;
+  color: #fff;
+}
+.student-message::after {
+  right: -5px;
+  transform: scaleX(-1);
+}
+.transcript-message b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.patient-message b {
+  color: #48484e;
+}
+.transcript-message p {
+  margin-top: 2px;
+}
+.turn > small {
   color: var(--muted);
   font-size: 14px;
 }
 .heard-reading {
-  margin: 0 0 8px;
-  color: var(--muted);
+  margin-top: 6px;
   font-size: 14px;
 }
 .heard-reading summary {
   cursor: pointer;
   width: fit-content;
+}
+.heard-reading summary:focus-visible {
+  outline-color: currentColor;
 }
 .composer {
   display: flex;
@@ -1467,6 +1517,7 @@ details[open] > summary .chevron {
   font-style: italic;
 }
 .turn .speaking-tag {
+  margin-inline-start: 6px;
   color: var(--muted);
   font-size: 12px;
   letter-spacing: 0.04em;

@@ -12,6 +12,7 @@ import {
   defaultCaseId,
   loadCase,
   type HistoryTurn,
+  type PatientCase,
 } from '../engine'
 import {
   decideVoice,
@@ -351,8 +352,10 @@ export function finish(s: Session) {
   save(s)
 }
 // The name plate fills in only once a delivered turn has actually said the name or the age.
-function disclosedIdentity(s: Session): Snapshot['patient'] {
-  const patientCase = sessionCase(s)
+function disclosedIdentity(
+  s: Session,
+  patientCase: PatientCase,
+): Snapshot['patient'] {
   const { name: fullName, age: fullAge } = patientCase.demographics
   const full = { name: fullName, age: fullAge }
   if (s.endedAt !== null) return full
@@ -379,12 +382,14 @@ function disclosedIdentity(s: Session): Snapshot['patient'] {
   return { name: name ? full.name : null, age: age ? full.age : null }
 }
 export function snapshot(s: Session): Snapshot {
+  const patientCase = sessionCase(s)
   return {
     id: s.id,
     caseId: s.profile,
     mode: s.mode,
     length: s.length ?? 'full',
-    patient: disclosedIdentity(s),
+    transcriptSpeakerName: patientCase.demographics.name,
+    patient: disclosedIdentity(s, patientCase),
     startedAt: s.startedAt,
     endedAt: s.endedAt,
     report: s.report,
