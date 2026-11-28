@@ -770,10 +770,6 @@ details[open] > summary .chevron {
 .review-card details p {
   padding-left: 0;
 }
-.db-small {
-  font-size: 14px;
-  color: var(--muted);
-}
 .report .db-diagnosis {
   font-size: 18px;
   font-weight: 600;
@@ -937,6 +933,57 @@ details[open] > summary .chevron {
   display: block;
   font-weight: 400;
   color: var(--muted);
+}
+.db-evidence {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.db-evidence-turn {
+  display: flex;
+  gap: 4px 20px;
+  flex-wrap: wrap;
+}
+.db-evidence-turn .db-source-body {
+  flex: 1 1 240px;
+}
+.report .db-understood p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.db-understood b {
+  font-weight: 500;
+}
+.db-heard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.db-meaning {
+  font-size: 14px;
+  color: var(--muted);
+}
+.db-heard-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 14px;
+}
+.db-heard-block .db-evidence {
+  flex: 0 0 auto;
+}
+.db-missed .db-evidence blockquote {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.report .db-missing {
+  font-size: 15px;
+  color: var(--ink);
 }
 .review-card {
   padding: 8px 28px;

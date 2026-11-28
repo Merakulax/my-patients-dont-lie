@@ -9,7 +9,6 @@ export function Steps() {
     <div className="db-steps">
       <ol aria-label="Progress">
         <li>Interview</li>
-        <li>Your findings</li>
         <li aria-current="step">
           <span>Debrief</span>
         </li>
@@ -72,10 +71,12 @@ export function Summary({
   report,
   summary,
   turns,
+  patient,
 }: {
   report: Grade
   summary: ReturnType<typeof summarize>
   turns: Map<string, ReviewTurn>
+  patient: string
 }) {
   return (
     <div className="db-summary-block">
@@ -110,7 +111,15 @@ export function Summary({
                   {d.evidence.length ? (
                     d.evidence.map((id) => {
                       const t = turns.get(id)
-                      return t && <QuestionEvidence key={id} turn={t} />
+                      return (
+                        t && (
+                          <QuestionEvidence
+                            key={id}
+                            turn={t}
+                            patient={patient}
+                          />
+                        )
+                      )
                     })
                   ) : (
                     <p>No specific turn was flagged for this dimension.</p>
@@ -122,12 +131,9 @@ export function Summary({
         </section>
         <section className="db-card" aria-labelledby="db-conclusion">
           <h2 id="db-conclusion" className="eyebrow">
-            Your conclusion
+            The case
           </h2>
-          <div>
-            <span className="db-small">The case</span>
-            <p className="db-diagnosis">{report.diagnosis}</p>
-          </div>
+          <p className="db-diagnosis">{report.diagnosis}</p>
         </section>
       </div>
       <p className="db-totals">

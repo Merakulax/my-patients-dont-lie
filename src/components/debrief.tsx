@@ -27,6 +27,7 @@ export function Debrief({
   )
   const summary = summarize(report)
   // An ended session always carries the full identity. The fallback covers renders without a session.
+  const first = (patient?.name ?? 'Thomas Berger').split(' ')[0]
   const shown = {
     name: patient?.name ?? 'Thomas Berger',
     age: patient?.age ?? 56,
@@ -71,10 +72,15 @@ export function Debrief({
             ))}
           </article>
         )}
-        <Summary report={report} summary={summary} turns={turns} />
+        <Summary
+          report={report}
+          summary={summary}
+          turns={turns}
+          patient={first}
+        />
         <Topics summary={summary} />
-        <Missed summary={summary} />
-        <Sources report={report} turns={turns} />
+        <Missed summary={summary} turns={turns} patient={first} />
+        <Sources report={report} turns={turns} patient={first} />
         <article className="review-card db-transcript">
           <details>
             <summary>
@@ -82,7 +88,7 @@ export function Debrief({
               <small>{turns.size} turns</small>
               <ChevronDown className="chevron" size={16} />
             </summary>
-            <Transcript turns={Array.from(turns.values())} />
+            <Transcript turns={Array.from(turns.values())} patient={first} />
           </details>
         </article>
       </section>
