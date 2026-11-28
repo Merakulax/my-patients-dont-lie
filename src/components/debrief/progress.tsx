@@ -80,6 +80,8 @@ export function RingsSvg({
   return (
     <svg
       viewBox="0 0 200 200"
+      width="188"
+      height="188"
       role="img"
       aria-label={label}
       shapeRendering="geometricPrecision"
@@ -96,13 +98,24 @@ export function RingsSvg({
         const full = value >= 100 && fills[i] >= 1
         return (
           <g key={ring.key} style={{ color: ring.color }}>
-            <circle className="track" cx="100" cy="100" r={ring.radius} />
+            <circle
+              className="track"
+              cx="100"
+              cy="100"
+              r={ring.radius}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="15"
+            />
             <circle
               className={'arc' + (full ? ' full' : '')}
               cx="100"
               cy="100"
               r={ring.radius}
+              fill="none"
               stroke="currentColor"
+              strokeWidth="15"
+              strokeLinecap="round"
               strokeDasharray={`${length} ${c}`}
               opacity={length > 0.5 ? 1 : 0}
             />
