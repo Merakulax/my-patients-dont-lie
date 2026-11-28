@@ -18,6 +18,7 @@ export function recommend<L extends Candidate>(
   model: StudentModel,
   lessons: L[],
 ): { lesson: L; target: 1 | 2 | 3; reason: string; focus: SkillId[] } {
+  if (!lessons.length) throw new Error('recommend needs at least one lesson')
   const target = targetChallenge(model)
   let best = lessons[0]
   let bestScore = -Infinity
@@ -35,12 +36,22 @@ export function recommend<L extends Candidate>(
   const focus = [...best.focus].sort(
     (a, b) => model.levels[a] - model.levels[b],
   )
-  return { lesson: best, target, reason: reasonFor(focus), focus }
+  return { lesson: best, target, reason: reasonFor(model, focus), focus }
 }
 
-function reasonFor(focus: SkillId[]) {
-  const names = focus.map((k) => NAMES[k])
-  if (names.length === 1) return `${names[0]} is the skill to train next.`
-  const head = names.slice(0, -1).join(', ')
-  return `${head} and ${names[names.length - 1]} are your ${names.length === 2 ? 'two ' : ''}weakest skills here.`
+function list(names: string[]) {
+  if (names.length < 2) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+// Only claims "weakest" when the focus skills really are the lowest overall.
+function reasonFor(model: StudentModel, focus: SkillId[]) {
+  const names = list(focus.map((k) => NAMES[k]))
+  if (!names) return 'A good lesson to start with.'
+  if (model.sessions === 0) return `A good first visit to practise ${names}.`
+  const ranked = Object.values(model.levels).sort((a, b) => a - b)
+  const cutoff = ranked[focus.length - 1]
+  if (focus.every((k) => model.levels[k] <= cutoff))
+    return `${names} ${focus.length > 1 ? 'are your weakest skills' : 'is your weakest skill'}.`
+  return `Practises ${names}, where you have room to grow.`
 }

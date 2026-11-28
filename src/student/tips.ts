@@ -3,8 +3,8 @@ import type { SkillId } from './model'
 // Technique only. No tip names a patient, a diagnosis or a symptom.
 export const TIPS: Record<SkillId, [string, string]> = {
   complaint: [
-    'Ask one open question first, then let the patient finish before you narrow down.',
     'Work through when it began, what makes it better or worse, and how it feels.',
+    'Ask one open question first, then let the patient finish before you narrow down.',
   ],
   red_flags: [
     'Before you close, ask about the signs that would make this urgent.',
@@ -28,7 +28,11 @@ export const TIPS: Record<SkillId, [string, string]> = {
   ],
 }
 
-// One tip per focus skill of the lesson, in focus order.
-export function tipsFor(lesson: { focus: SkillId[] }) {
-  return lesson.focus.map((skill) => ({ skill, tip: TIPS[skill][0] }))
+// One tip per focus skill of the lesson, in focus order. Pass the session
+// count as `variant` so the same skill shows its other tip next time.
+export function tipsFor(lesson: { focus: SkillId[] }, variant = 0) {
+  return lesson.focus.map((skill) => ({
+    skill,
+    tip: TIPS[skill][variant % 2],
+  }))
 }
