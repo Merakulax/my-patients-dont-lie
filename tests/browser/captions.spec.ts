@@ -8,7 +8,7 @@ test('the live transcript replaces provisional words and merges early captions w
   const snapshot = (): Snapshot => ({
     id: 'caption-test',
     mode: 'voice',
-    patient: { name: 'Thomas Berger', age: 56 },
+    patient: { name: null, age: null },
     startedAt: Date.now() - 10000,
     endedAt: null,
     report: null,
@@ -112,7 +112,9 @@ test('the live transcript replaces provisional words and merges early captions w
     item_id: 'breath',
     transcript: '',
   })
-  await expect(page.getByText('Patient speaking', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('Patient speaking', { exact: true }),
+  ).toBeVisible()
   await emit({ type: 'output_audio_buffer.stopped', response_id: 'patient' })
   await emit({ type: 'input_audio_buffer.committed', item_id: 'first' })
   await emit({
@@ -155,9 +157,15 @@ test('the live transcript replaces provisional words and merges early captions w
       text: "No, I don't really work out.",
     },
   ]
-  await expect(log.getByText('So you took water.', { exact: true })).toBeVisible()
-  await log.getByText('What Thomas heard', { exact: true }).click({ timeout: 5000 })
-  await expect(log.getByText("So you don't work out at all?", { exact: true })).toBeVisible()
+  await expect(
+    log.getByText('So you took water.', { exact: true }),
+  ).toBeVisible()
+  await log
+    .getByText('What the patient heard', { exact: true })
+    .click({ timeout: 5000 })
+  await expect(
+    log.getByText("So you don't work out at all?", { exact: true }),
+  ).toBeVisible()
   await emit({
     type: 'conversation.item.input_audio_transcription.failed',
     item_id: 'second',

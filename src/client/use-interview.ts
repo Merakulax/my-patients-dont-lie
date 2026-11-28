@@ -52,6 +52,15 @@ export function useInterview() {
   const displayed = useRef(new Set<string>())
   const acked = useRef(new Set<string>())
   const ackTasks = useRef(new Map<string, Promise<void>>())
+  const listeners = useRef(new Set<(event: unknown) => void>())
+  const debug = useRef({
+    subscribe: (fn: (event: unknown) => void) => {
+      listeners.current.add(fn)
+      return () => void listeners.current.delete(fn)
+    },
+    stats: () => voice.current?.stats() ?? null,
+    connectionState: () => voice.current?.connectionState() ?? null,
+  }).current
   const endpoint = (key: string, action: string) =>
     api + '/' + key + (action ? '/' + action : '')
   const refresh = useCallback(async () => {
@@ -141,9 +150,19 @@ export function useInterview() {
         ackTasks.current.has(t.id)
       )
         continue
-      const task = request(endpoint(key, 'display'), { id: t.id })
-        .then(() => {
+      const version = generation.current
+      const task = request<Snapshot>(endpoint(key, 'display'), { id: t.id })
+        .then((confirmed) => {
           acked.current.add(t.id)
+          // The answer carries the session after the confirmation, so the name plate can follow at once.
+          if (
+            id.current === key &&
+            version === generation.current &&
+            !endPending.current
+          ) {
+            latestRendered.current = ++refreshVersion.current
+            setSession(confirmed)
+          }
         })
         .catch((e) => {
           setError(message(e))
@@ -195,6 +214,7 @@ export function useInterview() {
           },
           error: setError,
           refresh,
+          event: (e) => listeners.current.forEach((fn) => fn(e)),
           post: (action, data) => request(endpoint(target, action), data),
         })
         voice.current = connection
@@ -329,5 +349,6 @@ export function useInterview() {
     end,
     reset,
     toggleMute,
+    debug,
   }
 }

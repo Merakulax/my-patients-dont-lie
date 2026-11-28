@@ -14,6 +14,7 @@ type Callbacks = {
   error: (message: string) => void
   caption: (caption: Caption) => void
   refresh: () => void
+  event?: (event: unknown) => void
   post: (action: string, data: object) => Promise<unknown>
 }
 export type Voice = ReturnType<typeof createVoice>
@@ -149,6 +150,7 @@ export function createVoice(cb: Callbacks) {
     } catch {
       return
     }
+    cb.event?.(event)
     // Timers slow down in a background tab, messages do not: every event of a playing reply is a chance to hear it.
     if (response && !check.heard && sample()) clearTimeout(ackTimer)
     const itemId = event.item_id
@@ -309,6 +311,8 @@ export function createVoice(cb: Callbacks) {
     close,
     submit,
     lastPlayback: () => playback,
+    stats: () => peer.getStats(),
+    connectionState: () => peer.connectionState,
     pendingInputItem: () => pendingInputItem,
     finishInput: () => {
       finishing = true

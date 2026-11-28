@@ -14,10 +14,11 @@ import {
 } from '../engine/disclosure'
 import { pendingAudit } from './speech-audit'
 import type { SpeechAudit } from '../scoring/claims'
-import { evaluate } from '../scoring'
+import { evaluate, quickScope } from '../scoring'
 import {
   hasWords,
   type InputTranscript,
+  type Length,
   type Mode,
   type Snapshot,
   type VisibleTurn,
@@ -59,6 +60,8 @@ export type Session = {
   profile: 'cardio-001-berger'
   state: ReturnType<typeof createPatient>
   mode: Mode
+  // Sessions saved before quick cases have no length and are full ones.
+  length?: Length
   startedAt: number
   endedAt: number | null
   closingAt?: number
@@ -82,7 +85,7 @@ const directory = () =>
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 const file = (id: string) => path.join(directory(), id + '.json')
 
-export function createSession(mode: Mode) {
+export function createSession(mode: Mode, length: Length = 'full') {
   const token = randomBytes(32).toString('hex')
   const s: Session = {
     version: 1,
@@ -90,6 +93,7 @@ export function createSession(mode: Mode) {
     profile: 'cardio-001-berger',
     authHash: hash(token),
     mode,
+    length,
     state: createPatient(randomUUID()),
     startedAt: Date.now(),
     endedAt: null,
@@ -314,14 +318,46 @@ export function finish(s: Session) {
     if (t.inputTranscript?.status === 'pending')
       t.inputTranscript = { status: 'failed' }
   }
-  s.report = evaluate(s.turns, s.startedAt, s.endedAt)
+  s.report = evaluate(
+    s.turns,
+    s.startedAt,
+    s.endedAt,
+    s.length === 'quick' ? quickScope() : undefined,
+  )
   save(s)
+}
+// The name plate fills in only once a delivered turn has actually said the name or the age.
+function disclosedIdentity(s: Session): Snapshot['patient'] {
+  const full = { name: 'Thomas Berger', age: 56 }
+  if (s.endedAt !== null) return full
+  let name = false
+  let age = false
+  for (const t of s.turns) {
+    if (t.deliveredAt === null) continue
+    if (s.mode === 'text') {
+      if (
+        t.decision.lines.some(
+          (l) => l.id === 'id.name_age' && l.kind === 'revealed',
+        )
+      )
+        name = age = true
+    } else if (t.audit?.status === 'verified' && !t.audit.deviations.length) {
+      for (const hit of t.audit.supported) {
+        if (hit.id !== 'id.name_age' || !hit.quote.trim()) continue
+        if (!t.say.includes(hit.quote)) continue
+        if (hit.part === 0) name = true
+        if (hit.part === 1) age = true
+      }
+    }
+  }
+  return { name: name ? full.name : null, age: age ? full.age : null }
 }
 export function snapshot(s: Session): Snapshot {
   return {
     id: s.id,
     mode: s.mode,
-    patient: { name: 'Thomas Berger', age: 56 },
+    length: s.length ?? 'full',
+    patient: disclosedIdentity(s),
     startedAt: s.startedAt,
     endedAt: s.endedAt,
     report: s.report,
@@ -358,6 +394,7 @@ export function exportRecord(s: Session) {
     .sort((a, b) => a - b)
   return {
     ...record,
+    length: s.length ?? 'full',
     gradingVersion: s.turns.some((t) => t.release)
       ? 'berger-semantic-v2'
       : 'berger-v1',

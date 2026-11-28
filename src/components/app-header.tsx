@@ -2,7 +2,13 @@
 
 import { CircleHelp } from 'lucide-react'
 
-export function AppHeader({ onOpenGuide }: { onOpenGuide: () => void }) {
+export function AppHeader({
+  onOpenGuide,
+  guideLabel = 'Session guide',
+}: {
+  onOpenGuide: () => void
+  guideLabel?: string
+}) {
   return (
     <header className="mast">
       <div className="mast-inner">
@@ -11,7 +17,7 @@ export function AppHeader({ onOpenGuide }: { onOpenGuide: () => void }) {
           Rounds
         </div>
         <button className="guide-link" onClick={onOpenGuide}>
-          <CircleHelp size={17} /> Session guide
+          <CircleHelp size={17} /> {guideLabel}
         </button>
       </div>
     </header>
