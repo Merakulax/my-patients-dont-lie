@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { Grade } from '../../shared/session'
-import type { SessionChange, SkillId } from '../../student/model'
+import {
+  skillForCategory,
+  type SessionChange,
+  type SkillId,
+} from '../../student/model'
 import {
   easeOut,
   RingsLegend,
@@ -13,7 +17,7 @@ import {
   skillInfo,
   type NextLessonView,
 } from './progress'
-import { summarize } from './summary'
+import { summarize, tryNext } from './summary'
 
 // Step 1 timing: "Interview complete" first, then the rings fill one by one.
 const INTRO_MS = 900
@@ -330,14 +334,19 @@ export function takeaways(
         body: found.truth,
       })
   }
-  for (const f of summary.missedFacts.slice(0, 2))
+  for (const f of summary.missedFacts.slice(0, 2)) {
+    // The skill name, not the report's category group ("Red flags").
+    const skill = skillForCategory(f.category)
+    const topic = skill ? skillInfo(skill).name : f.group
+    const next = tryNext(f, topic.toLowerCase())
     out.push({
       kind: 'gap',
-      title: f.hint ? `“${f.hint}”` : `Ask about ${f.group.toLowerCase()}`,
-      body: f.hint ? 'Try asking' : '',
-      topic: f.group,
+      title: next.text,
+      body: next.eyebrow,
+      topic,
       missed: f.truth,
     })
+  }
   return out
 }
 

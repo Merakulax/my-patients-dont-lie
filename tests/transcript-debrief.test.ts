@@ -24,7 +24,12 @@ const transcriptText =
   'Hello Mr. Turner, my name is Dr. Lee. Are you allergic to medicines?'
 function render(report: ReturnType<typeof evaluate>) {
   return renderToStaticMarkup(
-    createElement(Debrief, { report, id: 'example', patient: rudi, reset() {} }),
+    createElement(Debrief, {
+      report,
+      id: 'example',
+      patient: rudi,
+      reset() {},
+    }),
   )
 }
 
@@ -280,6 +285,9 @@ function audited(n: number, say: string, part: number, asked: string) {
 }
 const section = (html: string, id: string) =>
   html.slice(html.indexOf('id="' + id + '"'))
+// The findings by skill, up to the full transcript below them.
+const areas = (html: string) =>
+  section(html, 'db-areas').split('db-transcript')[0]
 
 test('a finding built from two turns shows each quote under its own turn', () => {
   const first = 'Penicillin and I do not get along.'
@@ -294,7 +302,7 @@ test('a finding built from two turns shows each quote under its own turn', () =>
   )
   const fact = report.facts.find((f) => f.id === 'allergy.penicillin')!
   assert.equal(fact.sources?.length, 2)
-  const html = section(render(report), 'db-sources').split('</ol>')[0]
+  const html = areas(render(report))
   const groups = html.split('db-evidence-turn').slice(1)
   const one = groups.find((g) => g.includes('Turn 1'))!
   const two = groups.find((g) => g.includes('Turn 2'))!
@@ -306,7 +314,7 @@ test('a finding built from two turns shows each quote under its own turn', () =>
   assert.ok(two.includes(fact.sources![1].meaning))
 })
 
-test('a partly disclosed finding shows what was heard and what is missing under Missed', () => {
+test('a partly disclosed finding shows what was heard and what is missing under its skill', () => {
   const say = 'Penicillin and I do not get along.'
   const report = evaluate(
     [audited(1, say, 0, 'Do you have any allergies?')],
@@ -316,12 +324,7 @@ test('a partly disclosed finding shows what was heard and what is missing under 
   const fact = report.facts.find((f) => f.id === 'allergy.penicillin')!
   assert.equal(fact.status, 'partially_disclosed')
   const html = render(report)
-  const missed = html.slice(
-    html.indexOf('id="db-missed"'),
-    html.indexOf('id="db-sources"') > 0
-      ? html.indexOf('id="db-sources"')
-      : undefined,
-  )
+  const missed = areas(html).slice(areas(html).indexOf('Opportunities'))
   assert.ok(missed.includes('Partially disclosed (1/2)'))
   assert.ok(missed.includes('“' + say + '”'))
   assert.ok(missed.includes('Turn 1'))
@@ -330,7 +333,7 @@ test('a partly disclosed finding shows what was heard and what is missing under 
   assert.ok(missed.includes('Still missing</b> ' + fact.missing![0]))
 })
 
-test('an accepted deflection shows the patient’s words under Missed', () => {
+test('an accepted deflection shows the patient’s words with a follow-up nudge', () => {
   const question = 'Do you smoke?'
   const say = 'Now and then.'
   const base = audited(1, say, 0, question)
@@ -353,10 +356,12 @@ test('an accepted deflection shows the patient’s words under Missed', () => {
   const fact = report.facts.find((f) => f.id === 'soc.smoking')!
   assert.equal(fact.status, 'smoking_acknowledged')
   const html = render(report)
-  const missed = html.slice(html.indexOf('id="db-missed"'))
+  const missed = areas(html).slice(areas(html).indexOf('Opportunities'))
   assert.ok(missed.includes('“' + say + '”'))
   assert.ok(missed.includes(fact.label))
-  assert.match(missed, /You did not follow this up/)
+  assert.match(missed, /The patient hinted at this\. Follow up next time\./)
+  // The status chip explains itself.
+  assert.match(missed, /aria-label="About Smoking acknowledged/)
 })
 
 test('the debrief uses the patient’s first name and only the steps that exist', () => {

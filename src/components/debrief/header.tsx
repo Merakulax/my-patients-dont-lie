@@ -1,6 +1,5 @@
 import { Download, RotateCcw } from 'lucide-react'
 import type { Grade } from '../../shared/session'
-import type { summarize } from './summary'
 
 export function Steps() {
   return (
@@ -74,28 +73,5 @@ export function PatientLine({
         )}
       </div>
     </div>
-  )
-}
-
-export function Topics({ summary }: { summary: ReturnType<typeof summarize> }) {
-  return (
-    <section className="db-section" aria-labelledby="db-looked">
-      <h2 id="db-looked">Where you looked</h2>
-      <ul className="db-topics">
-        {summary.topics.map((topic) => (
-          <li key={topic.name}>
-            <span className="db-topic-name">{topic.name}</span>
-            <span className="db-segments" aria-hidden="true">
-              {topic.segments.map((hit, i) => (
-                <span key={i} className={hit ? 'hit' : 'miss'} />
-              ))}
-            </span>
-            <span className="mono db-topic-count">
-              {topic.found} of {topic.total}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
