@@ -5,6 +5,7 @@ import { useInterview } from '@/client/use-interview'
 import { transcriptRows } from '@/client/captions'
 import { AppHeader } from '@/components/app-header'
 import { Debrief } from '@/components/debrief'
+import { DebugMount } from '@/components/debug/debug-mount'
 import { CaseBrief } from '@/components/interview/case-brief'
 import { ControlDock } from '@/components/interview/control-dock'
 import { PatientStage } from '@/components/interview/patient-stage'
@@ -26,6 +27,7 @@ export default function Room() {
     reset,
     toggleMute,
     busy,
+    debug,
   } = useInterview()
   const [now, setNow] = useState(0)
   const guide = useRef<HTMLDialogElement>(null)
@@ -124,6 +126,7 @@ export default function Room() {
         )}
       </main>
       <SessionGuide ref={guide} />
+      <DebugMount {...{ debug, session, phase, activity, muted }} />
     </>
   )
 }

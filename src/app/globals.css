@@ -786,3 +786,131 @@ dialog ol,
 .start-actions .secondary {
   white-space: nowrap;
 }
+
+/* ===== Debug drawer ===== */
+.dbg-open {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  padding: 4px 10px;
+  border: 1px solid var(--stage-line-strong);
+  border-radius: 4px;
+  background: var(--stage);
+  color: var(--stage-accent);
+  font: 500 12px/1.4 var(--font-mono);
+  cursor: pointer;
+}
+.dbg {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  width: min(420px, 100vw);
+  overflow-y: auto;
+  padding: 0 12px 16px;
+  border-left: 1px solid var(--stage-line);
+  background: var(--stage);
+  color: var(--stage-ink);
+  font: 400 12px/1.45 var(--font-mono);
+}
+.dbg header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--stage);
+  border-bottom: 1px solid var(--stage-line);
+}
+.dbg header b {
+  flex: 1;
+  color: var(--stage-accent);
+}
+.dbg button {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--stage-line-strong);
+  border-radius: 4px;
+  background: var(--stage-2);
+  color: var(--stage-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.dbg h2 {
+  margin: 14px 0 6px;
+  color: var(--stage-muted);
+  font: 600 12px/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dbg p,
+.dbg ol,
+.dbg dl {
+  margin: 0;
+}
+.dbg p {
+  color: var(--stage-muted);
+}
+.dbg ol {
+  padding: 0;
+  list-style: none;
+}
+.dbg dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+}
+.dbg dt {
+  color: var(--stage-muted);
+}
+.dbg dd {
+  margin: 0;
+}
+.dbg-events {
+  max-height: 220px;
+  overflow-y: auto;
+}
+.dbg-events li {
+  padding: 1px 0;
+  overflow-wrap: anywhere;
+}
+.dbg-events span,
+.dbg-events em {
+  color: var(--stage-muted);
+  font-style: normal;
+}
+.dbg-turn {
+  padding: 8px;
+  margin-bottom: 6px;
+  border: 1px solid var(--stage-line);
+  border-radius: 4px;
+  background: var(--stage-2);
+  overflow-wrap: anywhere;
+}
+.dbg-q {
+  margin-bottom: 4px;
+  color: var(--stage-ink);
+  font-weight: 600;
+}
+.dbg-q b {
+  color: var(--stage-accent);
+}
+.dbg-row,
+.dbg-times {
+  color: var(--stage-muted);
+}
+.dbg-times {
+  margin-top: 4px;
+  color: var(--stage-listen);
+}
+.dbg-kind {
+  color: var(--stage-accent);
+  font-weight: 600;
+}
+.dbg-kind.deflected {
+  color: var(--stage-listen);
+}
