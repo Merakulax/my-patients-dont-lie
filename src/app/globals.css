@@ -373,7 +373,8 @@ h1 {
 .feed {
   flex: 1;
   min-height: 185px;
-  height: 0;
+  /* Size the panel from the workstation, independently of the transcript length. */
+  contain: size;
   overflow: auto;
   display: flex;
   flex-direction: column;

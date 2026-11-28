@@ -97,12 +97,28 @@ test('the live transcript replaces provisional words and merges early captions w
     item_id: 'first',
     delta: 'Roughly how many',
   })
-  await expect(log).toContainText('Roughly how many')
+  const newest = log.locator('.turn').first()
+  await expect(newest).toContainText('Roughly how many')
   await emit({
     type: 'conversation.item.input_audio_transcription.completed',
     item_id: 'first',
     transcript: 'Roughly how many a day?',
   })
+  await emit({
+    type: 'response.created',
+    response: { id: 'reply', metadata: { item: 'first' } },
+  })
+  await emit({ type: 'output_audio_buffer.started', response_id: 'reply' })
+  await emit({
+    type: 'response.output_audio_transcript.delta',
+    response_id: 'reply',
+    delta: 'About',
+  })
+  await expect(newest.locator('p')).toHaveText([
+    'Roughly how many a day?',
+    'About',
+  ])
+  await emit({ type: 'output_audio_buffer.stopped', response_id: 'reply' })
   turns = [
     {
       id: 'first',
@@ -116,7 +132,10 @@ test('the live transcript replaces provisional words and merges early captions w
       text: 'About twenty.',
     },
   ]
-  await expect(log).toContainText('About twenty.')
+  await expect(newest.locator('p')).toHaveText([
+    'Roughly how many a day?',
+    'About twenty.',
+  ])
   await expect(
     log.getByText('Roughly how many a day?', { exact: true }),
   ).toHaveCount(1)
