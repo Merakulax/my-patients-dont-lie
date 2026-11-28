@@ -1,18 +1,21 @@
 'use client'
 
 import { Info } from 'lucide-react'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
-// A small info button beside a name. Shows one sentence on hover, on keyboard
-// focus and on tap. Escape closes it.
+// Explains a name in one sentence on hover, on keyboard focus and on tap.
+// Escape closes it. With children, the whole row is the trigger and there is
+// no icon; without, a small info button sits beside the name.
 export function Explain({
   label,
   text,
   tone = 'paper',
+  children,
 }: {
   label: string
   text: string
   tone?: 'paper' | 'stage'
+  children?: ReactNode
 }) {
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -29,15 +32,19 @@ export function Explain({
   }, [open])
   return (
     <span
-      className={'explain' + (tone === 'stage' ? ' explain-stage' : '')}
+      className={
+        'explain' +
+        (children ? ' explain-row' : '') +
+        (tone === 'stage' ? ' explain-stage' : '')
+      }
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
       <button
         ref={button}
         type="button"
-        className="explain-button"
-        aria-label={`About ${label}`}
+        className={children ? 'explain-trigger' : 'explain-button'}
+        aria-label={children ? undefined : `About ${label}`}
         aria-describedby={open ? id : undefined}
         aria-expanded={open}
         onFocus={() => setOpen(true)}
@@ -56,7 +63,7 @@ export function Explain({
           }
         }}
       >
-        <Info size={14} aria-hidden="true" />
+        {children ?? <Info size={14} aria-hidden="true" />}
       </button>
       {open && (
         <span role="tooltip" id={id} ref={pop} className="explain-pop">

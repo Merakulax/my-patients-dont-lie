@@ -11,6 +11,8 @@
   --muted: #556060;
   --accent: #0e5e5a;
   --accent-hover: #083f3c;
+  /* Teal for small text on paper: darker so 12 to 15 px labels stay solid. */
+  --accent-ink: #0a4744;
   --on-accent: #ffffff;
   --accent-tint: #d5ebe7;
   --warn: #8a5200;
@@ -116,20 +118,40 @@ main {
   height: 32px;
 }
 .guide-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
+  display: grid;
+  place-items: center;
   margin-left: auto;
-  min-height: 48px;
+  width: 44px;
+  height: 44px;
   background: none;
-  border: 0;
-  border-radius: 8px;
-  padding: 8px 16px;
-  font-size: 14px;
-  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  padding: 0;
+  color: var(--accent-ink);
 }
 .guide-link:hover {
   background: var(--accent-tint);
+  border-color: var(--accent-tint);
+}
+.guide-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.guide-link:hover .guide-tip,
+.guide-link:focus-visible .guide-tip {
+  opacity: 1;
 }
 .eyebrow,
 .stage-overline {
@@ -1382,8 +1404,8 @@ details[open] > summary .chevron {
   color: var(--muted);
 }
 .mic-testing {
-  color: var(--accent);
-  font-weight: 500;
+  color: var(--accent-ink);
+  font-weight: 600;
 }
 .mic-denied {
   color: var(--warn);
@@ -1571,6 +1593,21 @@ details[open] > summary .chevron {
   text-align: left;
   white-space: normal;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.explain-row {
+  display: block;
+  margin-left: 0;
+}
+.explain-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: help;
 }
 .explain-stage .explain-button {
   color: var(--stage-muted);
