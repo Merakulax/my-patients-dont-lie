@@ -134,7 +134,7 @@ test('applySession moves levels, records reasons and does not mutate', () => {
   )!
   assert.deepEqual(
     structure.reasons.map((r) => r.text),
-    ['No closing summary (1/5).', 'Efficient questioning (5/5).'],
+    ['No closing summary (1/5).', 'Efficient questioning (100%).'],
   )
   for (const c of next.history[0].changes) assert.ok(c.reasons.length <= 2)
 })
