@@ -50,6 +50,8 @@ export type VisibleTurn = {
 }
 export type Snapshot = {
   id: string
+  transcriptSpeakerName: string
+  // Identity details disclosed during the interview, used for the stage name plate.
   patient: { name: string | null; age: number | null }
   mode: Mode
   length?: Length
