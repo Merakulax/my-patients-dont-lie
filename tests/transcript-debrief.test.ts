@@ -7,8 +7,9 @@ import { createPatient, decide, loadCase } from '../src/engine'
 import { evaluate } from '../src/scoring'
 import type { VisibleTurn } from '../src/shared/session'
 
+const rudi = { name: 'Rudi Kappel', age: 56 }
 const question =
-  'Hello, Mr Berger, my name is Dr Lee. Are you allergic to medicines?'
+  'Hello, Mr Kappel, my name is Dr Lee. Are you allergic to medicines?'
 const decision = decide(createPatient('transcript-review'), question, [])
 const turn = {
   id: 'spoken',
@@ -23,7 +24,7 @@ const transcriptText =
   'Hello Mr. Turner, my name is Dr. Lee. Are you allergic to medicines?'
 function render(report: ReturnType<typeof evaluate>) {
   return renderToStaticMarkup(
-    createElement(Debrief, { report, id: 'example', reset() {} }),
+    createElement(Debrief, { report, id: 'example', patient: rudi, reset() {} }),
   )
 }
 
@@ -80,7 +81,7 @@ test('a transcribed turn shows the student wording separately from what guided t
   assert.equal(item.question, question)
   const html = render(report)
   assert.ok(html.includes(transcriptText))
-  assert.ok(html.includes('Thomas understood'))
+  assert.ok(html.includes('Rudi understood'))
   assert.ok(html.includes(question))
 })
 
@@ -95,7 +96,7 @@ test('punctuation, case and spacing do not produce duplicate accounts of speech'
   const report = evaluate([item], 0, 3)
   assert.equal(report.timeline[0].interpretation, undefined)
   assert.equal(report.timeline[0].question, item.inputTranscript.text)
-  assert.doesNotMatch(render(report), /Thomas understood/)
+  assert.doesNotMatch(render(report), /Rudi understood/)
 })
 
 test('failed or unfinished transcription never quotes a guess as the clinician’s words', () => {
@@ -167,7 +168,7 @@ test('the case tool’s distinct reading is visible only when it classified a su
   assert.equal(report.timeline[0].interpretation, undefined)
   assert.equal(report.timeline[0].gateInterpretation, 'Do you smoke?')
   assert.match(render(report), /The case tool understood/)
-  assert.doesNotMatch(render(report), /Thomas understood/)
+  assert.doesNotMatch(render(report), /Rudi understood/)
   for (const gateQuestion of [item.question.toUpperCase(), transcriptText]) {
     const duplicated = evaluate(
       [
@@ -181,7 +182,7 @@ test('the case tool’s distinct reading is visible only when it classified a su
       3,
     )
     assert.equal('gateInterpretation' in duplicated.timeline[0], false)
-    assert.match(render(duplicated), /Thomas understood/)
+    assert.match(render(duplicated), /Rudi understood/)
   }
   const { decisionQuestionSource: _source, ...earlier } = item
   assert.equal(
@@ -211,13 +212,13 @@ test('the transcript identifies unanswered speech and distinguishes it from an i
     status: statuses[i],
   }))
   const html = renderToStaticMarkup(
-    createElement(Debrief, { report, id: 'example', sessionTurns, reset() {} }),
+    createElement(Debrief, { report, id: 'example', patient: rudi, sessionTurns, reset() {} }),
   )
   assert.match(html, /No speech recognized/)
   assert.match(html, /No completed patient reply/)
   assert.match(html, /Patient reply interrupted/)
   assert.match(html, /Model interpretation/)
-  assert.doesNotMatch(html, /Thomas understood/)
+  assert.doesNotMatch(html, /Rudi understood/)
 })
 
 test('the evidence list never shows an interrupted or unverified reply as a confirmed quote', () => {
@@ -237,7 +238,7 @@ test('the evidence list never shows an interrupted or unverified reply as a conf
     const html = renderToStaticMarkup(
       createElement(Debrief, {
         report,
-        id: 'example',
+        id: 'example', patient: rudi,
         sessionTurns,
         reset() {},
       }),
@@ -365,6 +366,6 @@ test('the debrief uses the patient’s first name and only the steps that exist'
     }),
   )
   assert.match(html, /Maria understood/)
-  assert.doesNotMatch(html, /Thomas understood|Thomas’s|<b>Thomas/)
+  assert.doesNotMatch(html, /Rudi understood|Rudi’s|<b>Rudi/)
   assert.doesNotMatch(html, /Your findings|Your conclusion/)
 })

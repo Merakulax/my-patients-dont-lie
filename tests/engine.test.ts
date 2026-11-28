@@ -201,7 +201,7 @@ test('listening, reflecting, and thanking make distinct conversational turns', (
   assert.equal(reflection.isQuestion, false)
   assert.deepEqual(reflection.events, [{ kind: 'empathy', delta: 0.1 }])
   assert.equal(ask('Alright, thank you very much.').isQuestion, false)
-  assert.match(ask('Thank you. Goodbye, Thomas.').say, /thank|bye|welcome/i)
+  assert.match(ask('Thank you. Goodbye, Rudi.').say, /thank|bye|welcome/i)
   assert.match(ask('Hello there.').say, /hello|morning|afternoon/i)
   assert.match(ask('Thanks. Are you allergic to anything?').say, /penicillin/i)
 })
@@ -240,7 +240,7 @@ test('the observed sequence gets specific answers, empathetic uptake and quantit
   for (let seed = 0; seed < 30; seed++) {
     const { ask } = interview(String(seed))
     ask('', true, true)
-    ask('Hello, Mr. Berger, my name is Alex. Could you confirm your name?')
+    ask('Hello, Mr. Kappel, my name is Alex. Could you confirm your name?')
     ask('What brings it on?', false)
     ask('How long does it usually last?')
     const idea = ask('What do you think is causing it?')

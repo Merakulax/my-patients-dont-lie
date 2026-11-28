@@ -19,7 +19,7 @@ import {
 import { callSettings } from '../src/server/realtime'
 
 const file = (): CaseFile =>
-  JSON.parse(readFileSync('cases/berger.json', 'utf8'))
+  JSON.parse(readFileSync('cases/kappel.json', 'utf8'))
 const fact = (c: CaseFile, id: string) => c.facts.find((f) => f.id === id)!
 
 // Puts a renamed copy of the case in its own folder and points the loader at it.
@@ -200,7 +200,7 @@ test('a session exported before cases were files re-grades to the same report', 
     record.report,
   )
   // Replaying the stored questions gives the stored answers.
-  const state = createPatient(record.state.seed)
+  const state = createPatient(record.state.seed, record.profile)
   for (const [index, turn] of record.turns.entries()) {
     const decision = decide(
       state,

@@ -1220,7 +1220,7 @@ details[open] > summary .chevron {
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 320px));
 }
 .start-patients {
-  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 220px));
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
 }
 .choice {
   display: flex;

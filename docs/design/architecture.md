@@ -1,7 +1,7 @@
 # Realtime patient interview
 
-One Realtime session hears the student and speaks as Thomas Berger.
-The Next.js server controls which case facts Thomas can disclose.
+One Realtime session hears the student and speaks as the selected patient.
+The Next.js server controls which case facts the patient can disclose.
 An independent text model reviews the patient’s spoken transcript for grading.
 
 ## One voice exchange
@@ -15,21 +15,21 @@ An independent text model reviews the patient’s spoken transcript for grading.
    The voice detector listens for the end of a thought, giving a student time to pause mid-question.
    Realtime classifies the original microphone item, with a short wait to filter empty captures.
    An independent transcription supplies the captions and receives vocabulary hints for the interview.
-   While Thomas is speaking, the server waits for recognized words before interrupting playback, or uses the committed audio if transcription explicitly fails.
+   While the patient is speaking, the server waits for recognized words before interrupting playback, or uses the committed audio if transcription explicitly fails.
    A capture that returns no words earns no student inquiry credit.
    The transcript distinguishes unanswered inputs from patient replies that began playing and were interrupted.
    With automatic replies disabled, the server requests a tool call for each committed student input.
    Realtime interprets the question, identifies conversational intent, and selects question topics and how specifically the student asked about them. [Realtime conversations](https://developers.openai.com/api/docs/guides/realtime-conversations)
 3. The patient tool validates that interpretation, resolves follow-ups using earlier student questions and delivered patient responses, and applies the case’s rapport and disclosure rules.
    If classification fails twice, the server can use an available audio interpretation with the local case matcher.
-   If only the automatic caption contains words, Thomas asks for clarification and the export records the fallback.
+   If only the automatic caption contains words, the patient asks for clarification and the export records the fallback.
    Its result gives the speaking model the permitted meanings, emotional disposition and conversational guidance for this turn.
    A listening signal such as “mm-hmm” can leave the floor with the student.
 4. Realtime speaks in character, choosing its own phrasing from the permitted information and prior conversation.
    The server records its actual output transcript and tracks playback separately.
    The case also controls the opening exchange.
 
-For example, Berger can acknowledge smoking on the first question.
+For example, Rudi Kappel can acknowledge smoking on the first question.
 After a delivered acknowledgment, a neutral, specific follow-up can elicit his usual daily amount or smoking duration even early in the visit.
 The patient can answer the part of the question that was asked. [Case and reveal rules](patient-data-and-scoring.md)
 
@@ -51,7 +51,7 @@ Interrupted replies earn no disclosure credit.
 A provisional review identifies unresolved evidence for the learner.
 The debrief displays the completed speech transcription as the student's question.
 When the case engine used different wording, the debrief includes its interpretation alongside the transcript so recognition differences are visible.
-If the model reading used to select case facts differs from both the transcript and the wording sent to Thomas, the debrief labels that reading separately.
+If the model reading used to select case facts differs from both the transcript and the wording sent to the patient, the debrief labels that reading separately.
 An unavailable transcription is shown as a gap.
 Legacy sessions retain their original interpretations and grades.
 The application did not store their original audio.

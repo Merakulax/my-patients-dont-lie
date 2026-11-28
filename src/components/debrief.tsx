@@ -3,6 +3,7 @@ import type { Grade, VisibleTurn } from '../shared/session'
 import { Transcript, type ReviewTurn } from './debrief/evidence'
 import { Missed, Sources } from './debrief/findings'
 import { PatientLine, Steps, Summary, Topics } from './debrief/header'
+import { casePortrait } from './start/cases'
 import { summarize } from './debrief/summary'
 
 export function Debrief({
@@ -11,9 +12,11 @@ export function Debrief({
   reset,
   sessionTurns,
   patient,
+  caseId,
 }: {
   report: Grade
   sessionTurns?: VisibleTurn[]
+  caseId?: string
   patient?: { name: string | null; age: number | null }
   id: string
   reset: () => void
@@ -26,12 +29,12 @@ export function Debrief({
     ]),
   )
   const summary = summarize(report)
-  // An ended session always carries the full identity. The fallback covers renders without a session.
-  const first = (patient?.name ?? 'Thomas Berger').split(' ')[0]
   const shown = {
-    name: patient?.name ?? 'Thomas Berger',
-    age: patient?.age ?? 56,
+    name: patient?.name ?? 'Patient',
+    age: patient?.age ?? null,
+    portrait: casePortrait(caseId, 'neutral'),
   }
+  const first = shown.name.split(' ')[0]
   return (
     <>
       <Steps />

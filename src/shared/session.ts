@@ -50,6 +50,7 @@ export type VisibleTurn = {
 }
 export type Snapshot = {
   id: string
+  caseId: string
   patient: { name: string | null; age: number | null }
   mode: Mode
   length?: Length

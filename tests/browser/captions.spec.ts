@@ -7,6 +7,7 @@ test('the live transcript replaces provisional words and merges early captions w
 }) => {
   let turns: VisibleTurn[] = []
   const snapshot = (): Snapshot => ({
+    caseId: 'gp-001',
     id: 'caption-test',
     mode: 'voice',
     patient: { name: null, age: null },
@@ -171,9 +172,9 @@ test('the live transcript replaces provisional words and merges early captions w
     await emit({
       type: 'conversation.item.input_audio_transcription.completed',
       item_id: 'last',
-      transcript: 'Thanks, Thomas.',
+      transcript: 'Thanks, Rudi.',
     })
-    await expect(log).toContainText('Thanks, Thomas.')
+    await expect(log).toContainText('Thanks, Rudi.')
   } finally {
     finishReview()
   }

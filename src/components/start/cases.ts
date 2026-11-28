@@ -1,22 +1,40 @@
-export type CaseChoice = {
-  caseId: string
-  manner: string
-  note: string
-  portrait: string
-}
+import type { Emotion } from '../../shared/session'
 
-// What the start screen may say about a patient: a manner and one line.
-// Never a name, a diagnosis or a symptom.
-export const CASES: CaseChoice[] = [
+export type CaseLength = { minutes: number; findings: number }
+export type CaseChoice = (typeof CASES)[number] & { length: CaseLength }
+
+// Students see a face and a conversational manner before learning the history.
+export const CASES = [
   {
-    caseId: 'cardio-001-berger',
+    caseId: 'gp-001',
     manner: 'Matter of fact',
     note: 'Answers what you ask',
-    portrait: '/patient/neutral.webp',
+    portraitDir: '/patient',
+  },
+  {
+    caseId: 'gp-002',
+    manner: 'Starts with a story',
+    note: 'Recalls the little details',
+    portraitDir: '/patient/02',
+  },
+  {
+    caseId: 'gp-003',
+    manner: 'Chooses words carefully',
+    note: 'Makes fine distinctions',
+    portraitDir: '/patient/03',
+  },
+  {
+    caseId: 'gp-004',
+    manner: 'Keeps a timeline',
+    note: 'Brings notes from home',
+    portraitDir: '/patient/04',
   },
 ]
 
-export type CaseLength = { minutes: number; findings: number }
+export function casePortrait(caseId: string | undefined, emotion: Emotion) {
+  const dir = CASES.find((c) => c.caseId === caseId)?.portraitDir ?? '/patient'
+  return `${dir}/${emotion}.webp`
+}
 
 export function lengthLine({ minutes, findings }: CaseLength) {
   return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} · ${findings} findings to uncover`

@@ -1,0 +1,363 @@
+{
+  "case_id": "gp-003",
+  "grading_id": "martens",
+  "area": "vestibular medicine",
+  "true_diagnosis": "Suspected benign paroxysmal positional vertigo",
+  "differentials": [
+    "Orthostatic hypotension",
+    "Central positional vertigo"
+  ],
+  "demographics": {
+    "name": "Helga Martens",
+    "age": 74,
+    "sex": "female",
+    "occupation": "Retired postal worker"
+  },
+  "setting": "General practice, unscheduled appointment.",
+  "persona": {
+    "traits": [
+      "deliberate",
+      "precise"
+    ],
+    "style": {
+      "vocabulary": "everyday English",
+      "phrasing": "Choose words carefully. Describe what moved, then leave a short pause for the next question."
+    },
+    "emotion_start": {
+      "emotion": "uneasy",
+      "intensity": 0.3
+    },
+    "emotion_triggers": [],
+    "rapport_start": 0.4,
+    "rapport_threshold": 0.5,
+    "opening_facts": [
+      "cc.spinning"
+    ],
+    "address_cue": "(?:mr|ms|mrs)\\.? martens|helga martens",
+    "cue_subjects": [
+      {
+        "cue": "ice.worry",
+        "words": "fall|stairs|grandson|pick[ -]?up|school"
+      }
+    ],
+    "voice": {
+      "name": "sage",
+      "role": "You are a patient trying to find the right word for a strange sensation. Speak English to the student.",
+      "speaker": "Choose words carefully. Describe what moved, then leave a short pause for the next question.",
+      "opening_guidance": "Explain in your own words what moved when you reached for the washing line. Begin with what brought you here. Save your name and age for an identity question. End when you have told your part of the story and give the student time to speak.",
+      "public_context": "Helga Martens is 74 and is attending general practice.",
+      "transcription_keywords": [
+        "Helga Martens",
+        "spinning",
+        "washing line",
+        "turning over"
+      ]
+    }
+  },
+  "opening_line": "Dizzy isn't quite the word for it.",
+  "facts": [
+    {
+      "id": "id.name_age",
+      "category": "identification",
+      "topic": "identity",
+      "clinical_weight": 1,
+      "difficulty": 1,
+      "patient_relevance": "medium",
+      "red_flag": false,
+      "truth": "Helga Martens, 74",
+      "patient_says": "Helga Martens. Seventy-four last month.",
+      "cue": "Can you confirm your name and age",
+      "specific_cue": "Can you confirm your name and age?",
+      "cues": {
+        "direct": "your (?:full )?name|who am i speaking|your age|how old|date of birth|your birthday|what.*call you|are you (?:ms\\.? |mrs\\.? |mr\\.? )?martens"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "Can you confirm your name and age?",
+      "parts": [
+        "The patient's name is Helga Martens.",
+        "The patient is 74 years old."
+      ]
+    },
+    {
+      "id": "cc.spinning",
+      "category": "chief_complaint",
+      "topic": "quality",
+      "clinical_weight": 3,
+      "difficulty": 1,
+      "patient_relevance": "high",
+      "red_flag": false,
+      "truth": "The yard seemed to spin while she reached up to hang laundry.",
+      "patient_says": "I reached up to peg out a sheet and the whole yard went round. The washing line was still in my hand.",
+      "cue": "What brought you in today",
+      "specific_cue": "What brought you in today?",
+      "cues": {
+        "direct": "what (?:brings|brought) you|what happened|how can i help|why.*(?:here|come)|what.*feel.*like|describe.*(?:dizz|feel)|room spin|faint or spin"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "What brought you in today?",
+      "revealed_meaning": "The yard seemed to spin as she looked up to peg a sheet on the washing line."
+    },
+    {
+      "id": "hpi.onset",
+      "category": "hpi",
+      "topic": "onset",
+      "clinical_weight": 2,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": false,
+      "truth": "The first spell was four days ago.",
+      "patient_says": "Four days ago. That was the morning I had the sheets out.",
+      "cue": "When did the spells start",
+      "specific_cue": "When did the spells start?",
+      "cues": {
+        "direct": "when.*(?:start|beg[ai]n|first)|how long.*(?:been|had)|since when"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "When did the spells start?"
+    },
+    {
+      "id": "hpi.position",
+      "category": "hpi",
+      "topic": "head_position",
+      "clinical_weight": 3,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": false,
+      "truth": "Looking up and rolling onto her right side in bed provoke spells.",
+      "patient_says": "Looking up does it. In bed it happens when I roll over to the right.",
+      "cue": "Do you get it when you turn over in bed",
+      "specific_cue": "Do you get it when you turn over in bed?",
+      "cues": {
+        "direct": "turn.*(?:head|bed|over)|roll|look.*up|position|trigger|bring.*on"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "Do you get it when you turn over in bed?",
+      "parts": [
+        "Looking up brings on symptoms.",
+        "Rolling onto the right side in bed triggers a spell."
+      ]
+    },
+    {
+      "id": "hpi.duration",
+      "category": "hpi",
+      "topic": "episode_duration",
+      "clinical_weight": 3,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": false,
+      "truth": "Spinning stops within about twenty seconds of holding still.",
+      "patient_says": "If I keep my head still, it's gone in about twenty seconds.",
+      "cue": "How long does the spinning last",
+      "specific_cue": "How long does the spinning last?",
+      "cues": {
+        "direct": "how long.*(?:last|spell|episode|at a time)|(?:minutes|seconds) or|duration|how long.*spin|how long.*dizz|hold still|keeping still"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "How long does the spinning last?"
+    },
+    {
+      "id": "hpi.between",
+      "category": "hpi",
+      "topic": "between_spells",
+      "clinical_weight": 2,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": false,
+      "truth": "Feels steady between spells.",
+      "patient_says": "Once it passes I can walk straight across the yard as usual.",
+      "cue": "How do you feel between spells",
+      "specific_cue": "How do you feel between spells?",
+      "cues": {
+        "direct": "between|walk straight|all the time|constant"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "How do you feel between spells?"
+    },
+    {
+      "id": "assoc.hearing",
+      "category": "associated",
+      "topic": "hearing",
+      "clinical_weight": 2,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": false,
+      "truth": "Hearing is unchanged and there is no ringing in her ears.",
+      "patient_says": "I hear the same as usual. No ringing, either.",
+      "cue": "Has your hearing changed or have your ears been ringing",
+      "specific_cue": "Has your hearing changed or have your ears been ringing?",
+      "cues": {
+        "direct": "hear|ringing|tinnitus|ear symptom"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "Has your hearing changed or have your ears been ringing?",
+      "parts": [
+        "Hearing is unchanged.",
+        "No ringing in the ears."
+      ]
+    },
+    {
+      "id": "rf.neurology",
+      "category": "red_flag",
+      "topic": "neurological_symptoms",
+      "clinical_weight": 3,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": true,
+      "truth": "No double vision, new weakness or trouble speaking during the spells.",
+      "patient_says": "I've seen one of everything the whole time. My arms and legs work, and my words come out fine.",
+      "cue": "Any double vision, weakness or difficulty speaking",
+      "specific_cue": "Any double vision, weakness or difficulty speaking?",
+      "cues": {
+        "direct": "double vision|weakness|weak.*(?:arm|leg)|slurr|speech|speaking"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "Any double vision, weakness or difficulty speaking?",
+      "parts": [
+        "No double vision.",
+        "No new limb weakness.",
+        "No difficulty speaking."
+      ]
+    },
+    {
+      "id": "rf.fall",
+      "category": "red_flag",
+      "topic": "falls_or_blackout",
+      "clinical_weight": 3,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": true,
+      "truth": "Caught the stair rail during one spell without falling or blacking out.",
+      "patient_says": "I grabbed the rail on the back steps once. Stayed on my feet and didn't black out.",
+      "cue": "Have you fallen or blacked out",
+      "specific_cue": "Have you fallen or blacked out?",
+      "cues": {
+        "direct": "fall|fallen|black.*out|pass.*out|faint|stair|rail"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "Have you fallen or blacked out?",
+      "parts": [
+        "Caught herself on a rail without falling.",
+        "No loss of consciousness."
+      ]
+    },
+    {
+      "id": "soc.routine",
+      "category": "social",
+      "topic": "home_routine",
+      "clinical_weight": 1,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": false,
+      "truth": "Lives alone and usually collects her grandson from school on Wednesdays.",
+      "patient_says": "I live on my own. On Wednesdays I walk down to school to fetch my grandson.",
+      "cue": "Who is at home with you",
+      "specific_cue": "Who is at home with you?",
+      "cues": {
+        "direct": "who.*(?:home|live)|live (?:alone|with)|home life|typical day|usual routine"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "Who is at home with you?",
+      "parts": [
+        "Lives alone.",
+        "Walks to collect her grandson from school on Wednesdays."
+      ]
+    },
+    {
+      "id": "soc.post",
+      "category": "social",
+      "topic": "occupation",
+      "clinical_weight": 1,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": false,
+      "truth": "Retired postal worker.",
+      "patient_says": "I did the post round here for thirty years. Retired now.",
+      "cue": "What did you do for work",
+      "specific_cue": "What did you do for work?",
+      "cues": {
+        "direct": "(?:do|did|where).*work|job|occupation|retired"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "What did you do for work?"
+    },
+    {
+      "id": "ice.idea",
+      "category": "ice",
+      "topic": "patient_explanation",
+      "clinical_weight": 1,
+      "difficulty": 2,
+      "patient_relevance": "medium",
+      "red_flag": false,
+      "truth": "Initially blamed her glasses for the spinning.",
+      "patient_says": "I blamed my glasses until it happened in bed. They were on the bedside table.",
+      "cue": "What do you think the dizziness might be",
+      "specific_cue": "What do you think the dizziness might be?",
+      "cues": {
+        "direct": "what.*(?:think|thought).*(?:caus|might|behind|explain|going on)|what.*put.*down to|your.*(?:theory|idea)"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "What do you think the dizziness might be?"
+    },
+    {
+      "id": "ice.worry",
+      "category": "ice",
+      "topic": "worries",
+      "clinical_weight": 2,
+      "difficulty": 4,
+      "patient_relevance": "high",
+      "red_flag": false,
+      "truth": "Worries about losing her footing while walking her grandson home.",
+      "patient_says": "It's the walk home with my grandson. What if I lose my footing when it's just the two of us?",
+      "cue": "What worries you about collecting your grandson",
+      "specific_cue": "What worries you about collecting your grandson?",
+      "cues": {
+        "direct": "worr|concern|afraid|scare",
+        "specific": "(?:worr|afraid|fear).*(?:grandson|school|pick.?up)|what if.*fall"
+      },
+      "deflection": "I've managed the steps on my own for years.",
+      "emotional_cue": {
+        "text": "Wednesday's school pickup has been on my mind since then.",
+        "fires_on": "rf.fall",
+        "meaning": "She is uneasy about a school pickup after nearly falling.",
+        "acknowledged_reply": "Yes. It's different when someone's holding your hand."
+      },
+      "debrief_hint": "What worries you about collecting your grandson?"
+    },
+    {
+      "id": "ice.goal",
+      "category": "ice",
+      "topic": "goals",
+      "clinical_weight": 2,
+      "difficulty": 2,
+      "patient_relevance": "high",
+      "red_flag": false,
+      "truth": "Wants to turn over in bed without setting off a spell.",
+      "patient_says": "I'd settle for being able to turn over in bed without setting the room off.",
+      "cue": "What would you most like to be able to do",
+      "specific_cue": "What would you most like to be able to do?",
+      "cues": {
+        "direct": "what.*(?:hop|want|like from|help with)|expectation|goal|would you most like"
+      },
+      "deflection": null,
+      "emotional_cue": null,
+      "debrief_hint": "What would you most like to be able to do?"
+    }
+  ],
+  "consistency_rules": [
+    "Each spell is brief and triggered by head movement. There is no dizziness between spells.",
+    "Helga caught the rail. She has not fallen or lost consciousness."
+  ],
+  "time_budget_s": 300
+}
