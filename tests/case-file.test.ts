@@ -61,7 +61,6 @@ test('a copied case under a new id plays as the renamed patient', async () => {
   await withRenamedCase(async (caseId) => {
     const { s } = createSession('text', 'full', caseId)
     assert.equal(s.profile, caseId)
-    assert.equal(snapshot(s).transcriptSpeakerName, 'Maria Keller')
     assert.deepEqual(snapshot(s).patient, { name: null, age: null })
     confirm(s, addTurn(s, 'who', 'Can you confirm your name and age?', 'typed'))
     assert.deepEqual(snapshot(s).patient, { name: 'Maria Keller', age: 61 })

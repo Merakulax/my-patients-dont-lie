@@ -68,7 +68,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   const emotion = turns.at(-1)?.emotion ?? 'neutral'
   const status = active
     ? {
-        listening: 'Listening',
+        listening: voice ? 'Listening' : 'Ready for your question',
         thinking: 'Thinking',
         speaking: 'Patient speaking',
         student: 'Your turn',
@@ -167,7 +167,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
               <aside className="side">
                 <TranscriptPanel
                   rows={transcript}
-                  name={session?.transcriptSpeakerName ?? name}
+                  name={name}
                   voice={voice}
                   phase={phase}
                   elapsedMs={

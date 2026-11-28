@@ -104,7 +104,11 @@ export function TranscriptPanel({
         ) : (
           <div className="empty">
             <span className="empty-icon">
-              <AudioLines size={28} strokeWidth={1.6} />
+              {voice ? (
+                <AudioLines size={28} strokeWidth={1.6} />
+              ) : (
+                <MessageSquareText size={28} strokeWidth={1.6} />
+              )}
             </span>
             <h3>No conversation yet</h3>
             <p>

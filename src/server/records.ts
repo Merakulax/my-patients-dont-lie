@@ -388,7 +388,6 @@ export function snapshot(s: Session): Snapshot {
     caseId: s.profile,
     mode: s.mode,
     length: s.length ?? 'full',
-    transcriptSpeakerName: patientCase.demographics.name,
     patient: disclosedIdentity(s, patientCase),
     startedAt: s.startedAt,
     endedAt: s.endedAt,
