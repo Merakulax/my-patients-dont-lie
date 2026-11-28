@@ -29,7 +29,7 @@ The loader refuses a case with errors.
 | `persona.opening_facts` | Fact ids the patient volunteers with the opening line. An invitation to tell the story also asks for these. |
 | `persona.address_cue` | Pattern for how a student addresses the patient by name, for example `mr\.? berger`. Counts towards the introduction. |
 | `persona.cue_subjects` | For each emotional cue, the words that name its subject. When an empathic remark names a subject, it only counts for that cue. Checked in order, first match decides. |
-| `persona.voice` | `name` is the Realtime voice. `role`, `speaker` and `opening_guidance` are the sentences that describe the patient to the voice model. `public_context` is what the evidence reviewer may know. `transcription_keywords` help the speech recognition. |
+| `persona.voice` | `name` is the Realtime voice. `role`, `speaker` and `opening_guidance` are the sentences that describe the patient to the voice model. Optional `short_opening_guidance` replaces `opening_guidance` for the short opening (the default, see `PATIENT_OPENING` in `.env.example`); the patient then says two short sentences with `opening_line` as a tone example. `public_context` is what the evidence reviewer may know. `transcription_keywords` help the speech recognition. |
 | `opening_line` | What the patient says first. |
 | `time_budget_s` | Time budget of the full interview. |
 | `quick` | Optional. `time_budget_s` and `fact_ids` of the short interview. |

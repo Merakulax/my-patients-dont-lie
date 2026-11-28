@@ -90,6 +90,7 @@ export type CaseFile = {
       role: string
       speaker: string
       opening_guidance: string
+      short_opening_guidance?: string
       public_context: string
       transcription_keywords: string[]
     }
@@ -355,6 +356,13 @@ export function validateCase(data: unknown): string[] {
         !voice.transcription_keywords.every(text)
       )
         errors.push('"persona.voice.transcription_keywords" must list texts.')
+      if (
+        voice.short_opening_guidance !== undefined &&
+        !text(voice.short_opening_guidance)
+      )
+        errors.push(
+          '"persona.voice.short_opening_guidance" must be a non-empty text.',
+        )
     }
   }
 

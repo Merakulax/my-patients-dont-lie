@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { openingEmotion } from './opening'
 import { loadCase, type Fact, type PatientCase } from './case/load'
 import {
   acknowledgesCue,
@@ -388,11 +389,13 @@ export function decide(
               patientCase.byId.get(l.id)?.rule === 'protected_work_concern'),
         )
       ? 'concerned'
-      : lines.some((l) => l.kind === 'deflected') || opening
-        ? 'guarded'
-        : events.some((e) => e.kind === 'empathy')
-          ? 'relieved'
-          : 'neutral'
+      : opening
+        ? openingEmotion(patientCase)
+        : lines.some((l) => l.kind === 'deflected')
+          ? 'guarded'
+          : events.some((e) => e.kind === 'empathy')
+            ? 'relieved'
+            : 'neutral'
   return {
     say,
     emotion,
