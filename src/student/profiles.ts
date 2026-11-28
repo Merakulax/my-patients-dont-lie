@@ -7,20 +7,13 @@ export type Profile = {
 }
 
 // Demo profiles for the debug drawer. They show tailoring without playing
-// several sessions first. 'weak-start' is for the live demo: low levels, so
-// a decent interview moves most bars up.
+// several sessions first. 'New student' follows baseModel(), which starts low
+// so a decent interview moves most bars up.
 export const PROFILES: Profile[] = [
   {
     id: 'new',
     name: 'New student',
-    levels: {
-      complaint: 50,
-      red_flags: 50,
-      background: 50,
-      perspective: 50,
-      rapport: 50,
-      structure: 50,
-    },
+    levels: baseModel().levels,
   },
   {
     id: 'rushes',
@@ -44,18 +37,6 @@ export const PROFILES: Profile[] = [
       perspective: 41,
       rapport: 62,
       structure: 58,
-    },
-  },
-  {
-    id: 'weak-start',
-    name: 'Demo: weak start',
-    levels: {
-      complaint: 38,
-      red_flags: 30,
-      background: 36,
-      perspective: 28,
-      rapport: 34,
-      structure: 32,
     },
   },
 ]

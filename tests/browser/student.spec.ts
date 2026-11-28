@@ -50,9 +50,11 @@ test('levels are saved once per session and survive a reload', async ({
 test('a demo profile can be loaded in the drawer', async ({ page }) => {
   await page.goto('/?debug=1&text')
   await page.getByRole('button', { name: 'Debug', exact: true }).click()
-  await page.getByRole('button', { name: 'Demo: weak start' }).click()
+  await page
+    .getByRole('button', { name: 'Good listener, misses red flags' })
+    .click()
   await expect(page.getByRole('region', { name: 'Student' })).toContainText(
-    /rapport\s*34/,
+    /rapport\s*62/,
   )
   await page.getByRole('button', { name: 'Reset' }).click()
 })
