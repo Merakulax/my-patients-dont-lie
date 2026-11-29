@@ -209,7 +209,8 @@
       "cue": "Does it wake you at night",
       "specific_cue": "Does it wake you at night?",
       "cues": {
-        "direct": "night|wak(?:e|ing)|sleep|cough|wok(?:e|en)"
+        "direct": "night|wak(?:e|ing)|wok(?:e|en)|sleep|slept|cough",
+        "exclude": "night (?:sweat|shift)|sleep apn|sweats? at night|work(?:ing)? nights"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -241,7 +242,7 @@
       "cue": "How is your breathing right now",
       "specific_cue": "How is your breathing right now?",
       "cues": {
-        "direct": "right now|today.*breath|breath.*(?:now|at rest)|full sentence|speak.*sentence"
+        "direct": "(?:how is|how's|how are you|your) breath\\w* (?:right )?now|(?:breathing|breath|feel(?:ing)?) right now|right now.*breath|today.*breath|breath.*(?:now|at rest)|full sentence|speak.*sentence"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -273,7 +274,7 @@
       "cue": "Have you had hay fever or allergies",
       "specific_cue": "Have you had hay fever or allergies?",
       "cues": {
-        "direct": "hay fever|allerg|other (?:condition|illness)|medical history|medical (?:conditions|problems)|health (?:conditions|problems|issues)|past illness"
+        "direct": "hay fever|allerg|other (?:conditions?|illness)|medical history|medical (?:conditions?|problems?)|health (?:conditions?|problems?|issues?)|past illness"
       },
       "deflection": null,
       "emotional_cue": null,

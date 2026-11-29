@@ -266,15 +266,20 @@ function resolveTargets(
     }
   }
   // The classifier can miss a subject that the case's own cues name, such as
-  // sleep for a night cough. When it names no subject or only other, the cue
-  // matcher of typed questions decides, so a voice question is never weaker than typing it.
+  // sleep for a night cough. For the part it calls other (or when it names no
+  // subject), the case cues of typed questions name the fact. A cue hit counts
+  // as a direct question only: a specific ask, a follow-up on the last answer
+  // and the gates on protected worries and smoking amounts stay with the
+  // classifier's own topics above.
   if (
     intent.mode === 'inquiry' &&
-    intent.topics.every(({ topic }) => topic === 'other')
+    (intent.topics.length === 0 ||
+      intent.topics.some(({ topic }) => topic === 'other'))
   ) {
     for (const fact of patientCase.facts) {
-      const level = askLevel(patientCase, fact, inquiry, antecedent?.id)
-      if (targeted(level)) asks.set(fact.id, level)
+      if (asks.has(fact.id)) continue
+      if (targeted(askLevel(patientCase, fact, inquiry)))
+        asks.set(fact.id, 'direct')
     }
   }
   return asks

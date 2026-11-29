@@ -209,7 +209,7 @@
       "cue": "How do you feel between spells",
       "specific_cue": "How do you feel between spells?",
       "cues": {
-        "direct": "between|walk straight|all the time|constant"
+        "direct": "between (?:the |those |these )?(?:spells|episodes|attacks|them|times)|walk straight|all the time|constant"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -302,7 +302,7 @@
       "cue": "Have you fallen or blacked out",
       "specific_cue": "Have you fallen or blacked out?",
       "cues": {
-        "direct": "fall|fallen|black.*out|pass.*out|faint|stair|rail"
+        "direct": "\\bfall(?:s|en|ing)?\\b(?! asleep)|black.*out|pass.*out|faint|stair|rail"
       },
       "deflection": null,
       "emotional_cue": null,
