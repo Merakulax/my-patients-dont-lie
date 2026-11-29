@@ -70,7 +70,7 @@ export const SKILLS: { id: SkillId; name: string; explanation: string }[] = [
   },
 ]
 
-const FACT_CATEGORIES: Partial<Record<SkillId, string[]>> = {
+export const FACT_CATEGORIES: Partial<Record<SkillId, string[]>> = {
   complaint: ['chief_complaint', 'hpi', 'associated', 'negative'],
   red_flags: ['red_flag'],
   background: [

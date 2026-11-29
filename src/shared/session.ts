@@ -1,4 +1,5 @@
 import type { evaluate } from '../scoring'
+import type { CoachState } from '../student/hint'
 import type { QuizView } from '../scoring/quiz'
 
 export type InputTranscript = {
@@ -61,6 +62,9 @@ export type Snapshot = {
   turns: VisibleTurn[]
   voiceError: string | null
   report: Grade | null
+  // While the interview runs, for the coach hint: questions asked, skills
+  // already worked on, and per skill one thing still missing.
+  coach?: CoachState
   // The optional quiz after the interview. Present once the interview has ended.
   quiz?: QuizView
 }
