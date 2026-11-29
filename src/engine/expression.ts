@@ -9,10 +9,9 @@ export function replyExpression(
   previous: Expression,
   patientCase: PatientCase,
   question: string,
-  lines: Line[],
-  events: Decision['events'],
+  decision: Decision,
 ): Expression {
-  const concern = lines.find(
+  const concern = decision.lines.find(
     (line) =>
       line.kind === 'clue' ||
       (line.kind === 'revealed' &&
@@ -26,13 +25,14 @@ export function replyExpression(
     const subject = patientCase.cueSubjects.find((cue) => cue.words.test(q))
     if (subject && subject.cue !== outstanding.id) return previous
     if (
-      events.some((e) => e.kind === 'empathy') ||
+      decision.events.some((e) => e.kind === 'empathy') ||
       (subject && acknowledgesCue(q, outstanding, patientCase))
     )
       return { emotion: 'relieved' }
     return previous
   }
-  if (lines.some((line) => line.kind === 'deflected'))
+  if (decision.opening) return { emotion: decision.emotion }
+  if (decision.lines.some((line) => line.kind === 'deflected'))
     return { emotion: 'guarded' }
   return attentive
 }
@@ -49,11 +49,5 @@ export function deliveredExpression(
     (turn.audit?.status !== 'verified' || turn.audit.deviations.length)
   )
     return previous
-  return replyExpression(
-    previous,
-    patientCase,
-    turn.question,
-    turn.decision.lines,
-    turn.decision.events,
-  )
+  return replyExpression(previous, patientCase, turn.question, turn.decision)
 }

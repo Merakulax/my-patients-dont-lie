@@ -45,6 +45,7 @@
       "role": "You are a patient trying to find the right word for a strange sensation. Speak English to the student.",
       "speaker": "Choose words carefully. Describe what moved, then leave a short pause for the next question.",
       "opening_guidance": "Explain in your own words what moved when you reached for the washing line. Begin with what brought you here. Save your name and age for an identity question. End once you have explained why you came and give the student time to speak.",
+      "short_opening_guidance": "Open by choosing your words carefully: it is not quite dizziness. Then say the yard spun when you reached for the washing line. Save your name and age for an identity question.",
       "public_context": "Helga Martens is 74 and is attending general practice.",
       "transcription_keywords": [
         "Helga Martens",
@@ -149,7 +150,7 @@
       "cue": "Do you get it when you turn over in bed",
       "specific_cue": "Do you get it when you turn over in bed?",
       "cues": {
-        "direct": "turn.*(?:head|bed|over)|roll|look.*up|position|trigger|bring.*on"
+        "direct": "turn.*(?:head|bed|over)|roll|look.*up|position|trigger|bring.*on|in bed|lying down|lie down"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -209,7 +210,7 @@
       "cue": "How do you feel between spells",
       "specific_cue": "How do you feel between spells?",
       "cues": {
-        "direct": "between|walk straight|all the time|constant"
+        "direct": "between (?:the |those |these )?(?:spells|episodes|attacks|them|times)|walk straight|all the time|constant"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -237,7 +238,7 @@
       "cue": "Has your hearing changed or have your ears been ringing",
       "specific_cue": "Has your hearing changed or have your ears been ringing?",
       "cues": {
-        "direct": "hear|ringing|tinnitus|ear symptom"
+        "direct": "\\bhear(?:ing)?\\b|ringing|tinnitus|ear symptom"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -302,7 +303,7 @@
       "cue": "Have you fallen or blacked out",
       "specific_cue": "Have you fallen or blacked out?",
       "cues": {
-        "direct": "fall|fallen|black.*out|pass.*out|faint|stair|rail"
+        "direct": "\\bfall(?:s|en|ing)?\\b(?! asleep)|black.*out|pass.*out|faint|stair|rail"
       },
       "deflection": null,
       "emotional_cue": null,

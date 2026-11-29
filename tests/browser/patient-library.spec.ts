@@ -61,6 +61,7 @@ for (const visit of encounters) {
     const speaker = page.getByRole('log').locator('.patient-message b').first()
     await expect(speaker).toHaveText('Patient')
     const face = page.getByRole('img', { name: /Simulated patient looking/ })
+    await expect(face).toHaveAccessibleName(/attentive/i)
     await expect(face.locator('g')).toHaveAttribute('filter', /url\(#/)
     const portrait = face.locator('g > image')
     await expect(portrait).toHaveAttribute(

@@ -31,7 +31,7 @@ for (const scenario of [
       await page.getByRole('button', { name: 'Use text' }).click()
       await expect(page.getByRole('log')).toContainText('My wife made me come')
       const stage = page.locator('.stage')
-      await expect(stage.getByRole('img')).toHaveAccessibleName(/attentive/i)
+      await expect(stage.getByRole('img')).toHaveAccessibleName(/guarded/i)
       await ask(page, 'What do you do for work?', /fit for work/i)
       await expect(stage.getByRole('img')).toHaveAccessibleName(/concerned/i)
       await ask(page, scenario.question, scenario.answer)

@@ -45,6 +45,7 @@
       "role": "You are at a GP appointment about something that happened at rehearsal. Speak English to the student.",
       "speaker": "Recall a concrete moment before naming the feeling. Speak as someone talking to their own GP.",
       "opening_guidance": "Start with Tuesday’s rehearsal and the sound of your breathing. Begin with what brought you here. Save your name and age for an identity question. End once you have explained why you came and give the student time to speak.",
+      "short_opening_guidance": "Open warmly with Tuesday's rehearsal: you were wheezing, whistling on your out-breath, and had to stop playing. Save your name and age for an identity question.",
       "public_context": "Iman Addo is 24 and is attending general practice.",
       "transcription_keywords": [
         "Iman Addo",
@@ -209,7 +210,8 @@
       "cue": "Does it wake you at night",
       "specific_cue": "Does it wake you at night?",
       "cues": {
-        "direct": "night|wak(?:e|ing)|sleep|cough"
+        "direct": "night|wak(?:e|ing)|wok(?:e|en)|sleep|slept|cough",
+        "exclude": "night (?:sweat|shift)|sleep apn|sweats? at night|work(?:ing)? nights"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -241,7 +243,7 @@
       "cue": "How is your breathing right now",
       "specific_cue": "How is your breathing right now?",
       "cues": {
-        "direct": "right now|today.*breath|breath.*(?:now|at rest)|full sentence|speak.*sentence"
+        "direct": "(?:how is|how's|how are you|your) breath\\w* (?:right )?now|(?:breathing|breath|feel(?:ing)?) right now|right now.*breath|today.*breath|breath.*(?:now|at rest)|full sentence|speak.*sentence"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -273,7 +275,7 @@
       "cue": "Have you had hay fever or allergies",
       "specific_cue": "Have you had hay fever or allergies?",
       "cues": {
-        "direct": "hay fever|allerg|other (?:condition|illness)|medical history"
+        "direct": "hay fever|allerg|other (?:conditions?|illness)|medical history|medical (?:conditions?|problems?)|health (?:conditions?|problems?|issues?)|past illness"
       },
       "deflection": null,
       "emotional_cue": null,
