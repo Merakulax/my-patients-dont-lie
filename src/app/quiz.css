@@ -252,9 +252,14 @@ main:has(> .quiz) {
   letter-spacing: 0.04em;
   font-weight: 600;
 }
+/* The strip hides OVERALL, so the number and the bonus share the centre. */
+.sm-strip .sm-ring-svg.has-bonus text:not(.unit) {
+  transform: translateY(-2px);
+}
 .sm-strip .sm-ring-svg text.unit.bonus {
   display: inline;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
-  transform: translateY(10px);
+  letter-spacing: 0;
+  transform: translateY(-3px);
 }
