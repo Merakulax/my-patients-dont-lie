@@ -194,7 +194,8 @@ export function StartScreen({
                 <span>{lessonLine(recommended)}</span>
               </span>
               <span className="sm-goal">
-                Your goal: find at least {findingGoal(recommended)} findings
+                Your goal: find at least {findingGoal(recommended)} of{' '}
+                {recommended.target} target findings
               </span>
               <span className="sm-why">
                 <span className="eyebrow">Why this patient</span>
@@ -229,8 +230,8 @@ export function StartScreen({
                         <span>{lessonLine(l)}</span>
                         {selected === l && (
                           <span className="sm-goal-small">
-                            Goal: at least {findingGoal(l)} findings. Trains{' '}
-                            {names(l.focus)}.
+                            Goal: at least {findingGoal(l)} of {l.target} target
+                            findings. Trains {names(l.focus)}.
                           </span>
                         )}
                       </span>

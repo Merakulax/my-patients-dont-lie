@@ -5,6 +5,7 @@ import {
   applySession,
   baseModel,
   SKILLS,
+  type SkillId,
   type StudentModel,
 } from '@/student/model'
 import { profileModel, type Profile } from '@/student/profiles'
@@ -121,9 +122,21 @@ export function useStudent() {
   // The server snapshot keeps the first client render equal to the server's.
   const model = useSyncExternalStore(subscribe, read, () => SERVER)
   const record = useCallback(
-    (report: Grade, sessionId: string, lessonId: string) => {
+    (
+      report: Grade,
+      sessionId: string,
+      lessonId: string,
+      focus: SkillId[] = [],
+    ) => {
       if (seenSessions().includes(sessionId)) return
-      const next = applySession(read(), report, sessionId, lessonId)
+      const next = applySession(
+        read(),
+        report,
+        sessionId,
+        lessonId,
+        Date.now(),
+        focus,
+      )
       if (next === read()) return
       markSeen(sessionId)
       write(next)

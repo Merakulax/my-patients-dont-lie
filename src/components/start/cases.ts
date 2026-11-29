@@ -1,7 +1,10 @@
 import type { Emotion } from '../../shared/session'
 import type { SkillId } from '../../student/model'
 
-export type CaseLength = { minutes: number; findings: number }
+export { findingGoal } from '../../shared/par'
+
+// `target` is how many findings a full History ring stands for in that time.
+export type CaseLength = { minutes: number; findings: number; target: number }
 // The short visit exists only for cases that define one.
 export type CaseChoice = (typeof CASES)[number] & {
   length: CaseLength
@@ -87,6 +90,7 @@ export type LessonChoice = Lesson & {
   portrait: string
   minutes: number
   findings: number
+  target: number
 }
 
 export function lessonChoices(cases: CaseChoice[]): LessonChoice[] {
@@ -113,16 +117,6 @@ export function lessonChoices(cases: CaseChoice[]): LessonChoice[] {
 // "Moderate · 5 min"
 export function lessonLine(lesson: LessonChoice) {
   return `${difficultyName(lesson.challenge)} · ${lesson.minutes} min`
-}
-
-// What a student should aim for in the time: about one finding per 75
-// seconds, at least 3, never more than the case holds. Shown only; the score
-// still counts every finding.
-export function findingGoal(lesson: { minutes: number; findings: number }) {
-  return Math.min(
-    lesson.findings,
-    Math.max(3, Math.round(lesson.minutes * 0.8)),
-  )
 }
 
 // One choice per patient besides the recommended one: the lesson whose

@@ -130,6 +130,9 @@ test('an empty quick interview scores zero over the ten scoped findings', () => 
   assert.deepEqual(report.scope, {
     length: 'quick',
     findings: 10,
+    // A short visit is a hand-picked list, so all of it is the target.
+    target: 10,
+    targetFound: 0,
     timeBudgetS: 180,
   })
   assert.equal(report.unresolvedCritical.length, 6)
@@ -230,7 +233,13 @@ test('a full interview is graded as before apart from the two new fields', () =>
   const plain = evaluate(history, 0, 400_000)
   const { alsoFound, scope, ...rest } = plain
   assert.deepEqual(alsoFound, [])
-  assert.deepEqual(scope, { length: 'full', findings: 28, timeBudgetS: 480 })
+  assert.deepEqual(scope, {
+    length: 'full',
+    findings: 28,
+    target: 12,
+    targetFound: 11,
+    timeBudgetS: 480,
+  })
   assert.equal(plain.facts.length, patientCase.facts.length)
   assert.deepEqual(evaluate(history, 0, 400_000, undefined), plain)
   assert.notDeepEqual(run(history).facts, plain.facts)

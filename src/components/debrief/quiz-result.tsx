@@ -22,17 +22,20 @@ export function QuizResult({
     )
   const result = quiz.result
   if (!result) return null
+  const capped = result.conversation + result.bonus > result.overall
   return (
     <article className="review-card quiz-result">
       <h2>Quiz bonus</h2>
       <p className="quiz-score">
         <span className="mono">{result.conversation}</span>
         <span className="quiz-bonus mono">+{result.bonus} quiz</span>
+        <span className="quiz-bonus mono">= {result.overall}</span>
       </p>
       <p>
         {quiz.correct} of {quiz.total} right. Each right answer adds{' '}
         {QUIZ_POINTS} points to your interview score, so the quiz can only add.
-        The rings show the interview alone.
+        {capped && ' The total stops at 100.'} The rings show the interview
+        alone, and quiz answers do not change your skill levels.
       </p>
       <details>
         <summary>

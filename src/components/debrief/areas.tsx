@@ -62,7 +62,7 @@ function Opportunity({
       </div>
       <p className="sm-try">{next.text}</p>
       <Heard fact={fact} turns={turns} patient={patient} />
-      {/* A "why it matters" line goes here once facts carry a verified source. */}
+
       <details className="sm-opened">
         <summary>
           What this would have opened

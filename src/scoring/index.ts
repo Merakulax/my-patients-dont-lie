@@ -1,4 +1,10 @@
-import { loadCase, type HistoryTurn, type PatientCase } from '../engine'
+import {
+  loadCase,
+  studentOpening,
+  type HistoryTurn,
+  type PatientCase,
+} from '../engine'
+import { findingTarget } from '../shared/par'
 
 import { claimParts, type SpeechAudit } from './claims'
 import {
@@ -101,6 +107,9 @@ const groupsByCategory: Record<string, string> = {
   identification: 'Social',
   ice: 'Ideas, concerns and expectations',
 }
+// Under this many student turns an interview is too short to expect a closing
+// summary, so its absence is not held against the student.
+const SHORT_INTERVIEW_TURNS = 5
 const pct = (fraction: number) =>
   Math.round(Math.max(0, Math.min(1, fraction)) * 100)
 // A scope grades part of the case. `length` is the name the report shows for it.
@@ -385,7 +394,37 @@ export function evaluate(
       items.reduce((s, f) => s + f.points, 0) /
         items.reduce((s, f) => s + f.weight, 0),
     )
-  const coverage = ratio(facts)
+  // The History ring measures the visit against what its time allows (the
+  // target), not against every finding of the case. Critical findings always
+  // count in full. The other findings share the remaining target places, by
+  // weight, and can fill those places but never stand in for a critical one.
+  const criticalFacts = facts.filter((f) => f.critical)
+  const otherFacts = facts.filter((f) => !f.critical)
+  const target = findingTarget({
+    minutes: Math.round(timeBudgetS / 60),
+    findings: facts.length,
+    critical: criticalFacts.length,
+    quick: scope?.length === 'quick',
+  })
+  const otherPlaces = Math.max(0, target - criticalFacts.length)
+  const sum = (values: number[]) => values.reduce((s, v) => s + v, 0)
+  const otherTargetWeight = sum(
+    otherFacts
+      .map((f) => f.weight)
+      .sort((a, b) => b - a)
+      .slice(0, otherPlaces),
+  )
+  const targetWeight =
+    sum(criticalFacts.map((f) => f.weight)) + otherTargetWeight
+  const coverage = pct(
+    (sum(criticalFacts.map((f) => f.points)) +
+      Math.min(otherTargetWeight, sum(otherFacts.map((f) => f.points)))) /
+      targetWeight,
+  )
+  const uncovered = (items: typeof facts) =>
+    items.filter((f) => f.revealedAt !== null).length
+  const targetFound =
+    uncovered(criticalFacts) + Math.min(otherPlaces, uncovered(otherFacts))
   const groups = Object.fromEntries(
     [...new Set(facts.map((f) => f.group))].map((g) => [
       g,
@@ -431,12 +470,16 @@ export function evaluate(
     redundant = 0,
     connected = 0,
     previousGroup = ''
+  // Findings the patient offered unasked and the student has not yet asked
+  // about. The first question about one is the follow-up the rubric asks for.
+  const unexplored = new Set<string>()
   for (const t of evidence) {
     const lines = t.deliveredAt === null ? [] : t.decision.lines
     const targets = askedTargets(t).filter((m) => inScope(m.id))
     if (t.decision.isQuestion && !offScope(t)) {
       if (
         newlySupported.has(t.id) ||
+        targets.some((m) => unexplored.has(m.id)) ||
         lines.some(
           (l) =>
             inScope(l.id) &&
@@ -456,8 +499,12 @@ export function evaluate(
         connected++
       previousGroup = group ?? previousGroup
     }
+    for (const m of askedTargets(t)) unexplored.delete(m.id)
     for (const l of lines) {
-      if (l.kind === 'revealed') seen.add(l.id)
+      if (l.kind === 'revealed') {
+        if (l.volunteered && !seen.has(l.id)) unexplored.add(l.id)
+        seen.add(l.id)
+      }
       if (l.kind === 'deflected') seenDeflections.add(l.id)
     }
   }
@@ -476,13 +523,29 @@ export function evaluate(
   const opened = user.findIndex((t) =>
     t.decision.events.some((e) => e.kind === 'open_question'),
   )
+  // 5: introduced themselves and checked who the patient is. 3: introduced
+  // themselves only. The turn shown is the one where the introduction was made.
+  const said = user.map((t) => t.question)
+  const introduced = has('introduction')
+    ? 'full'
+    : studentOpening(patientCase, said) === 'none'
+      ? 'none'
+      : 'self'
+  const selfTurn = user.find(
+    (_, i) => studentOpening(patientCase, said.slice(0, i + 1)) !== 'none',
+  )
+  const summarised = user
+    .slice(-2)
+    .some((t) => t.decision.events.some((e) => e.kind === 'summary'))
   const dimensions = [
     {
       name: 'Opening',
-      score: has('introduction') ? 5 : 1,
-      evidence: events
-        .filter((e) => e.kind === 'introduction')
-        .map((e) => e.turnId),
+      score: { full: 5, self: 3, none: 1 }[introduced],
+      evidence: has('introduction')
+        ? events.filter((e) => e.kind === 'introduction').map((e) => e.turnId)
+        : selfTurn
+          ? [selfTurn.id]
+          : [],
     },
     {
       name: 'Lay language',
@@ -507,15 +570,19 @@ export function evaluate(
             : 3,
       evidence: opened < 0 ? [] : [user[opened].id],
     },
-    {
-      name: 'Closing summary',
-      score: user
-        .slice(-2)
-        .some((t) => t.decision.events.some((e) => e.kind === 'summary'))
-        ? 5
-        : 1,
-      evidence: events.filter((e) => e.kind === 'summary').map((e) => e.turnId),
-    },
+    // A summary always counts. Its absence only counts once the interview
+    // was long enough to expect one.
+    ...(summarised || user.length >= SHORT_INTERVIEW_TURNS
+      ? [
+          {
+            name: 'Closing summary',
+            score: summarised ? 5 : 1,
+            evidence: events
+              .filter((e) => e.kind === 'summary')
+              .map((e) => e.turnId),
+          },
+        ]
+      : []),
     ...(cueCount
       ? [
           {
@@ -595,6 +662,10 @@ export function evaluate(
     scope: {
       length: scope?.length ?? ('full' as const),
       findings: facts.length,
+      // How many findings a full History ring stands for, and how many of
+      // those places the student filled.
+      target,
+      targetFound,
       timeBudgetS,
     },
     timeline,

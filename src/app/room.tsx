@@ -95,8 +95,9 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
   )
   const lessonId = lesson?.lessonId ?? `${session?.caseId}-${length}`
   useEffect(() => {
-    if (report && sessionId) record(report, sessionId, lessonId)
-  }, [report, sessionId, lessonId, record])
+    if (report && sessionId)
+      record(report, sessionId, lessonId, lesson?.focus ?? [])
+  }, [report, sessionId, lessonId, lesson, record])
   const quiz = session?.quiz
   const quizOpen =
     !!quiz && (quiz.status === 'open' || quizShownFor === sessionId)
