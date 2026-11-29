@@ -272,7 +272,7 @@
       "cue": "What else do you notice with the headache",
       "specific_cue": "What else do you notice with the headache?",
       "cues": {
-        "direct": "light|nause|sick|other symptom|what else.*(?:notice|headache)|anything.*with (?:it|the headache)"
+        "direct": "\\blight\\b(?![- ]?headed)|bright|nause|sick|other symptom|what else.*(?:notice|headache)|anything.*with (?:it|the headache)"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -369,7 +369,7 @@
       "cue": "What do you do for work",
       "specific_cue": "What do you do for work?",
       "cues": {
-        "direct": "(?:do|where).*work|job|occupation|living"
+        "direct": "(?:do|where).*work|job|occupation|for a living"
       },
       "deflection": null,
       "emotional_cue": null,

@@ -3,7 +3,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { createPatient } from "../src/engine";
 import { loadCase } from "../src/engine/case/load";
-import { decideVoice, UNKNOWN_DETAIL_GUIDANCE } from "../src/engine/disclosure";
+import {
+  decideVoice,
+  HELD_BACK_GUIDANCE,
+  UNKNOWN_DETAIL_GUIDANCE,
+} from "../src/engine/disclosure";
 import { openingGuidance } from "../src/engine/opening";
 
 // Words that, if they reach the speaker's brief, tend to come back out loud as
@@ -35,6 +39,7 @@ test("a question outside the case history gets an in-character brief", () => {
 
 test("no voice or opening guidance primes the patient to talk about its own story", () => {
   assert.doesNotMatch(UNKNOWN_DETAIL_GUIDANCE, metaPriming);
+  assert.doesNotMatch(HELD_BACK_GUIDANCE, metaPriming);
   for (const id of cases) {
     const patientCase = loadCase(id);
     const lines = [

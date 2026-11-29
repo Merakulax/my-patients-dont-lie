@@ -3,6 +3,7 @@
 import { ChevronDown, Keyboard, Mic, Play } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import type { MicCheck } from '@/client/crowded-room'
+import { useExamMode } from '@/client/use-exam-mode'
 import { useStudent } from '@/client/use-student'
 import type { MicMode } from '@/client/voice'
 import type { Length, Mode } from '@/shared/session'
@@ -93,6 +94,7 @@ export function StartScreen({
   scriptedText = false,
 }: Props) {
   const { model } = useStudent()
+  const { exam, setExam } = useExamMode()
   const lessons = lessonChoices(cases)
   const pick = recommend(model, lessons)
   const recommended = pick.lesson
@@ -192,7 +194,8 @@ export function StartScreen({
                 <span>{lessonLine(recommended)}</span>
               </span>
               <span className="sm-goal">
-                Your goal: find at least {findingGoal(recommended)} findings
+                Your goal: find at least {findingGoal(recommended)} of{' '}
+                {recommended.target} target findings
               </span>
               <span className="sm-why">
                 <span className="eyebrow">Why this patient</span>
@@ -227,8 +230,8 @@ export function StartScreen({
                         <span>{lessonLine(l)}</span>
                         {selected === l && (
                           <span className="sm-goal-small">
-                            Goal: at least {findingGoal(l)} findings. Trains{' '}
-                            {names(l.focus)}.
+                            Goal: at least {findingGoal(l)} of {l.target} target
+                            findings. Trains {names(l.focus)}.
                           </span>
                         )}
                       </span>
@@ -366,6 +369,26 @@ export function StartScreen({
             </label>
           </div>
         </section>
+        <label className="exam-toggle">
+          <span className="exam-text">
+            <span className="exam-name">Coach hints</span>
+            <span className="exam-state" id="coach-hints-state">
+              {exam
+                ? 'Off, like an exam'
+                : 'One quiet tip during the interview'}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            aria-label="Coach hints"
+            aria-describedby="coach-hints-state"
+            checked={!exam}
+            disabled={!waiting}
+            onChange={(e) => setExam(!e.target.checked)}
+          />
+        </label>
         <p className="start-fine">
           The patient is simulated by AI. No audio is stored, only the
           transcript.

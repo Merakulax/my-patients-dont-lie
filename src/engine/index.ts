@@ -97,6 +97,29 @@ const perspectiveTopics = [
   ['worries', 'concerns'],
   ['goals', 'expectations'],
 ]
+// How the student opened, over everything they have said so far: 'full' is a
+// greeting, their own name or role and a check of who the patient is; 'self'
+// is their own name or role without that check.
+export function studentOpening(
+  patientCase: PatientCase,
+  studentTurns: string[],
+): 'full' | 'self' | 'none' {
+  const greeting = /\b(hi|hello|hey|good (?:morning|afternoon|evening))\b/
+  const introduce =
+    /my name is|i'm (?:dr|doctor|a medical|your)|i am (?:dr|doctor|a medical|your)/
+  const words = studentTurns.join(' ').toLowerCase().replace(/[’‘]/g, "'")
+  const self =
+    introduce.test(words) ||
+    studentTurns.some((turn) =>
+      /\b(?:[Tt]his is|[Ii]['’]m|[Ii] am)\s+(?:[Dd]r\.?\s+)?\p{Lu}[\p{L}'’-]*\b/u.test(
+        turn,
+      ),
+    )
+  if (!self) return 'none'
+  return greeting.test(words) && patientCase.identityCue.test(words)
+    ? 'full'
+    : 'self'
+}
 function rapportEvents(
   patientCase: PatientCase,
   q: string,
@@ -112,25 +135,8 @@ function rapportEvents(
     if (old.filter((e) => e.kind === kind).length < max)
       events.push({ kind, delta })
   }
-  const greeting = /\b(hi|hello|good morning|good afternoon)\b/
-  const introduce =
-    /my name is|i'm (?:dr|doctor|a medical|your)|i am (?:dr|doctor|a medical|your)/
-  const identity = patientCase.identityCue
   const studentTurns = [...prior.map((t) => t.question), originalQuestion]
-  const studentWords = studentTurns
-    .join(' ')
-    .toLowerCase()
-    .replace(/[’‘]/g, "'")
-  if (
-    greeting.test(studentWords) &&
-    (introduce.test(studentWords) ||
-      studentTurns.some((words) =>
-        /\b(?:[Tt]his is|[Ii]['’]m|[Ii] am)\s+(?:[Dd]r\.?\s+)?\p{Lu}[\p{L}'’-]*\b/u.test(
-          words,
-        ),
-      )) &&
-    identity.test(studentWords)
-  )
+  if (studentOpening(patientCase, studentTurns) === 'full')
     add('introduction', 0.05, 1)
   if (openQuestion.test(q)) add('open_question', 0.02, 5)
   for (const [topic, kind] of perspectiveTopics) {

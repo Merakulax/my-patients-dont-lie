@@ -16,6 +16,8 @@ type Props = {
   onHold: (pressed: boolean) => void
   onSwitchToHold: () => void
   onSwitchToHandsFree: () => void
+  // The coach hint line, shown above the composer.
+  hint?: React.ReactNode
 }
 
 export function ControlDock({
@@ -30,6 +32,7 @@ export function ControlDock({
   onHold,
   onSwitchToHold,
   onSwitchToHandsFree,
+  hint,
 }: Props) {
   const [draft, setDraft] = useState('')
   const active = phase === 'active'
@@ -71,6 +74,7 @@ export function ControlDock({
       </div>
       {active ? (
         <>
+          {hint}
           <form className="composer" onSubmit={submit}>
             <label className="sr" htmlFor="question">
               Your question

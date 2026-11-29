@@ -70,7 +70,7 @@ export const SKILLS: { id: SkillId; name: string; explanation: string }[] = [
   },
 ]
 
-const FACT_CATEGORIES: Partial<Record<SkillId, string[]>> = {
+export const FACT_CATEGORIES: Partial<Record<SkillId, string[]>> = {
   complaint: ['chief_complaint', 'hpi', 'associated', 'negative'],
   red_flags: ['red_flag'],
   background: [
@@ -166,14 +166,31 @@ function skillDimensions(report: Grade, skill: SkillId): Dimension[] {
   return found
 }
 
-export function skillEvidence(report: Grade): Record<SkillId, number | null> {
+// The student never got to this finding: no question aimed at it, nothing
+// heard about it. A finding that was asked about and deflected is not this.
+const untouched = (f: Fact) =>
+  f.credit === 0 && f.questionTurnId == null && f.revealedAt == null
+
+// `focus` lists the skills the lesson is there to train. A short visit cannot
+// reach every area, so a finding skill the student never got to gives no
+// evidence (null, "Not practised") and its level stays. Two exceptions still
+// count as 0: a focus skill of the lesson, and a skill that holds a critical
+// finding, because leaving those out is the mistake the lesson is about.
+export function skillEvidence(
+  report: Grade,
+  focus: SkillId[] = [],
+): Record<SkillId, number | null> {
   const result = {} as Record<SkillId, number | null>
   for (const { id } of SKILLS) {
     if (FACT_CATEGORIES[id]) {
       const facts = skillFacts(report, id)
       const weight = facts.reduce((s, f) => s + f.weight, 0)
+      const skipped =
+        !focus.includes(id) &&
+        facts.every(untouched) &&
+        !facts.some((f) => f.critical)
       result[id] =
-        facts.length && weight > 0
+        facts.length && weight > 0 && !skipped
           ? (100 * facts.reduce((s, f) => s + f.points, 0)) / weight
           : null
     } else {
@@ -191,7 +208,10 @@ const DIMENSION_REASONS: Record<
   { minus: (s: string) => string; plus: (s: string) => string }
 > = {
   Opening: {
-    minus: (s) => `No introduction (${s}).`,
+    minus: (s) =>
+      s.startsWith('3')
+        ? `Introduced yourself, but did not check who the patient is (${s}).`
+        : `No introduction (${s}).`,
     plus: (s) => `Introduced yourself (${s}).`,
   },
   'Lay language': {
@@ -267,10 +287,12 @@ export function applySession(
   sessionId: string,
   lessonId: string,
   now: number = Date.now(),
+  // The skills this lesson trains; see skillEvidence.
+  focus: SkillId[] = [],
 ): StudentModel {
   if (model.history.some((h) => h.sessionId === sessionId)) return model
   if (report.metrics.questions < MIN_QUESTIONS) return model
-  const evidence = skillEvidence(report)
+  const evidence = skillEvidence(report, focus)
   const levels = { ...model.levels }
   const changes: SkillChange[] = SKILLS.map(({ id }) => {
     const before = model.levels[id]

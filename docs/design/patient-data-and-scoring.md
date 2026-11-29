@@ -488,9 +488,20 @@ T_target = 0.5 · time_budget_s,  T_max = time_budget_s
 
 ### 3.5 Coverage
 
+Coverage is measured against a **target for the visit's time**, not against every fact of the case. A 5 minute visit cannot cover 13 facts, and the goal on the lesson card must agree with the score.
+
 ```
-Coverage = Σ w_eff·c·m  /  Σ w_eff
+goal    = min(facts, max(3, round(minutes × 0.8)))        shown on the lesson card
+target  = min(facts, max(critical facts, 2 × goal))       a short visit: all its facts
+W_other = sum of the heaviest (target − critical) w_eff among non-critical facts
+Coverage = ( Σ_critical w_eff·c·m + min(W_other, Σ_other w_eff·c·m) ) / ( Σ_critical w_eff + W_other )
 ```
+
+- Critical facts always count in full. Other facts fill the remaining target places but can never stand in for a critical one, so 100% is not reachable without the critical facts.
+- Room 2 (13 facts, 5 minutes): goal 4, target 8. The four critical facts alone give 12 of 20 points, 60%. Every non-critical fact and no critical one gives 40%.
+- Room 1 (28 facts, 8 minutes): goal 6, target 12, 31 target points. Six critical facts give 58%.
+- The legend reads "4 of 8 target findings", and "+2 more" for facts beyond the target.
+- The factor 2 and the 0.8 facts per minute are guesses. Calibrate with timed voice runs.
 
 Also per group: presenting complaint (`chief_complaint`, `hpi`, `associated`, `negative`), red flags, background (`pmh`, `meds`, `allergies`, `family`), social (`social`, `identification`), ICE.
 
@@ -504,6 +515,7 @@ After End, the student writes a short summary (or dictates it). The judge checks
 
 - `questions` = student turns that ask for information. Turns that only build rapport (greeting, empathy, normalising, confidentiality, summarising) are left out, so rapport work is never counted as wasted.
 - `useful` = questions that unlocked ≥ 1 new fact or drew a deflection; `redundant` = questions on already-revealed facts. Re-probing a deflection is not redundant.
+- The first question about a fact the patient volunteered is the follow-up 3.2 asks for. It counts as useful, not as redundant.
 - `Efficiency = clamp(useful/questions − 0.5·redundant/questions, 0, 1)`
 - Also shown: time to first critical fact, time to full HPI.
 
@@ -518,6 +530,8 @@ Rate each of five dimensions from 1 to 5 and cite available evidence.
 5. Closing / summary
 
 The reviewer uses the rapport event log as evidence.
+
+As built, the five dimensions are rule-based. Opening is 5 with a greeting, the student's name or role and a check of who the patient is, 3 with the name or role alone, 1 otherwise. A closing summary always counts when given; its absence counts only from five student turns on, because a shorter interview is too short to expect one.
 `Communication = mean(score − 1)/4`.
 
 ### 3.9 Final score

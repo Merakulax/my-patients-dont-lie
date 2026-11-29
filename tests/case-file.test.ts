@@ -195,8 +195,27 @@ test('a session exported before cases were files re-grades to the same report', 
   // The stored report is older than the count of scored questions, which is every question in a full interview.
   const { scoredQuestions, ...metrics } = report.metrics
   assert.equal(scoredQuestions, metrics.questions)
+  // It is also older than the visit target: History is now measured against
+  // 12 target findings instead of all 28, and the first question about a
+  // finding the patient volunteered counts as useful, not as a repeat.
+  const { target, targetFound, ...scope } = report.scope
+  assert.deepEqual([target, targetFound], [12, 11])
   assert.deepEqual(
-    JSON.parse(JSON.stringify({ ...report, metrics })),
+    [report.coverage, report.efficiency, report.overall],
+    [90, 84, 91],
+  )
+  assert.deepEqual([metrics.useful, metrics.redundant], [14, 1])
+  assert.deepEqual(
+    JSON.parse(
+      JSON.stringify({
+        ...report,
+        scope,
+        coverage: 56,
+        efficiency: 75,
+        overall: 67,
+        metrics: { ...metrics, useful: 13, redundant: 2 },
+      }),
+    ),
     record.report,
   )
   // Replaying the stored questions gives the stored answers.

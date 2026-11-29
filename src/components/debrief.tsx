@@ -6,6 +6,7 @@ import { PatientLine, Steps } from './debrief/header'
 import {
   NextLesson,
   RingsLegend,
+  type FindingCount,
   RingsSvg,
   SkillLevels,
   SkillRows,
@@ -112,6 +113,12 @@ export function Debrief({
             ))}
           </article>
         )}
+        {summary.safety && (
+          <article className="review-card">
+            <h2>Critical findings still open</h2>
+            <p>{summary.safety}</p>
+          </article>
+        )}
         {quiz && <QuizResult quiz={quiz} conversation={report.overall} />}
         <FindingsBySkill
           areas={bySkill(report)}
@@ -151,7 +158,7 @@ function SessionProgress({
   bonus,
 }: {
   report: Grade
-  findings: { found: number; total: number }
+  findings: FindingCount
   bonus?: number
   change?: SessionChange
   levels?: Record<SkillId, number>
@@ -163,7 +170,8 @@ function SessionProgress({
         <RingsSvg report={report} bonus={bonus} />
         <RingsLegend report={report} findings={findings} />
         <p className="sm-strip-note">
-          Overall is 70% history, 20% communication and 10% efficiency.
+          Overall is 70% history, 20% communication and 10% efficiency. History
+          is measured against the target for this visit&rsquo;s time.
         </p>
       </section>
       {(change || tooShort) && (
