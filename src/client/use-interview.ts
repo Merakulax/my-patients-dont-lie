@@ -372,6 +372,7 @@ export function useInterview() {
     setError(null)
     setBusy(false)
   }
+  const sampleMouth = useCallback(() => voice.current?.sampleMouth() ?? null, [])
   function toggleMute() {
     const next = !muted
     voice.current?.mute(next)
@@ -384,6 +385,7 @@ export function useInterview() {
     phase,
     micCheck,
     manualMic,
+    sampleMouth,
     holdMic,
     switchToHoldToSpeak: () => voice.current?.switchToHoldToSpeak(),
     switchToHandsFree: async () => {

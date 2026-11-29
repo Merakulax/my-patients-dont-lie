@@ -19,6 +19,7 @@ import {
   type SemanticIntent,
   type Release,
 } from '../engine/disclosure'
+import { attentive, deliveredExpression } from '../engine/expression'
 import { pendingAudit } from './speech-audit'
 import type { SpeechAudit } from '../scoring/claims'
 import { evaluate, quickScope } from '../scoring'
@@ -448,6 +449,7 @@ export function answerQuiz(
 export function snapshot(s: Session): Snapshot {
   const patientCase = sessionCase(s)
   const questions = quizQuestions(s)
+  let expression = attentive
   return {
     id: s.id,
     caseId: s.profile,
@@ -463,25 +465,28 @@ export function snapshot(s: Session): Snapshot {
         }
       : {}),
     voiceError: s.voiceError,
-    turns: capturedTurns(s).map((t) => ({
-      ...(t.inputTranscript && { inputTranscript: t.inputTranscript }),
-      ...(t.decisionQuestionSource && {
-        decisionQuestionSource: t.decisionQuestionSource,
-      }),
-      id: t.id,
-      input: t.input,
-      question: t.question,
-      emotion: t.decision.emotion,
-      createdAt: t.createdAt,
-      // Old frozen reports used 'interrupted' even for captures without patient audio.
-      status:
-        s.mode === 'voice' &&
-        (t.status === 'interrupted' || t.status === 'unanswered')
-          ? undeliveredVoiceStatus(t)
-          : t.status,
-      deliveredAt: t.deliveredAt,
-      text: s.mode === 'text' || t.status === 'delivered' ? t.say : '',
-    })),
+    turns: capturedTurns(s).map((t) => {
+      expression = deliveredExpression(expression, t, patientCase)
+      return {
+        ...(t.inputTranscript && { inputTranscript: t.inputTranscript }),
+        ...(t.decisionQuestionSource && {
+          decisionQuestionSource: t.decisionQuestionSource,
+        }),
+        id: t.id,
+        input: t.input,
+        question: t.question,
+        emotion: expression.emotion,
+        createdAt: t.createdAt,
+        // Old frozen reports used 'interrupted' even for captures without patient audio.
+        status:
+          s.mode === 'voice' &&
+          (t.status === 'interrupted' || t.status === 'unanswered')
+            ? undeliveredVoiceStatus(t)
+            : t.status,
+        deliveredAt: t.deliveredAt,
+        text: s.mode === 'text' || t.status === 'delivered' ? t.say : '',
+      }
+    }),
   }
 }
 export function exportRecord(s: Session) {

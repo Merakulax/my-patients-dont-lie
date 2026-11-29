@@ -1,6 +1,10 @@
 // Install inside the browser. Only the Realtime transport is simulated.
 export function mockVoicePeer() {
   class MockPeer {
+    ontrack?: (event: {
+      streams: MediaStream[]
+      track: MediaStreamTrack
+    }) => void
     createDataChannel() {
       const sent: string[] = []
       const channel = {
@@ -27,7 +31,14 @@ export function mockVoicePeer() {
       return { type: 'offer', sdp: 'mock' }
     }
     addTrack(track: MediaStreamTrack) {
-      Object.assign(window, { outgoingMicrophone: track })
+      Object.assign(window, {
+        outgoingMicrophone: track,
+        playPatientAudio: (stream: MediaStream) =>
+          this.ontrack?.({
+            streams: [stream],
+            track: stream.getAudioTracks()[0],
+          }),
+      })
     }
     async setLocalDescription() {}
     async setRemoteDescription() {}

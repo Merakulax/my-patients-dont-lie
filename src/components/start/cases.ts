@@ -19,9 +19,12 @@ export const CASES = [
   { caseId: 'gp-004', portraitDir: '/patient/04' },
 ]
 
+export function casePortraitDir(caseId?: string) {
+  return CASES.find((c) => c.caseId === caseId)?.portraitDir ?? '/patient'
+}
+
 export function casePortrait(caseId: string | undefined, emotion: Emotion) {
-  const dir = CASES.find((c) => c.caseId === caseId)?.portraitDir ?? '/patient'
-  return `${dir}/${emotion}.webp`
+  return `${casePortraitDir(caseId)}/${emotion}.webp`
 }
 
 // A lesson is a patient at a length. Challenge 1 is easy, 3 is hard.

@@ -1,0 +1,43 @@
+.face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.layer {
+  transition: opacity 380ms ease-in-out;
+}
+.face[data-expression='relieved'] .layer {
+  transition-duration: 1050ms;
+}
+.mouth {
+  transform: translate(var(--mouth-x, 0px), var(--mouth-y, 0px));
+}
+.eyes {
+  animation: blink 11s infinite;
+}
+/* Each atlas row holds six photographic poses, from rest to fully closed. */
+@keyframes blink {
+  0%,
+  27%,
+  29%,
+  76%,
+  78%,
+  100% {
+    transform: translateX(0);
+    animation-timing-function: steps(5, end);
+  }
+  27.8%,
+  76.8% {
+    transform: translateX(-880px);
+    animation-timing-function: steps(5, end);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    transition: none;
+  }
+  .eyes,
+  .mouth {
+    display: none;
+  }
+}

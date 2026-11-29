@@ -60,9 +60,11 @@ for (const visit of encounters) {
     await page.getByRole('button', { name: 'Use text' }).click()
     const speaker = page.getByRole('log').locator('.patient-message b').first()
     await expect(speaker).toHaveText('Patient')
-    const portrait = page.getByAltText('Simulated patient')
+    const portrait = page
+      .getByRole('img', { name: /Simulated patient looking/ })
+      .locator('> image')
     await expect(portrait).toHaveAttribute(
-      'src',
+      'href',
       new RegExp('/patient/' + visit.folder + '/'),
     )
     await expect(
@@ -79,7 +81,7 @@ for (const visit of encounters) {
     await expect(speaker).toHaveText(visit.name)
     await page.reload()
     await expect(portrait).toHaveAttribute(
-      'src',
+      'href',
       new RegExp('/patient/' + visit.folder + '/'),
     )
     await page.getByRole('button', { name: 'End interview' }).click()

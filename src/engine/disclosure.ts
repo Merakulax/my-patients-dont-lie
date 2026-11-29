@@ -1,3 +1,4 @@
+import { attentive, deliveredExpression, replyExpression } from './expression'
 import {
   decide,
   loadCase,
@@ -324,6 +325,19 @@ export function decideVoice(
             : undefined,
       }
   const decision = decide(state, question, prior, opening, semantic)
+  const previous = prior.reduce(
+    (expression, turn) => deliveredExpression(expression, turn, patientCase),
+    attentive,
+  )
+  const disposition = decision.say
+    ? replyExpression(
+        previous,
+        patientCase,
+        question,
+        decision.lines,
+        decision.events,
+      )
+    : previous
   const action = decision.say ? 'respond' : 'listen'
   const permissions = decision.lines.map((line) =>
     permission(patientCase, line),
@@ -356,6 +370,6 @@ export function decideVoice(
   }
   return {
     decision,
-    release: { action, emotion: decision.emotion, guidance, permissions },
+    release: { action, emotion: disposition.emotion, guidance, permissions },
   }
 }
