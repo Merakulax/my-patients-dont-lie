@@ -5,8 +5,6 @@ import cv2
 import numpy as np
 
 
-# This camera-space window includes every patient's brow, cheeks, mouth and chin.
-X, Y, WIDTH, HEIGHT = 240, 24, 296, 352
 FLOW_RANGE = 48
 LIGHT_RANGE = 128
 ROOT = Path(__file__).resolve().parents[1] / "public" / "patient"
@@ -32,8 +30,9 @@ def make_map(neutral, target, estimator):
     mask = np.clip((1 - ((x - 388) / 124) ** 2 - ((y - 197) / 156) ** 2) / 0.22, 0, 1)
     channels = np.dstack((flow / FLOW_RANGE, light / LIGHT_RANGE))
     data = 128 + 255 * channels * mask[:, :, None]
-    window = data[Y:Y + HEIGHT, X:X + WIDTH]
-    small = cv2.resize(window, (WIDTH // 2, HEIGHT // 2), interpolation=cv2.INTER_AREA)
+    # Pad the field with its neutral value to the exact photo bounds. A clipped
+    # filter subregion creates a visible rectangle at fractional display scales.
+    small = cv2.resize(data, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
     return np.clip(np.rint(small), 0, 255).astype(np.uint8)
 
 

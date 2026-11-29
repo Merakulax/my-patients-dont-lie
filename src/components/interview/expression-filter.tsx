@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Emotion } from '@/shared/session'
 
 const shapes = ['neutral', 'guarded', 'concerned', 'relieved'] as const
-const head = { x: 240, y: 24, width: 296, height: 352 }
+const camera = { x: 0, y: 0, width: 768, height: 512 }
 
 // The three map channels hold horizontal travel, vertical travel and skin shading.
 // Mix these measurements before sampling the face, including when a new cue
@@ -94,24 +94,20 @@ export function ExpressionFilter({
       id={id}
       filterUnits="userSpaceOnUse"
       primitiveUnits="userSpaceOnUse"
-      x="0"
-      y="0"
-      width="768"
-      height="512"
+      {...camera}
       colorInterpolationFilters="sRGB"
     >
-      <feFlood {...head} floodColor="#808080" result="neutral" />
+      <feFlood floodColor="#808080" result="neutral" />
       {shapes.slice(1).map((shape) => (
         <feImage
           key={shape}
-          {...head}
+          {...camera}
           preserveAspectRatio="none"
           href={folder + '/motion/' + shape + '-map.png'}
           result={shape}
         />
       ))}
       <feComposite
-        {...head}
         ref={first}
         in="neutral"
         in2="guarded"
@@ -121,7 +117,6 @@ export function ExpressionFilter({
         result="first"
       />
       <feComposite
-        {...head}
         ref={second}
         in="concerned"
         in2="relieved"
@@ -131,7 +126,6 @@ export function ExpressionFilter({
         result="second"
       />
       <feComposite
-        {...head}
         in="first"
         in2="second"
         operator="arithmetic"
@@ -140,12 +134,11 @@ export function ExpressionFilter({
         result="pose"
       />
       {/* 128 in the file is exactly zero travel. Map it to 0.5 in SVG. */}
-      <feComponentTransfer {...head} in="pose" result="offsets">
+      <feComponentTransfer in="pose" result="offsets">
         <feFuncR type="linear" slope={255 / 256} />
         <feFuncG type="linear" slope={255 / 256} />
       </feComponentTransfer>
       <feDisplacementMap
-        {...head}
         in="SourceGraphic"
         in2="offsets"
         scale="48"
@@ -154,25 +147,18 @@ export function ExpressionFilter({
         result="face"
       />
       <feColorMatrix
-        {...head}
         in="pose"
         values="0 0 1 0 0  0 0 1 0 0  0 0 1 0 0  0 0 0 1 0"
         result="light"
       />
       <feComposite
-        {...head}
         in="face"
         in2="light"
         operator="arithmetic"
         k2="1"
         k3={128 / 255}
         k4={-((128 / 255) ** 2)}
-        result="expression"
       />
-      <feMerge>
-        <feMergeNode in="SourceGraphic" />
-        <feMergeNode in="expression" />
-      </feMerge>
     </filter>
   )
 }
