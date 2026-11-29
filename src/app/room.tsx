@@ -249,6 +249,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
             <div className="workstation">
               <section className="patient-card" aria-label="Patient interview">
                 <PatientStage
+                  activity={activity}
                   caseId={session?.caseId}
                   name={name}
                   age={age}

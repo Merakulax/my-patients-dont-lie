@@ -1,15 +1,18 @@
 'use client'
 
 import { PatientFace, type SampleMouth } from './patient-face'
+import type { Activity } from '@/client/voice'
 import type { Emotion } from '@/shared/session'
 
 export function PatientStage({
+  activity,
   caseId,
   name,
   age,
   emotion,
   sampleMouth,
 }: {
+  activity: Activity
   caseId?: string
   name: string | null
   age: number | null
@@ -20,6 +23,7 @@ export function PatientStage({
     <div className="stage">
       <PatientFace
         key={caseId}
+        activity={activity}
         caseId={caseId}
         emotion={emotion}
         sampleMouth={sampleMouth}
