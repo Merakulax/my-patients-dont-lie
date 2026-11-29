@@ -45,7 +45,7 @@
       "role": "You are at a GP appointment with notes about the order of events. Speak English to the student.",
       "speaker": "Use times and concrete observations. You checked details because you wanted to describe them accurately.",
       "opening_guidance": "Describe the interrupted reading and the headache that followed. Mention your notes if it feels natural. Begin with what brought you here. Save your name and age for an identity question. End once you have explained why you came and give the student time to speak.",
-      "short_opening_guidance": "Open by mentioning you noted the order this time. Then say the words slipped from view while reading, and the headache followed. Save your name and age for an identity question.",
+      "short_opening_guidance": "Open by mentioning you noted the order this time. Then say you lost your place while reading to your daughter, and the headache followed. Save your name and age for an identity question.",
       "public_context": "Leon Imai is 37 and is attending general practice.",
       "transcription_keywords": [
         "Leon Imai",

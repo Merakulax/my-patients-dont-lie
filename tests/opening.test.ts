@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import { createPatient, decide, loadCase } from '../src/engine'
+import { validateCase } from '../src/engine/case/validate'
 import { decideVoice } from '../src/engine/disclosure'
 import { openingEmotion, openingGuidance } from '../src/engine/opening'
 
-const ids = ['gp-001', 'gp-002', 'gp-003', 'gp-004']
+const ids = ['gp-001', 'gp-002', 'gp-003', 'gp-004', 'cardio-001-berger']
 
 test('the short opening is two sentences with the opening line as a tone example', () => {
   for (const id of ids) {
@@ -45,6 +47,13 @@ test('Turn 0 still releases the opening facts and follows PATIENT_OPENING', () =
       const state = createPatient('seed', 'gp-002')
       const { decision, release } = decideVoice(state, '', [], true)
       assert.equal(decision.emotion, emotion)
+      assert.equal(
+        release.guidance,
+        openingGuidance(
+          loadCase('gp-002'),
+          style === 'classic' ? 'classic' : 'short',
+        ),
+      )
       assert.equal(release.emotion, emotion)
       assert.deepEqual(
         release.permissions.map((p) => p.id),
@@ -55,5 +64,40 @@ test('Turn 0 still releases the opening facts and follows PATIENT_OPENING', () =
   } finally {
     if (before === undefined) delete process.env.PATIENT_OPENING
     else process.env.PATIENT_OPENING = before
+  }
+})
+
+test('without short_opening_guidance the short opening builds on opening_guidance', () => {
+  const c = loadCase('gp-003')
+  const plain = {
+    ...c,
+    persona: {
+      ...c.persona,
+      voice: { ...c.persona.voice, short_opening_guidance: undefined },
+    },
+  }
+  const g = openingGuidance(plain, 'short')
+  assert.ok(g.startsWith(c.persona.voice.opening_guidance))
+  assert.match(g, /two short sentences/)
+})
+
+test('an empty short_opening_guidance is rejected', () => {
+  const file = JSON.parse(readFileSync('cases/addo.json', 'utf8'))
+  file.persona.voice.short_opening_guidance = ''
+  assert.ok(
+    validateCase(file).some((e) => e.includes('short_opening_guidance')),
+  )
+})
+
+test('the short opening names every part of the opening facts', () => {
+  const needed: Record<string, RegExp[]> = {
+    'gp-001': [/tightness/, /middle of your chest/, /Tuesday/],
+    'gp-002': [/wheez|whistl/, /stop playing/],
+    'gp-003': [/spun/, /washing line/],
+    'gp-004': [/reading to your daughter/, /headache/],
+  }
+  for (const [id, parts] of Object.entries(needed)) {
+    const g = openingGuidance(loadCase(id), 'short')
+    for (const part of parts) assert.match(g, part, id)
   }
 })

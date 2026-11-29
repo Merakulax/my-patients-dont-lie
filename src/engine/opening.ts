@@ -22,7 +22,7 @@ export function openingGuidance(
   return [
     voice.short_opening_guidance ?? voice.opening_guidance,
     LENGTH,
-    `Tone example, not a script: "${patientCase.opening_line}"`,
+    `Tone example, in your own words: "${patientCase.opening_line}"`,
   ].join(' ')
 }
 
