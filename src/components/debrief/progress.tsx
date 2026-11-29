@@ -91,6 +91,7 @@ export function RingsSvg({
       className={
         'sm-ring-svg' +
         (glow ? ' glow' : '') +
+        (bonus !== undefined ? ' has-bonus' : '') +
         (className ? ' ' + className : '')
       }
     >
@@ -126,14 +127,16 @@ export function RingsSvg({
         )
       })}
       <g className={'sm-overall' + (showOverall ? ' shown' : '')}>
-        <text x="100" y="108">
+        {/* With a quiz bonus the stack moves up, so all three lines stay
+            inside the innermost ring. */}
+        <text x="100" y={bonus === undefined ? 108 : 100}>
           {report.overall}
         </text>
-        <text className="unit" x="100" y="124">
+        <text className="unit" x="100" y={bonus === undefined ? 124 : 114}>
           OVERALL
         </text>
         {bonus !== undefined && (
-          <text className="unit bonus" x="100" y="138">
+          <text className="unit bonus" x="100" y="127">
             +{bonus} QUIZ
           </text>
         )}
