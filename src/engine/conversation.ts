@@ -22,7 +22,17 @@ export function acknowledgesCue(
   clue: Line,
   patientCase: PatientCase,
 ) {
-  if (!attentive.test(question)) return false
+  // Asking whether a feeling exists does not yet acknowledge the feeling.
+  const statement = question
+    .split(/[.!?;]/)
+    .find(
+      (part) =>
+        attentive.test(part) &&
+        !/^\s*(?:are|is|was|were|do|does|did|what|which|why|when|how|have|can|could|would)\b/.test(
+          part,
+        ),
+    )
+  if (!statement) return false
   // A brief empathic phrase can stand on its own. When it names a subject,
   // only connect it to the same part of the patient's story.
   for (const subject of patientCase.cueSubjects)

@@ -1,0 +1,34 @@
+.face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mouth {
+  transform: translate(var(--mouth-x, 0px), var(--mouth-y, 0px));
+}
+.eyes {
+  animation: blink 11s infinite;
+}
+/* Each blink closes in 60 ms and reopens in 94 ms over six eyelid poses. */
+@keyframes blink {
+  0%,
+  27%,
+  28.4%,
+  76%,
+  77.4%,
+  100% {
+    transform: translateX(0);
+    animation-timing-function: steps(5, end);
+  }
+  27.55%,
+  76.55% {
+    transform: translateX(-880px);
+    animation-timing-function: steps(5, end);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eyes,
+  .mouth {
+    display: none;
+  }
+}

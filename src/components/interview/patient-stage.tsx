@@ -1,6 +1,6 @@
 'use client'
 
-import { casePortrait } from '../start/cases'
+import { PatientFace, type SampleMouth } from './patient-face'
 import type { Emotion } from '@/shared/session'
 
 export function PatientStage({
@@ -8,18 +8,21 @@ export function PatientStage({
   name,
   age,
   emotion,
+  sampleMouth,
 }: {
   caseId?: string
   name: string | null
   age: number | null
   emotion: Emotion
+  sampleMouth?: SampleMouth
 }) {
   return (
     <div className="stage">
-      <img
-        className="portrait"
-        src={casePortrait(caseId, emotion)}
-        alt={'Simulated patient'}
+      <PatientFace
+        key={caseId}
+        caseId={caseId}
+        emotion={emotion}
+        sampleMouth={sampleMouth}
       />
       <div className="identity">
         <div className="stage-overline">AI SIMULATED PATIENT</div>

@@ -17,6 +17,7 @@ type Callbacks = {
   event?: (event: unknown) => void
   post: (action: string, data: object) => Promise<unknown>
 }
+export type MouthPose = { openness: number; rounded: boolean }
 export type Voice = ReturnType<typeof createVoice>
 export function createVoice(cb: Callbacks) {
   const peer = new RTCPeerConnection()
@@ -27,6 +28,7 @@ export function createVoice(cb: Callbacks) {
   const analyser = ctx.createAnalyser()
   analyser.fftSize = 256
   const samples = new Float32Array(analyser.fftSize)
+  const spectrum = new Float32Array(analyser.frequencyBinCount)
   let local: MediaStream | null = null
   let filter: Awaited<ReturnType<typeof loadMicrophoneFilter>>
   let roomMic: Awaited<ReturnType<typeof calibrateRoomMicrophone>> | undefined
@@ -90,6 +92,36 @@ export function createVoice(cb: Callbacks) {
       return
     }
     ackFrame = requestAnimationFrame(meter)
+  }
+  function sampleMouth(): MouthPose | null {
+    if (
+      !response ||
+      !source ||
+      audio.paused ||
+      audio.muted ||
+      ctx.state !== 'running'
+    )
+      return null
+    analyser.getFloatTimeDomainData(samples)
+    const rms = Math.sqrt(
+      samples.reduce((sum, n) => sum + n * n, 0) / samples.length,
+    )
+    if (rms < 0.007) return null
+    analyser.getFloatFrequencyData(spectrum)
+    // A low second formant is a useful cue for rounded vowels. Use the remote
+    // speaker only, so microphone bleed and student speech cannot move the face.
+    let low = 0
+    let high = 0
+    const hzPerBin = ctx.sampleRate / analyser.fftSize
+    for (let bin = 1; bin * hzPerBin < 3000 && bin < spectrum.length; bin++) {
+      const power = 10 ** (Math.min(spectrum[bin], analyser.maxDecibels) / 10)
+      if (bin * hzPerBin < 1100) low += power
+      else high += power
+    }
+    return {
+      openness: Math.min(1, Math.sqrt((rms - 0.007) / 0.16)),
+      rounded: low > high * 8,
+    }
   }
   function close() {
     if (closed) return
@@ -357,6 +389,7 @@ export function createVoice(cb: Callbacks) {
     start,
     close,
     submit,
+    sampleMouth,
     lastPlayback: () => playback,
     stats: () => peer.getStats(),
     connectionState: () => peer.connectionState,

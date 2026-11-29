@@ -33,6 +33,7 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
     session,
     captions,
     patientCaption,
+    sampleMouth,
     phase,
     micCheck,
     manualMic,
@@ -252,6 +253,11 @@ export function Room({ cases }: { cases: CaseChoice[] }) {
                   name={name}
                   age={age}
                   emotion={emotion}
+                  sampleMouth={
+                    active && voice && activity === 'speaking'
+                      ? sampleMouth
+                      : undefined
+                  }
                 />
                 <ControlDock
                   phase={phase}

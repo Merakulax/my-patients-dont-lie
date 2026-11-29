@@ -90,3 +90,62 @@ test('in voice mode each verified part of the identity claim reveals its own det
   turn.say = "I'm Rudi Kappel, 56."
   assert.deepEqual(snapshot(s).patient, { name: 'Rudi Kappel', age: 56 })
 })
+
+test('the portrait follows only delivered, verified voice cues in their original order', () => {
+  process.env.SESSION_DATA_DIR = mkdtempSync(
+    join(tmpdir(), 'rounds-expression-'),
+  )
+  const { s } = createSession('voice')
+  const turn = addTurn(s, 'work', 'What do you do for work?', 'voice')
+  const face = () => snapshot(s).turns.at(-1)?.emotion
+  assert.equal(turn.release?.emotion, 'concerned')
+  assert.equal(face(), 'neutral')
+  turn.say = 'I drive a bus.'
+  confirm(s, turn)
+  assert.equal(face(), 'neutral')
+  turn.audit = {
+    status: 'verified',
+    model: 'test',
+    supported: [],
+    deviations: [],
+  }
+  assert.equal(face(), 'neutral')
+  const reply = addTurn(s, 'allergy', 'Are you allergic to medicines?', 'voice')
+  reply.say = 'Penicillin.'
+  reply.audit = { ...turn.audit }
+  confirm(s, reply)
+  // The review of the earlier reply can finish after the next reply arrived.
+  turn.say += ' I need to be fit for work, you know.'
+  turn.decision.lines = [
+    {
+      id: 'ice.concern_job',
+      kind: 'clue',
+      text: 'I need to be fit for work, you know.',
+      volunteered: false,
+    },
+  ]
+  assert.equal(face(), 'concerned')
+  turn.status = 'interrupted'
+  turn.deliveredAt = null
+  assert.equal(face(), 'neutral')
+})
+
+test('an inquiry about the same worry can leave it unresolved', () => {
+  process.env.SESSION_DATA_DIR = mkdtempSync(
+    join(tmpdir(), 'rounds-expression-'),
+  )
+  const { s } = createSession('text')
+  confirm(s, addTurn(s, 'work', 'What do you do for work?', 'typed'))
+  confirm(s, addTurn(s, 'probe', 'Are you worried about your work?', 'typed'))
+  assert.equal(snapshot(s).turns.at(-1)?.emotion, 'concerned')
+  confirm(
+    s,
+    addTurn(
+      s,
+      'ack',
+      'I hear how important your work is to you. That sounds hard.',
+      'typed',
+    ),
+  )
+  assert.equal(snapshot(s).turns.at(-1)?.emotion, 'relieved')
+})
