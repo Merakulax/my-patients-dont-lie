@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { MouthPose } from '@/client/voice'
 import type { Emotion } from '@/shared/session'
 import { casePortraitDir } from '../start/cases'
+import { ExpressionFilter } from './expression-filter'
 import styles from './patient-face.module.css'
 
-const expressions: Emotion[] = ['neutral', 'guarded', 'concerned', 'relieved']
 export type SampleMouth = () => MouthPose | null
 
 export function PatientFace({
@@ -19,6 +19,8 @@ export function PatientFace({
   sampleMouth?: SampleMouth
 }) {
   const face = useRef<SVGSVGElement>(null)
+  const filter = useId()
+  const [ready, setReady] = useState(false)
   useEffect(() => {
     if (!sampleMouth || !face.current) return
     const sample = sampleMouth
@@ -68,6 +70,8 @@ export function PatientFace({
   // The camera and pose atlases share the original 768 x 512 photo coordinates.
   // Atlas rows are open speech, rounded speech, and blinking, each in six steps.
   const folder = casePortraitDir(caseId)
+  const texture = ready ? 'neutral' : emotion
+  const atlas = folder + '/motion/' + texture + '.webp'
   return (
     <svg
       ref={face}
@@ -81,56 +85,51 @@ export function PatientFace({
       }
       data-expression={emotion}
     >
-      <image href={folder + '/neutral.webp'} width="768" height="512" />
-      {expressions.map((expression) => {
-        const atlas = folder + '/motion/' + expression + '.webp'
-        return (
-          <g
-            aria-hidden="true"
-            key={expression}
-            className={styles.layer}
-            opacity={emotion === expression ? 1 : 0}
-          >
-            {expression !== 'neutral' && (
-              <image
-                href={folder + '/' + expression + '.webp'}
-                width="768"
-                height="512"
-              />
-            )}
-            <svg
-              x="308"
-              y="215"
-              width="176"
-              height="112"
-              viewBox="0 0 176 112"
-              overflow="hidden"
-            >
-              <image
-                href={atlas}
-                className={styles.mouth}
-                width="1056"
-                height="336"
-              />
-            </svg>
-            <svg
-              x="296"
-              y="104"
-              width="176"
-              height="112"
-              viewBox="0 224 176 112"
-              overflow="hidden"
-            >
-              <image
-                href={atlas}
-                className={styles.eyes}
-                width="1056"
-                height="336"
-              />
-            </svg>
-          </g>
-        )
-      })}
+      <defs>
+        <ExpressionFilter
+          id={filter}
+          folder={folder}
+          emotion={emotion}
+          onReady={setReady}
+        />
+      </defs>
+      <g aria-hidden="true" filter={ready ? 'url(#' + filter + ')' : undefined}>
+        <image
+          href={folder + '/' + texture + '.webp'}
+          width="768"
+          height="512"
+        />
+        <svg
+          x="308"
+          y="215"
+          width="176"
+          height="112"
+          viewBox="0 0 176 112"
+          overflow="hidden"
+        >
+          <image
+            href={atlas}
+            className={styles.mouth}
+            width="1056"
+            height="336"
+          />
+        </svg>
+        <svg
+          x="296"
+          y="104"
+          width="176"
+          height="112"
+          viewBox="0 224 176 112"
+          overflow="hidden"
+        >
+          <image
+            href={atlas}
+            className={ready ? styles.eyes : undefined}
+            width="1056"
+            height="336"
+          />
+        </svg>
+      </g>
     </svg>
   )
 }

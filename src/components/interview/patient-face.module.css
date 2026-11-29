@@ -3,12 +3,6 @@
   width: 100%;
   height: 100%;
 }
-.layer {
-  transition: opacity 380ms ease-in-out;
-}
-.face[data-expression='relieved'] .layer {
-  transition-duration: 1050ms;
-}
 .mouth {
   transform: translate(var(--mouth-x, 0px), var(--mouth-y, 0px));
 }
@@ -33,9 +27,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .layer {
-    transition: none;
-  }
   .eyes,
   .mouth {
     display: none;

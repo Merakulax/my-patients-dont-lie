@@ -1,6 +1,7 @@
 import { mockVoicePeer } from './mock-voice-peer'
 import { expect, test } from './test'
 import type { Page } from '@playwright/test'
+import type { Snapshot } from '../../src/shared/session'
 
 async function ask(page: Page, question: string, answer: RegExp) {
   await page.getByLabel('Your question').fill(question)
@@ -100,17 +101,78 @@ test('the mouth follows remote audio, pauses inside a reply, and closes on inter
         (face) =>
           parseFloat(getComputedStyle(face).getPropertyValue('--mouth-x')) || 0,
       )
-  const lips = page.locator('.stage g[opacity="1"] svg').first()
+  const lips = page.locator('.stage g > svg').first()
   const resting = await lips.screenshot()
   await emit('output_audio_buffer.started')
   expect(await mouth()).toBe(0)
   await volume(0.25)
   await expect.poll(mouth).toBeLessThan(0)
   expect(await lips.screenshot()).not.toEqual(resting)
+  // The review of an earlier disclosure arrives during the next spoken reply.
+  const id = await page.evaluate(() =>
+    sessionStorage.getItem('rounds.interview'),
+  )
+  const endpoint = '/api/sessions/' + id
+  const snapshot: Snapshot = await (await page.request.get(endpoint)).json()
+  snapshot.turns.push({
+    id: 'reviewed-concern',
+    input: 'typed',
+    question: 'What do you do for work?',
+    text: 'I need to be fit for work.',
+    status: 'delivered',
+    emotion: 'concerned',
+    createdAt: snapshot.startedAt,
+    deliveredAt: snapshot.startedAt + 1,
+  })
+  await page.route('**' + endpoint, (route) =>
+    route.fulfill({ json: snapshot }),
+  )
+  const speakingFace = page.getByRole('img', {
+    name: /Simulated patient looking concerned/i,
+  })
+  await expect(speakingFace).toBeVisible()
+  await expect(speakingFace.locator('image[width="768"]')).toHaveCount(1)
+  await expect.poll(mouth).toBeLessThan(0)
   await volume(0)
   await expect.poll(mouth).toBe(0)
   await volume(0.25)
   await expect.poll(mouth).toBeLessThan(0)
   await emit('output_audio_buffer.cleared')
   await expect.poll(mouth).toBe(0)
+  await page.unrouteAll({ behavior: 'wait' })
+})
+
+test('relaxing the face moves one photographic surface through intermediate poses', async ({
+  page,
+}) => {
+  await page.goto('/?text&lesson=gp-001-full')
+  await page.getByRole('button', { name: 'Use text' }).click()
+  const face = page.getByRole('img', { name: /Simulated patient looking/ })
+  const portrait = face.locator('image[width="768"]')
+  await ask(page, 'What do you do for work?', /fit for work/i)
+  await expect(face).toHaveAccessibleName(/concerned/i)
+  await expect(face.locator('g')).toHaveAttribute('filter', /url\(#/)
+  await expect(portrait).toHaveCount(1)
+  const midTransition = page.waitForFunction(() => {
+    const face = document.querySelector('.stage [role="img"]')
+    const mix = face?.querySelector<SVGFECompositeElement>(
+      'feComposite[in2="relieved"]',
+    )
+    return mix && mix.k3.baseVal > 0.1 && mix.k3.baseVal < 0.9
+  })
+  await ask(
+    page,
+    'That sounds hard. Your work is important to you.',
+    /work matters/i,
+  )
+  await midTransition
+  await expect(portrait).toHaveCount(1)
+  await expect(portrait).toHaveAttribute('href', '/patient/neutral.webp')
+  await expect
+    .poll(() =>
+      face
+        .locator('feComposite[in2="relieved"]')
+        .evaluate((op) => (op as SVGFECompositeElement).k3.baseVal),
+    )
+    .toBe(1)
 })

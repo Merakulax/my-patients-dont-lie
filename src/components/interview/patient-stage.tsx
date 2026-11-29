@@ -18,7 +18,12 @@ export function PatientStage({
 }) {
   return (
     <div className="stage">
-      <PatientFace caseId={caseId} emotion={emotion} sampleMouth={sampleMouth} />
+      <PatientFace
+        key={caseId}
+        caseId={caseId}
+        emotion={emotion}
+        sampleMouth={sampleMouth}
+      />
       <div className="identity">
         <div className="stage-overline">AI SIMULATED PATIENT</div>
         <h2>{name ?? 'Patient'}</h2>
