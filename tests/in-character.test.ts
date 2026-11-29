@@ -8,6 +8,7 @@ import {
   HELD_BACK_GUIDANCE,
   UNKNOWN_DETAIL_GUIDANCE,
 } from "../src/engine/disclosure";
+import { openingGuidance } from "../src/engine/opening";
 
 // Words that, if they reach the speaker's brief, tend to come back out loud as
 // "that hasn't been part of my story" or "from what I've said so far".
@@ -43,6 +44,10 @@ test("no voice or opening guidance primes the patient to talk about its own stor
     const patientCase = loadCase(id);
     const lines = [
       patientCase.persona.voice.opening_guidance,
+      patientCase.persona.voice.short_opening_guidance ?? "",
+      openingGuidance(patientCase, "short"),
+      openingGuidance(patientCase, "classic"),
+      decideVoice(createPatient("meta", id), "", [], true).release.guidance,
       ...patientCase.facts.map((f) => f.voice_guidance ?? ""),
     ];
     for (const line of lines) assert.doesNotMatch(line, metaPriming, id);

@@ -45,6 +45,7 @@
       "role": "You are a patient trying to find the right word for a strange sensation. Speak English to the student.",
       "speaker": "Choose words carefully. Describe what moved, then leave a short pause for the next question.",
       "opening_guidance": "Explain in your own words what moved when you reached for the washing line. Begin with what brought you here. Save your name and age for an identity question. End once you have explained why you came and give the student time to speak.",
+      "short_opening_guidance": "Open by choosing your words carefully: it is not quite dizziness. Then say the yard spun when you reached for the washing line. Save your name and age for an identity question.",
       "public_context": "Helga Martens is 74 and is attending general practice.",
       "transcription_keywords": [
         "Helga Martens",

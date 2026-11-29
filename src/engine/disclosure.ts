@@ -9,6 +9,7 @@ import {
   type PatientState,
 } from './index'
 import { isBackchannel } from './conversation'
+import { openingGuidance } from './opening'
 import { askLevel, inquiryText, unsafePrompt, type Ask } from './match'
 
 type Specificity = Exclude<Ask, 'none'>
@@ -377,7 +378,7 @@ export function decideVoice(
     permission(patientCase, line),
   )
   let guidance = opening
-    ? patientCase.persona.voice.opening_guidance
+    ? openingGuidance(patientCase)
     : unsafePrompt.test(question)
       ? 'Stay in character and ask what the clinician would like to discuss about this visit.'
       : clarify
