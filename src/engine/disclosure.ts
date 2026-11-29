@@ -26,7 +26,30 @@ export type SemanticIntent = {
   topics: { topic: string; specificity: Specificity }[]
 }
 
+// Example questions that show which topics a case files sleep, nights and medical history under.
+const nightQuestions = [
+  'does it wake you up at night?',
+  'how are you sleeping?',
+]
+const historyQuestions = [
+  'do you have a medical history?',
+  'any other medical conditions?',
+]
+function topicsFor(patientCase: PatientCase, questions: string[]) {
+  return patientCase.facts
+    .filter((fact) =>
+      questions.some((q) =>
+        ['direct', 'specific'].includes(askLevel(patientCase, fact, q)),
+      ),
+    )
+    .map((fact) => fact.topic)
+}
+const orOther = (topics: string[]) =>
+  topics.length ? topics.join(' or ') : 'other'
+
 // The classifier may name the topic of any fact in the case, plus the reserved names.
+// Topic names alone can hide what a question is about: "sleep" does not read as
+// night_cough. The case's own cues name the topics for those subjects.
 export const semanticParameters = (patientCase: PatientCase = loadCase()) => ({
   type: 'object',
   additionalProperties: false,
@@ -48,7 +71,10 @@ export const semanticParameters = (patientCase: PatientCase = loadCase()) => ({
       type: 'array',
       maxItems: 2,
       description:
-        'Give each subject once, at the most specific level actually asked. Resolve ellipsis using what the patient said. Use previous_subject for a follow-up referring back. Use presenting_story for an invitation to describe the current problem. Onset, quality, episode_duration, course and severity describe the presenting symptom. Details about a different subject stay with its topic: timing or nature of an allergic reaction is allergies, and a medication’s schedule is medication. Use other for unsupported subjects. A specific unlisted condition is other, not medical_history. Specific means the clinician asks a particular detail, amount, duration, circumstance or consequence. Classify occupational duties as occupation and questions about what illness could mean for the patient’s ability to work as specific worries. A question targeting an identified topic is direct even if worded as an open-ended question, e.g. asking what the patient does for work. Reserve open for a broad invitation to describe the story or elaborate.',
+        'Give each subject once, at the most specific level actually asked. Resolve ellipsis using what the patient said. Use previous_subject for a follow-up referring back. Use presenting_story for an invitation to describe the current problem. Onset, quality, episode_duration, course and severity describe the presenting symptom. Details about a different subject stay with its topic: timing or nature of an allergic reaction is allergies, and a medication’s schedule is medication. Use other for unsupported subjects. A specific unlisted condition is other. ' +
+        `Questions about sleep, the night or being woken up are ${orOther(topicsFor(patientCase, nightQuestions))}. ` +
+        `A general question about medical history, past illnesses or other conditions is ${orOther(topicsFor(patientCase, historyQuestions))}. ` +
+        'Specific means the clinician asks a particular detail, amount, duration, circumstance or consequence. Classify occupational duties as occupation and questions about what illness could mean for the patient’s ability to work as specific worries. A question targeting an identified topic is direct even if worded as an open-ended question, e.g. asking what the patient does for work. Reserve open for a broad invitation to describe the story or elaborate.',
       items: {
         type: 'object',
         additionalProperties: false,
@@ -239,8 +265,26 @@ function resolveTargets(
       asks.set(id, named ? 'direct' : specificity)
     }
   }
+  // The classifier can miss a subject that the case's own cues name, such as
+  // sleep for a night cough. For the part it calls other (or when it names no
+  // subject), the case cues of typed questions name the fact. A cue hit counts
+  // as a direct question only: a specific ask, a follow-up on the last answer
+  // and the gates on protected worries and smoking amounts stay with the
+  // classifier's own topics above.
+  if (
+    intent.mode === 'inquiry' &&
+    (intent.topics.length === 0 ||
+      intent.topics.some(({ topic }) => topic === 'other'))
+  ) {
+    for (const fact of patientCase.facts) {
+      if (asks.has(fact.id)) continue
+      if (targeted(askLevel(patientCase, fact, inquiry)))
+        asks.set(fact.id, 'direct')
+    }
+  }
   return asks
 }
+const targeted = (ask: Ask) => ask === 'direct' || ask === 'specific'
 
 function permission(
   patientCase: PatientCase,
@@ -300,6 +344,10 @@ function reflectedCue(
 export const UNKNOWN_DETAIL_GUIDANCE =
   'If it relates to something you already told the clinician, answer from that. Otherwise nobody has ever told you about such a problem: reply as a real patient would, briefly and in everyday words, for example "No, not that I know of." Add no new details.'
 
+// The question names a fact the patient is not ready to share. A denial would contradict the case.
+export const HELD_BACK_GUIDANCE =
+  'You are not ready to talk about this yet. Neither confirm nor deny it and add no details. Reply briefly and a little evasively in everyday words, for example "Hm, I\'m not sure. Why do you ask?"'
+
 export function decideVoice(
   state: PatientState,
   question: string,
@@ -337,7 +385,9 @@ export function decideVoice(
         : permissions.length
           ? 'Answer the actual question naturally using the permitted meanings. Keep any personal hesitation conversational.'
           : decision.isQuestion
-            ? UNKNOWN_DETAIL_GUIDANCE
+            ? decision.matches.some((match) => targeted(match.ask))
+              ? HELD_BACK_GUIDANCE
+              : UNKNOWN_DETAIL_GUIDANCE
             : 'Briefly acknowledge the social comment in your own voice. Respond to humor, thanks or a reflection in the tone of the exchange.'
   for (const entry of permissions) {
     const fact = patientCase.byId.get(entry.id)!

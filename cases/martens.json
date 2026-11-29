@@ -149,7 +149,7 @@
       "cue": "Do you get it when you turn over in bed",
       "specific_cue": "Do you get it when you turn over in bed?",
       "cues": {
-        "direct": "turn.*(?:head|bed|over)|roll|look.*up|position|trigger|bring.*on"
+        "direct": "turn.*(?:head|bed|over)|roll|look.*up|position|trigger|bring.*on|in bed|lying down|lie down"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -209,7 +209,7 @@
       "cue": "How do you feel between spells",
       "specific_cue": "How do you feel between spells?",
       "cues": {
-        "direct": "between|walk straight|all the time|constant"
+        "direct": "between (?:the |those |these )?(?:spells|episodes|attacks|them|times)|walk straight|all the time|constant"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -237,7 +237,7 @@
       "cue": "Has your hearing changed or have your ears been ringing",
       "specific_cue": "Has your hearing changed or have your ears been ringing?",
       "cues": {
-        "direct": "hear|ringing|tinnitus|ear symptom"
+        "direct": "\\bhear(?:ing)?\\b|ringing|tinnitus|ear symptom"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -302,7 +302,7 @@
       "cue": "Have you fallen or blacked out",
       "specific_cue": "Have you fallen or blacked out?",
       "cues": {
-        "direct": "fall|fallen|black.*out|pass.*out|faint|stair|rail"
+        "direct": "\\bfall(?:s|en|ing)?\\b(?! asleep)|black.*out|pass.*out|faint|stair|rail"
       },
       "deflection": null,
       "emotional_cue": null,
