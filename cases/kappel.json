@@ -147,7 +147,7 @@
       "patient_says": "No, only when I'm moving.",
       "complete_wording": "Only when I'm moving, never at rest. Never longer than five minutes.",
       "cue": "pain at rest", "specific_cue": "at rest, at night or longer than 15 minutes",
-      "cues": { "direct": "(?:at|while|when) (?:you are |you're )?(?:rest|sitting|asleep)|at night|longer than (?:15|fifteen)|without exertion" },
+      "cues": { "direct": "(?:at|while|when) (?:you are |you're )?(?:rest|sitting|asleep)|at night|longer than (?:15|fifteen)|without exertion|\\bnights?\\b|sleep|wak(?:e|es|ing) you|wok(?:e|en) you" },
       "deflection": null,
       "emotional_cue": null,
       "debrief_hint": "Have you had it while resting, or for longer than 15 minutes?",

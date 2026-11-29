@@ -149,7 +149,7 @@
       "cue": "Do you get it when you turn over in bed",
       "specific_cue": "Do you get it when you turn over in bed?",
       "cues": {
-        "direct": "turn.*(?:head|bed|over)|roll|look.*up|position|trigger|bring.*on"
+        "direct": "turn.*(?:head|bed|over)|roll|look.*up|position|trigger|bring.*on|in bed|lying down|lie down"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -237,7 +237,7 @@
       "cue": "Has your hearing changed or have your ears been ringing",
       "specific_cue": "Has your hearing changed or have your ears been ringing?",
       "cues": {
-        "direct": "hear|ringing|tinnitus|ear symptom"
+        "direct": "\\bhear(?:ing)?\\b|ringing|tinnitus|ear symptom"
       },
       "deflection": null,
       "emotional_cue": null,

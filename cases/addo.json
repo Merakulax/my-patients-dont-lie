@@ -209,7 +209,7 @@
       "cue": "Does it wake you at night",
       "specific_cue": "Does it wake you at night?",
       "cues": {
-        "direct": "night|wak(?:e|ing)|sleep|cough"
+        "direct": "night|wak(?:e|ing)|sleep|cough|wok(?:e|en)"
       },
       "deflection": null,
       "emotional_cue": null,
@@ -273,7 +273,7 @@
       "cue": "Have you had hay fever or allergies",
       "specific_cue": "Have you had hay fever or allergies?",
       "cues": {
-        "direct": "hay fever|allerg|other (?:condition|illness)|medical history"
+        "direct": "hay fever|allerg|other (?:condition|illness)|medical history|medical (?:conditions|problems)|health (?:conditions|problems|issues)|past illness"
       },
       "deflection": null,
       "emotional_cue": null,
