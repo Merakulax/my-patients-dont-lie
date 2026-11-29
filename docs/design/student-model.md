@@ -38,7 +38,8 @@ The same goes for the three rings and for status chips such as "Deflection accep
 
 - **Fact skills:** `100 * sum(points) / sum(weight)` over `report.facts` in those categories. This is the same formula as `report.groups`, only with our grouping. `report.facts` already contains only the facts in scope, so a quick case works unchanged.
 - **Dimension skills:** each dimension counts as `(score - 1) / 4 * 100`. Take the mean of the listed dimensions that exist in `report.dimensions`. For `structure`, `report.efficiency` is a third value in the mean.
-- **No evidence:** if a fact skill has no facts in this session (for example a quick case without ICE facts), the evidence is `null` and the level does not move. The results page says "Not practised this session".
+- **No evidence:** if a fact skill has no facts in this session (for example a quick case without ICE facts), the evidence is `null` and the level does not move. The results page says "Not practised".
+- **Never got to it:** the same holds when the student never asked about any fact of the skill and heard none (credit 0 and no question aimed at it). A short visit cannot reach every area. Two exceptions count as 0: a focus skill of the lesson, and a skill that holds a critical fact. A fact that was asked about and deflected is practised, so it counts.
 - **Too short to judge:** if `report.metrics.questions < 3`, no skill moves. A cancelled or accidental session must not ruin the model.
 
 ## Levels and the update rule

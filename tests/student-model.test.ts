@@ -20,6 +20,9 @@ function fact(
   credit: number,
   truth = `${category} finding`,
   status = credit === 1 ? 'found' : 'missed',
+  // The turn where the student asked about it. Set by default, so a missed
+  // finding here is one the student asked about and did not get.
+  questionTurnId: string | null = 't1',
 ): Fact {
   return {
     category,
@@ -29,6 +32,9 @@ function fact(
     truth,
     status,
     label: 'Deflection accepted',
+    critical: weight === 3,
+    questionTurnId,
+    revealedAt: credit === 1 ? 1000 : null,
   } as unknown as Fact
 }
 
@@ -181,7 +187,7 @@ test('gains count more early and drops count more later', () => {
   assert.equal(gain(12), 15) // 0.25 * 60
 })
 
-test('a quick case with no facts for a skill leaves it unchanged', () => {
+test('a quick case leaves a skill unchanged unless a critical finding is in it', () => {
   const quick = evaluate([], 0, 0, quickScope(loadCase()))
   const r = { ...quick, metrics: { ...quick.metrics, questions: 5 } } as Grade
   const categories = {
@@ -204,8 +210,11 @@ test('a quick case with no facts for a skill leaves it unchanged', () => {
     'background',
     'perspective',
   ] as const) {
-    const inScope = r.facts.some((f) => categories[skill].includes(f.category))
-    assert.equal(evidence[skill] === null, !inScope)
+    // Nothing was asked, so only a skill with a critical finding counts.
+    const counted = r.facts.some(
+      (f) => categories[skill].includes(f.category) && f.critical,
+    )
+    assert.equal(evidence[skill] === null, !counted)
   }
   const partial = report({
     facts: [fact('hpi', 2, 1), fact('pmh', 1, 0)],
@@ -217,6 +226,58 @@ test('a quick case with no facts for a skill leaves it unchanged', () => {
   assert.equal(change.before, change.after)
   assert.equal(change.evidence, null)
   assert.deepEqual(change.reasons, [])
+})
+
+test('a finding skill the student never got to is not practised', () => {
+  const never = (category: string, weight: number) =>
+    fact(category, weight, 0, undefined, 'missed', null)
+  const short = report({
+    facts: [
+      fact('hpi', 3, 1),
+      never('pmh', 2),
+      never('meds', 2),
+      never('ice', 2),
+      never('red_flag', 3),
+    ],
+  })
+  const e = skillEvidence(short)
+  assert.equal(e.complaint, 100)
+  // No time for the background or the patient's view: no evidence either way.
+  assert.equal(e.background, null)
+  assert.equal(e.perspective, null)
+  // A skill that holds a critical finding always counts.
+  assert.equal(e.red_flags, 0)
+  // So does a skill the lesson is there to train.
+  assert.equal(skillEvidence(short, ['perspective']).perspective, 0)
+  assert.equal(skillEvidence(short, ['perspective']).background, null)
+
+  const next = applySession(baseModel(), short, 's', 'l', 1, ['perspective'])
+  const change = (id: string) =>
+    next.history[0].changes.find((c) => c.skill === id)!
+  assert.deepEqual(
+    [change('background').after, change('background').evidence],
+    [30, null],
+  )
+  assert.deepEqual(
+    [change('perspective').after, change('perspective').evidence],
+    [26, 0],
+  )
+})
+
+test('asking and getting nothing is practised, however badly', () => {
+  // Asked about medicines, deflected: credit 0.25.
+  const deflected = report({
+    facts: [fact('meds', 2, 0.25, 'Skips tablets', 'deflection_accepted')],
+  })
+  assert.equal(skillEvidence(deflected).background, 25)
+  // Asked, no credit at all, but a question was aimed at it.
+  const asked = report({ facts: [fact('pmh', 2, 0)] })
+  assert.equal(skillEvidence(asked).background, 0)
+  // One finding reached is enough for the whole skill to count.
+  const mixed = report({
+    facts: [fact('pmh', 2, 1), fact('meds', 2, 0, undefined, 'missed', null)],
+  })
+  assert.equal(skillEvidence(mixed).background, 50)
 })
 
 test('applying the same session twice changes nothing', () => {

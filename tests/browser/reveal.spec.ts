@@ -40,7 +40,9 @@ test('the reveal walks rings, skills and takeaways, then the debrief, once', asy
   await expect(skills).toBeFocused()
   // The verdict waits for the bars to land.
   await expect(
-    page.getByText(/skills? grew$|Your skills held steady/),
+    page.getByText(
+      /skills? grew$|skills? dipped this time$|Your skills held steady/,
+    ),
   ).toBeVisible()
   await expect(page.getByText('Warning signs')).toBeVisible()
   await page.getByRole('button', { name: 'See key takeaways' }).click()
@@ -80,6 +82,8 @@ test('reduced motion shows each step at once', async ({ page }) => {
   await expect(page.getByText('OVERALL')).toBeVisible()
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(
-    page.getByText(/skills? grew$|Your skills held steady/),
+    page.getByText(
+      /skills? grew$|skills? dipped this time$|Your skills held steady/,
+    ),
   ).toBeVisible({ timeout: 500 })
 })

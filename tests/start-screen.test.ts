@@ -13,8 +13,10 @@ import { rmsLevel, smoothLevel } from '../src/components/start/use-mic-level'
 
 const choices = CASES.map((choice) => ({
   ...choice,
-  length: { minutes: 5, findings: 14 },
-  ...(choice.caseId === 'gp-001' && { quick: { minutes: 3, findings: 8 } }),
+  length: { minutes: 5, findings: 14, target: 8 },
+  ...(choice.caseId === 'gp-001' && {
+    quick: { minutes: 3, findings: 8, target: 8 },
+  }),
 }))
 const render = (cases = choices, initialLessonId?: string) =>
   renderToStaticMarkup(
@@ -37,7 +39,7 @@ test('a new student is offered the first easy lesson with a goal', () => {
   assert.match(html, /A first visit to see where you stand\./)
   assert.match(html, /Room 2<\/strong>/)
   assert.match(html, /Easy · 5 min/)
-  assert.match(html, /find at least 4 findings/)
+  assert.match(html, /find at least 4 of 8 target findings/)
   // One choice per other patient, the recommended one checked.
   assert.equal(html.match(/name="lesson"/g)?.length, 4)
   assert.equal(html.match(/name="lesson"[^>]*checked/g)?.length, 1)
@@ -94,7 +96,7 @@ test('lessons without a short visit or case are left out', () => {
     {
       caseId: 'other',
       portraitDir: '/patient',
-      length: { minutes: 4, findings: 9 },
+      length: { minutes: 4, findings: 9, target: 6 },
     },
   ])
   assert.equal(only.length, 1)
