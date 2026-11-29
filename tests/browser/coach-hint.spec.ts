@@ -26,9 +26,7 @@ test('a hint for an untouched focus skill appears after the third question', asy
   page,
 }) => {
   await fresh(page, '?text&lesson=gp-001-full')
-  await expect(
-    page.getByRole('switch', { name: /Exam mode/ }),
-  ).not.toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Coach hints' })).toBeChecked()
   await page.getByRole('button', { name: 'Use text' }).click()
   await expect(page.getByRole('log')).toContainText('My wife made me come')
   const hint = page.locator('.coach-hint')
@@ -50,15 +48,15 @@ test('a hint for an untouched focus skill appears after the third question', asy
   await expect(hint).toHaveCount(0)
 })
 
-test('exam mode shows no hint', async ({ page }) => {
+test('with coach hints switched off there is no hint', async ({ page }) => {
   await fresh(page, '?text&lesson=gp-001-full')
-  const exam = page.getByRole('switch', { name: /Exam mode/ })
-  await exam.click()
-  await expect(exam).toBeChecked()
+  const hints = page.getByRole('switch', { name: 'Coach hints' })
+  await hints.click()
+  await expect(hints).not.toBeChecked()
   // The choice stays on this device.
   await page.reload()
-  await expect(exam).toBeChecked()
-  await expect(page.getByText('No coach hints')).toBeVisible()
+  await expect(hints).not.toBeChecked()
+  await expect(page.getByText('Off, like an exam')).toBeVisible()
   await page.getByRole('button', { name: 'Use text' }).click()
   await ask(page, QUESTIONS)
   await page.waitForTimeout(500)

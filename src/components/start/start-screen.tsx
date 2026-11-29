@@ -369,19 +369,23 @@ export function StartScreen({
           </div>
         </section>
         <label className="exam-toggle">
-          <span>
-            Exam mode <span aria-hidden="true">·</span>{' '}
-            <span className="exam-state">
-              {exam ? 'No coach hints' : 'Coach hints on'}
+          <span className="exam-text">
+            <span className="exam-name">Coach hints</span>
+            <span className="exam-state" id="coach-hints-state">
+              {exam
+                ? 'Off, like an exam'
+                : 'One quiet tip during the interview'}
             </span>
           </span>
           <input
             type="checkbox"
             role="switch"
             className="switch"
-            checked={exam}
+            aria-label="Coach hints"
+            aria-describedby="coach-hints-state"
+            checked={!exam}
             disabled={!waiting}
-            onChange={(e) => setExam(e.target.checked)}
+            onChange={(e) => setExam(!e.target.checked)}
           />
         </label>
         <p className="start-fine">

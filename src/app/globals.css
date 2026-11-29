@@ -2054,11 +2054,17 @@ details[open] > summary .chevron {
   flex: 1;
   min-width: 0;
 }
+.exam-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
 .exam-toggle:has(.switch:disabled) {
   cursor: default;
 }
 .exam-toggle .exam-state {
   color: var(--muted);
+  font-size: 13px;
 }
 .switch {
   appearance: none;
