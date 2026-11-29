@@ -1,4 +1,4 @@
-"""Build expression fields and blink poses from the patient photos (offline: numpy and opencv-python)."""
+"""Build patient expression fields, speech masks and blink poses (offline: numpy and opencv-python)."""
 from pathlib import Path
 
 import cv2
@@ -8,6 +8,94 @@ import numpy as np
 FLOW_RANGE = 48
 LIGHT_RANGE = 128
 ROOT = Path(__file__).resolve().parents[1] / "public" / "patient"
+
+# Mouth corners in the same 768 x 512 coordinates as the portraits.
+MOUTH_CORNERS = {
+    "patient": {"neutral": (354, 269, 424, 267), "guarded": (353, 270, 426, 265),
+                "concerned": (353, 274, 423, 274), "relieved": (346, 256, 430, 256)},
+    "02": {"neutral": (357, 259, 432, 251), "guarded": (360, 262, 432, 254),
+           "concerned": (359, 261, 432, 253), "relieved": (354, 253, 438, 241)},
+    "03": {"neutral": (365, 257, 437, 247), "guarded": (365, 261, 438, 251),
+           "concerned": (366, 264, 438, 255), "relieved": (356, 248, 443, 238)},
+    "04": {"neutral": (361, 275, 434, 267), "guarded": (361, 274, 434, 266),
+           "concerned": (365, 280, 434, 272), "relieved": (357, 268, 440, 259)},
+}
+# Distances from the line through the corners. Each entry holds resting lip
+# top/bottom, then lip and opening top/bottom for open and rounded speech,
+# followed by the distance between the corners in the rounded reference.
+LIP_SHAPES = {
+    "patient": ((8, 7), (16, 23, 8, 11), (14, 16, 4, 3), 55),
+    "02": ((16, 22), (24, 36, 9, 14), (20, 24, 4, 4), 62),
+    "03": ((9, 10), (15, 31, 7, 15), (15, 18, 4, 3), 56),
+    "04": ((14, 11), (22, 27, 11, 11), (19, 17, 5, 3), 56),
+}
+
+
+def build_speech(folder, emotion, atlas):
+    photo = cv2.imread(str(folder / f"{emotion}.webp"))[215:327, 308:484]
+    left, left_y, right, right_y = MOUTH_CORNERS[folder.name][emotion]
+    rest_width = right - left
+    slope = (right_y - left_y) / rest_width
+    y, x = np.indices(photo.shape[:2], dtype=np.float32)
+    u = x + 308 - (left + right) / 2
+    v = y + 215 - ((left_y + right_y) / 2 + u * slope)
+    (rest_upper, rest_lower), opened, rounded, round_width = LIP_SHAPES[folder.name]
+
+    for row, shape in enumerate((opened, rounded)):
+        upper, lower, opening_top, opening_bottom = shape
+        width = rest_width if row == 0 else round_width
+        poses = atlas[row * 112:(row + 1) * 112]
+        reference = poses[:, 5 * 176:]
+        # The nose belongs exclusively to the portrait. Feather only the last
+        # four pixels of skin leading into the upper lip of the full pose.
+        feather = np.clip((v + upper + 4) / 4, 0, 1)
+        limit = np.rint(255 * feather**2 * (3 - 2 * feather)).astype(np.uint8)
+        np.minimum(reference[:, :, 3], limit, out=reference[:, :, 3])
+        alpha = reference[:, :, 3:4].astype(np.float32) / 255
+        full = np.rint(photo * (1 - alpha) + reference[:, :, :3] * alpha).astype(np.uint8)
+
+        # Both photographs meet at the same lip contours in each intermediate
+        # pose. Keep the skin above the lip and below the chin fixed in place.
+        top = -max(upper, rest_upper) - 4
+        bottom = max(lower, rest_lower) + 14
+        for phase in range(1, 5):
+            t = phase / 5
+            span = rest_width * (1 - t) + width * t
+            along = np.abs(u[0]) / (span / 2)
+            arch = np.sqrt(np.clip(1 - along**2, 0.001, 1))
+
+            def contours(heights):
+                return np.vstack((np.full_like(arch, top),
+                                  np.outer(heights, arch), np.full_like(arch, bottom)))
+
+            rest = contours((-rest_upper, -0.45, 0.45, rest_lower))
+            speaking = contours((-upper, -opening_top, opening_bottom, lower))
+            current = rest * (1 - t) + speaking * t
+            corners = np.clip((1.24 - along) / 0.24, 0, 1)
+            cheeks = corners * np.interp(v, [top, -upper * 0.65, lower * 0.65, bottom],
+                                         [0, 1, 1, 0])
+
+            def register(image, source, source_width):
+                # Interpolate the vertical displacement up each column, pinning
+                # both ends and tapering horizontally into the cheeks.
+                dy = np.empty_like(v)
+                for col in range(v.shape[1]):
+                    dy[:, col] = np.interp(v[:, col], current[:, col],
+                                           source[:, col] - current[:, col])
+                dx = (u * (source_width / span - 1) * cheeks).astype(np.float32)
+                return cv2.remap(image, x + dx, (y + dy * corners + dx * slope).astype(np.float32),
+                                 cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+            closed_lips = register(photo, rest, rest_width)
+            open_lips = register(full, speaking, width)
+            # Only the open reference has teeth and a mouth interior.
+            inside = np.clip(np.minimum(v - current[2], current[3] - v) + 1.2, 0, 1)
+            inside *= np.clip((1 - along) * 10, 0, 1)
+            mix = (t + (1 - t) * inside)[:, :, None]
+            frame = np.rint(closed_lips * (1 - mix) + open_lips * mix).astype(np.uint8)
+            tile = poses[:, phase * 176:(phase + 1) * 176]
+            tile[:, :, :3] = frame
+            tile[:, :, 3] = np.any(frame != photo, axis=2).astype(np.uint8) * 255
 
 
 def make_map(neutral, target, estimator):
@@ -46,11 +134,7 @@ UPPER_LIDS = {
 }
 
 
-def build_blink(folder):
-    # Only replace the four intermediate blink poses. Lossless output preserves
-    # every visible pixel of both speech rows and the two reference eyelid poses.
-    path = folder / "motion" / "neutral.webp"
-    atlas = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+def build_blink(folder, atlas):
     photo = cv2.imread(str(folder / "neutral.webp"))[104:216, 296:472]
     closed = atlas[224:336, 5 * 176:6 * 176]
     alpha = closed[:, :, 3:4].astype(np.float32) / 255
@@ -80,8 +164,6 @@ def build_blink(folder):
         tile = atlas[224:336, phase * 176:(phase + 1) * 176]
         tile[:, :, :3] = frame
         tile[:, :, 3] = np.any(frame != photo, axis=2).astype(np.uint8) * 255
-    if not cv2.imwrite(str(path), atlas, [cv2.IMWRITE_WEBP_QUALITY, 101]):
-        raise OSError(f"Could not write {path}")
 
 
 if __name__ == "__main__":
@@ -91,8 +173,14 @@ if __name__ == "__main__":
         folder = original.parent
         if folder.name == "motion":
             continue
-        if folder.name in UPPER_LIDS:
-            build_blink(folder)
+        for emotion in MOUTH_CORNERS.get(folder.name, {}):
+            path = folder / "motion" / f"{emotion}.webp"
+            atlas = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+            build_speech(folder, emotion, atlas)
+            if emotion == "neutral":
+                build_blink(folder, atlas)
+            if not cv2.imwrite(str(path), atlas, [cv2.IMWRITE_WEBP_QUALITY, 101]):
+                raise OSError(f"Could not write {path}")
         neutral = cv2.imread(str(original), cv2.IMREAD_GRAYSCALE)
         for expression in ("guarded", "concerned", "relieved"):
             target = cv2.imread(str(folder / f"{expression}.webp"), cv2.IMREAD_GRAYSCALE)

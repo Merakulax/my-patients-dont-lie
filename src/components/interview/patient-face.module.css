@@ -9,19 +9,19 @@
 .eyes {
   animation: blink 11s infinite;
 }
-/* Each atlas row holds six photographic poses, from rest to fully closed. */
+/* Each blink closes in 60 ms and reopens in 94 ms over six eyelid poses. */
 @keyframes blink {
   0%,
   27%,
-  29%,
+  28.4%,
   76%,
-  78%,
+  77.4%,
   100% {
     transform: translateX(0);
     animation-timing-function: steps(5, end);
   }
-  27.8%,
-  76.8% {
+  27.55%,
+  76.55% {
     transform: translateX(-880px);
     animation-timing-function: steps(5, end);
   }

@@ -102,12 +102,23 @@ test('the mouth follows remote audio, pauses inside a reply, and closes on inter
           parseFloat(getComputedStyle(face).getPropertyValue('--mouth-x')) || 0,
       )
   const lips = page.locator('.stage g > svg').first()
+  // Include the skin below the real nostrils, where partial mouth openings
+  // used to paint another pair. Use the portrait's own camera coordinates.
+  await expect(page.locator('.stage g[filter]')).toBeVisible()
+  const nose = await page.locator('.stage [role=img]').evaluate((element) => {
+    const matrix = (element as SVGSVGElement).getScreenCTM()!
+    const a = new DOMPoint(356, 214).matrixTransform(matrix)
+    const b = new DOMPoint(419, 248).matrixTransform(matrix)
+    return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y }
+  })
+  const restingNose = await page.screenshot({ clip: nose })
   const resting = await lips.screenshot()
   await emit('output_audio_buffer.started')
   expect(await mouth()).toBe(0)
   await volume(0.25)
   await expect.poll(mouth).toBeLessThan(0)
   expect(await lips.screenshot()).not.toEqual(resting)
+  expect((await page.screenshot({ clip: nose })).equals(restingNose)).toBe(true)
   // The review of an earlier disclosure arrives during the next spoken reply.
   const id = await page.evaluate(() =>
     sessionStorage.getItem('rounds.interview'),
@@ -140,6 +151,41 @@ test('the mouth follows remote audio, pauses inside a reply, and closes on inter
   await emit('output_audio_buffer.cleared')
   await expect.poll(mouth).toBe(0)
   await page.unrouteAll({ behavior: 'wait' })
+})
+
+test('a blink closes and reopens within 170 milliseconds', async ({ page }) => {
+  await page.goto('/?text&lesson=gp-001-full')
+  await page.getByRole('button', { name: 'Use text' }).click()
+  const face = page.locator('.stage [role=img]')
+  await expect(face.locator('g[filter]')).toBeVisible()
+  const eyelid = face.locator('g > svg').last().locator('image')
+  const blinks = await eyelid.evaluate((lid) => {
+    const [animation] = lid.getAnimations()
+    const effect = animation.effect as KeyframeEffect
+    const tile = lid.closest('svg')!.width.baseVal.value
+    const shut = tile - (lid as SVGImageElement).width.baseVal.value
+    animation.pause()
+    const blinks: Array<{ duration: number; closed: boolean }> = []
+    let closing: number | undefined
+    let closed = false
+    for (let ms = 0; ms <= Number(effect.getTiming().duration); ms += 5) {
+      animation.currentTime = ms
+      const x = new DOMMatrix(getComputedStyle(lid).transform).e
+      if (x !== 0) closing ??= ms
+      else if (closing !== undefined) {
+        blinks.push({ duration: ms - closing, closed })
+        closing = undefined
+        closed = false
+      }
+      if (x === shut) closed = true
+    }
+    return blinks
+  })
+  expect(blinks.length).toBeGreaterThan(0)
+  for (const blink of blinks) {
+    expect(blink.closed).toBe(true)
+    expect(blink.duration).toBeLessThanOrEqual(170)
+  }
 })
 
 test('relaxing the face moves one photographic surface through intermediate poses', async ({
