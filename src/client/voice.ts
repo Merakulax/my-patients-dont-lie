@@ -4,7 +4,7 @@ import { hasWords } from '../shared/session'
 import { captureConstraints, loadMicrophoneFilter } from './microphone'
 import { calibrateRoomMicrophone, type MicCheck } from './crowded-room'
 
-type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
+export type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
 export type MicMode = 'hold' | 'hands-free' | 'crowded'
 type Callbacks = {
   micCheck: (step: MicCheck) => void
@@ -17,7 +17,7 @@ type Callbacks = {
   event?: (event: unknown) => void
   post: (action: string, data: object) => Promise<unknown>
 }
-export type MouthPose = { openness: number; rounded: boolean }
+export type MouthPose = { openness: number; rounded: number }
 export type Voice = ReturnType<typeof createVoice>
 export function createVoice(cb: Callbacks) {
   const peer = new RTCPeerConnection()
@@ -26,7 +26,8 @@ export function createVoice(cb: Callbacks) {
   audio.autoplay = true
   const ctx = new AudioContext()
   const analyser = ctx.createAnalyser()
-  analyser.fftSize = 256
+  analyser.fftSize = 512
+  analyser.smoothingTimeConstant = 0.35
   const samples = new Float32Array(analyser.fftSize)
   const spectrum = new Float32Array(analyser.frequencyBinCount)
   let local: MediaStream | null = null
@@ -112,15 +113,28 @@ export function createVoice(cb: Callbacks) {
     // speaker only, so microphone bleed and student speech cannot move the face.
     let low = 0
     let high = 0
+    let hiss = 0
     const hzPerBin = ctx.sampleRate / analyser.fftSize
-    for (let bin = 1; bin * hzPerBin < 3000 && bin < spectrum.length; bin++) {
+    for (let bin = 1; bin * hzPerBin < 7500 && bin < spectrum.length; bin++) {
       const power = 10 ** (Math.min(spectrum[bin], analyser.maxDecibels) / 10)
       if (bin * hzPerBin < 1100) low += power
-      else high += power
+      else if (bin * hzPerBin < 3000) high += power
+      else hiss += power
     }
+    // Sibilants can be loud with a small jaw opening. Keep their corners
+    // spread while adjacent voiced sounds recover their fuller aperture.
+    const frication = hiss / (1e-12 + low + high + hiss)
     return {
-      openness: Math.min(1, Math.sqrt((rms - 0.007) / 0.16)),
-      rounded: low > high * 8,
+      openness:
+        Math.min(1, Math.sqrt((rms - 0.007) / 0.16)) * (1 - 0.68 * frication),
+      // A continuous spectral cue lets the lips travel through intermediate
+      // vowel shapes as adjacent sounds run together.
+      rounded:
+        (1 - frication) *
+        Math.max(
+          0,
+          Math.min(1, (Math.log2((low + 1e-12) / (high + 1e-12)) - 1) / 4),
+        ),
     }
   }
   function close() {

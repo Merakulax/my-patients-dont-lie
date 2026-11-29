@@ -7,13 +7,12 @@ import {
   useState,
 } from 'react'
 import type { Length, Mode, Snapshot } from '../shared/session'
-import { createVoice, type MicMode, type Voice } from './voice'
+import { createVoice, type Activity, type MicMode, type Voice } from './voice'
 import type { MicCheck } from './crowded-room'
 import type { Caption, PatientSpeech } from './captions'
 
 const api = '/api/sessions'
 type Phase = 'idle' | 'connecting' | 'active' | 'ending' | 'ended'
-type Activity = 'listening' | 'thinking' | 'speaking' | 'student'
 const storageKey = 'rounds.interview'
 async function request<T>(url: string, data?: object): Promise<T> {
   const res = await fetch(

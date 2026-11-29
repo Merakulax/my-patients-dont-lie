@@ -67,6 +67,7 @@ test('the mouth follows remote audio, pauses inside a reply, and closes on inter
     const w = window as unknown as {
       playPatientAudio(stream: MediaStream): void
       setPatientVolume(level: number): void
+      setPatientPitch(hz: number): void
     }
     const ctx = new AudioContext()
     const tone = ctx.createOscillator()
@@ -79,6 +80,9 @@ test('the mouth follows remote audio, pauses inside a reply, and closes on inter
     await ctx.resume()
     w.setPatientVolume = (level) => {
       gain.gain.value = level
+    }
+    w.setPatientPitch = (hz) => {
+      tone.frequency.value = hz
     }
     w.playPatientAudio(remote.stream)
   })
@@ -101,24 +105,54 @@ test('the mouth follows remote audio, pauses inside a reply, and closes on inter
         (face) =>
           parseFloat(getComputedStyle(face).getPropertyValue('--mouth-x')) || 0,
       )
-  const lips = page.locator('.stage g > svg').first()
-  // Include the skin below the real nostrils, where partial mouth openings
-  // used to paint another pair. Use the portrait's own camera coordinates.
-  await expect(page.locator('.stage g[filter]')).toBeVisible()
-  const nose = await page.locator('.stage [role=img]').evaluate((element) => {
-    const matrix = (element as SVGSVGElement).getScreenCTM()!
-    const a = new DOMPoint(356, 214).matrixTransform(matrix)
-    const b = new DOMPoint(419, 248).matrixTransform(matrix)
-    return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y }
-  })
-  const restingNose = await page.screenshot({ clip: nose })
-  const resting = await lips.screenshot()
+  const portrait = page.locator('.stage [role=img]')
+  await expect(portrait.locator('g[filter]')).toBeVisible()
   await emit('output_audio_buffer.started')
   expect(await mouth()).toBe(0)
   await volume(0.25)
   await expect.poll(mouth).toBeLessThan(0)
-  expect(await lips.screenshot()).not.toEqual(resting)
-  expect((await page.screenshot({ clip: nose })).equals(restingNose)).toBe(true)
+  // Hold the head position, gaze and jaw at this exact instant. Compare the
+  // actual rendered mouth layer against the resting photo at that same pose.
+  const nose = await portrait.evaluate((element) => {
+    const svg = element as SVGSVGElement
+    const still = svg.cloneNode(true) as SVGSVGElement
+    const bounds = svg.getBoundingClientRect()
+    Object.assign(still.style, {
+      position: 'fixed',
+      left: bounds.left + 'px',
+      top: bounds.top + 'px',
+      width: bounds.width + 'px',
+      height: bounds.height + 'px',
+      zIndex: '9999',
+    })
+    still.id = 'speech-sample'
+    still.querySelector('filter')!.id = 'sample-filter'
+    still.querySelector('g')!.setAttribute('filter', 'url(#sample-filter)')
+    document.body.appendChild(still)
+    const matrix = still.getScreenCTM()!
+    const a = new DOMPoint(356, 214).matrixTransform(matrix)
+    const b = new DOMPoint(419, 245).matrixTransform(matrix)
+    return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y }
+  })
+  const sample = page.locator('#speech-sample')
+  const lips = sample.locator('g > svg').first()
+  const speakingLips = await lips.screenshot()
+  const speakingNose = await page.screenshot({ clip: nose })
+  await lips.locator('image').evaluate((image) => {
+    image.style.visibility = 'hidden'
+  })
+  expect(await lips.screenshot()).not.toEqual(speakingLips)
+  expect((await page.screenshot({ clip: nose })).equals(speakingNose)).toBe(
+    true,
+  )
+  await sample.evaluate((still) => still.remove())
+  await expect.poll(mouth).toBeLessThan(-176 * 16)
+  await page.evaluate(() =>
+    (
+      window as unknown as { setPatientPitch(hz: number): void }
+    ).setPatientPitch(5500),
+  )
+  await expect.poll(mouth).toBeGreaterThan(-176 * 9)
   // The review of an earlier disclosure arrives during the next spoken reply.
   const id = await page.evaluate(() =>
     sessionStorage.getItem('rounds.interview'),
@@ -153,39 +187,38 @@ test('the mouth follows remote audio, pauses inside a reply, and closes on inter
   await page.unrouteAll({ behavior: 'wait' })
 })
 
-test('a blink closes and reopens within 170 milliseconds', async ({ page }) => {
+test('the lids close completely and reopen within 170 milliseconds', async ({
+  page,
+}) => {
+  await page.clock.install()
   await page.goto('/?text&lesson=gp-001-full')
   await page.getByRole('button', { name: 'Use text' }).click()
   const face = page.locator('.stage [role=img]')
   await expect(face.locator('g[filter]')).toBeVisible()
-  const eyelid = face.locator('g > svg').last().locator('image')
-  const blinks = await eyelid.evaluate((lid) => {
-    const [animation] = lid.getAnimations()
-    const effect = animation.effect as KeyframeEffect
-    const tile = lid.closest('svg')!.width.baseVal.value
-    const shut = tile - (lid as SVGImageElement).width.baseVal.value
-    animation.pause()
-    const blinks: Array<{ duration: number; closed: boolean }> = []
-    let closing: number | undefined
-    let closed = false
-    for (let ms = 0; ms <= Number(effect.getTiming().duration); ms += 5) {
-      animation.currentTime = ms
-      const x = new DOMMatrix(getComputedStyle(lid).transform).e
-      if (x !== 0) closing ??= ms
-      else if (closing !== undefined) {
-        blinks.push({ duration: ms - closing, closed })
-        closing = undefined
-        closed = false
-      }
-      if (x === shut) closed = true
-    }
-    return blinks
-  })
-  expect(blinks.length).toBeGreaterThan(0)
-  for (const blink of blinks) {
-    expect(blink.closed).toBe(true)
-    expect(blink.duration).toBeLessThanOrEqual(170)
-  }
+  const blink = face.evaluateHandle(
+    (element) =>
+      new Promise<{ duration: number; closed: boolean }>((resolve) => {
+        const image =
+          element.querySelectorAll<SVGImageElement>('g > svg > image')[1]
+        const shut =
+          image.closest('svg')!.width.baseVal.value - image.width.baseVal.value
+        let start = 0,
+          closed = false
+        function sample(now: number) {
+          const offset = new DOMMatrix(getComputedStyle(image).transform).e
+          if (offset !== 0 && start === 0) start = now
+          if (offset === shut) closed = true
+          if (offset === 0 && start) resolve({ duration: now - start, closed })
+          else requestAnimationFrame(sample)
+        }
+        requestAnimationFrame(sample)
+      }),
+  )
+  await page.clock.runFor(6500)
+  const { duration, closed } = await (await blink).jsonValue()
+  expect(closed).toBe(true)
+  expect(duration).toBeGreaterThan(80)
+  expect(duration).toBeLessThanOrEqual(170)
 })
 
 test('relaxing the face moves one photographic surface through intermediate poses', async ({
@@ -202,9 +235,18 @@ test('relaxing the face moves one photographic surface through intermediate pose
   const midTransition = page.waitForFunction(() => {
     const face = document.querySelector('.stage [role="img"]')
     const mix = face?.querySelector<SVGFECompositeElement>(
-      'feComposite[in2="relieved"]',
+      'feComposite[result="upperPoseSecond"]',
     )
-    return mix && mix.k3.baseVal > 0.1 && mix.k3.baseVal < 0.9
+    const smile = face?.querySelector<SVGFECompositeElement>(
+      'feComposite[result="lowerPoseSecond"]',
+    )
+    return (
+      mix &&
+      smile &&
+      mix.k3.baseVal > 0.2 &&
+      mix.k3.baseVal < 0.9 &&
+      mix.k3.baseVal - smile.k3.baseVal > 0.08
+    )
   })
   await ask(
     page,
@@ -217,7 +259,7 @@ test('relaxing the face moves one photographic surface through intermediate pose
   await expect
     .poll(() =>
       face
-        .locator('feComposite[in2="relieved"]')
+        .locator('feComposite[result="lowerPoseSecond"]')
         .evaluate((op) => (op as SVGFECompositeElement).k3.baseVal),
     )
     .toBe(1)
