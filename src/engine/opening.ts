@@ -1,5 +1,5 @@
 // How the patient opens the visit (Turn 0).
-// "short" (default): two short sentences in the patient's own attitude, with
+// "short" (default): a hello and the complaint in two short sentences, with
 // the case's opening line as a tone example and the starting emotion from the persona.
 // "classic": the earlier opening, kept so the team can compare. Set PATIENT_OPENING=classic.
 import type { PatientCase } from './case/load'
@@ -11,7 +11,7 @@ export const openingStyle = (): OpeningStyle =>
   process.env.PATIENT_OPENING === 'classic' ? 'classic' : 'short'
 
 const LENGTH =
-  'Keep this opening to two short sentences, under 25 words in total. Lead with your attitude, mention only the complaint you came with, then stop and let the clinician speak.'
+  'Keep this opening to two short sentences, under 25 words in total. Start the way a patient does when the clinician looks up: a quick hello if it fits, then the trouble you came with in plain words. Let your mood show in how you say it instead of describing it. Mention only the complaint you came with, then stop and let the clinician speak.'
 
 export function openingGuidance(
   patientCase: PatientCase,

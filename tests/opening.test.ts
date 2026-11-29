@@ -101,3 +101,15 @@ test('the short opening names every part of the opening facts', () => {
     for (const part of parts) assert.match(g, part, id)
   }
 })
+
+test('the short opening starts like a visit, with a hello and the complaint', () => {
+  for (const id of ['gp-002', 'gp-003', 'gp-004']) {
+    const c = loadCase(id)
+    const g = openingGuidance(c, 'short')
+    assert.match(g, /quick hello/)
+    assert.doesNotMatch(g, /Lead with your attitude/)
+    assert.match(c.opening_line, /^(?:Hi|Hello)\b/, id)
+    // "This time" points at an earlier visit the student never saw.
+    assert.doesNotMatch(c.opening_line + g, /this time|notes?\b/i, id)
+  }
+})
